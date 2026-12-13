@@ -91,7 +91,7 @@ Rules for writing entries:
 - category: technical
 - symptom: `node scripts/memory-management/memory.js search <query>` prints `No memories matched` even for text that exists
 - cause: the tool built its paths from `process.cwd()`, so running it from the config root looked for `<config>/memory` instead of `DBUSVN/memory`.
-- fix: anchor the root to the script location — `const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")` — instead of `process.cwd()`.
+- fix: anchor the root to the script location — `const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")` — instead of `process.cwd()`. The same applies to `dbusvn-commands.js`: its CLI default root is the folder containing `DBUSVN/`, so it runs from the config root or from inside `DBUSVN/`.
 - files: scripts/memory-management/memory.js
 - verify: run the search from any directory and confirm it lists matching entries.
 - confidence: high

@@ -19,7 +19,8 @@ import {
   readdirSync,
   statSync,
 } from "node:fs";
-import { join, basename, extname, relative } from "node:path";
+import { join, basename, extname, relative, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SOFT_CAP = 100; // active entries that equal 100% usage
 const CUTOFF = "2026-09-14"; // older than this = "old" for cleanup purposes
@@ -28,6 +29,14 @@ const W = 64; // inner width of report box
 /* CRLF (git checkout on Windows) would hide every `### ` heading and leave
    `\r` on metadata values, so all Markdown is parsed as LF. */
 const readText = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+
+/* CLI default: the folder that contains DBUSVN/, so the commands run from
+   either the config root or from inside DBUSVN/. */
+const defaultRoot = () => {
+  const cwd = process.cwd();
+  if (existsSync(join(cwd, "DBUSVN"))) return cwd;
+  return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+};
 
 /* ================================================================== */
 /* Theme (ANSI colors)                                                */
@@ -333,7 +342,7 @@ function archiveBlock(section, dir, file, action, now) {
 /* /memory                                                            */
 /* ================================================================== */
 
-export async function cmdMemory(root = process.cwd()) {
+export async function cmdMemory(root = defaultRoot()) {
   const entries = readAllEntries(root);
   const active = entries.filter((e) => !isArchived(e));
   const counts = bucketCounts(active);
@@ -409,7 +418,7 @@ export async function cmdMemory(root = process.cwd()) {
 /* /clearmemory                                                       */
 /* ================================================================== */
 
-export async function cmdClearMemory(confirmed, root = process.cwd()) {
+export async function cmdClearMemory(confirmed, root = defaultRoot()) {
   const DBUSVN = join(root, "DBUSVN");
   const MEMORY_DIR = join(DBUSVN, "memory");
   const KNOWLEDGE_DIR = join(DBUSVN, "knowledge");
@@ -538,7 +547,7 @@ export async function cmdClearMemory(confirmed, root = process.cwd()) {
 /* /cleanr                                                            */
 /* ================================================================== */
 
-export async function cmdCleanr(confirmed, root = process.cwd()) {
+export async function cmdCleanr(confirmed, root = defaultRoot()) {
   const scan = scanMemory(root);
   const { counts } = scan;
 

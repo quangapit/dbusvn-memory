@@ -154,12 +154,13 @@ DBUSVN/
 
 ### Standalone CLI
 
-The same logic runs without OpenCode:
+The same logic runs without OpenCode, from the config folder or from inside
+`DBUSVN/`:
 
 ```bash
-node scripts/dbusvn-commands.js memory
-node scripts/dbusvn-commands.js cleanr
-node scripts/dbusvn-commands.js cleanr yes
+node DBUSVN/scripts/dbusvn-commands.js memory
+node DBUSVN/scripts/dbusvn-commands.js cleanr
+node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 ```
 
 ## Troubleshooting
