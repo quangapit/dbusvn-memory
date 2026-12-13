@@ -58,9 +58,10 @@ under `DBUSVN/memory/`, `knowledge/`, and `DBUSVN/learning/`.
 
 ## Learning mode (`/train`)
 
-`/train yes` starts training mode; `/train confirm` stops it and prints a report.
-The state lives in `DBUSVN/MEMORY_STATE.json` (`training`), so the mode survives
-the whole session.
+`/train yes` starts training mode; `/train confirm` stops it and prints a report;
+`/train save` stores everything learned but not yet in memory, then stops and
+prints the same report. The state lives in `DBUSVN/MEMORY_STATE.json` (`training`),
+so the mode survives the whole session.
 
 While it is active, classify every user message before replying:
 

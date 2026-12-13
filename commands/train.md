@@ -1,12 +1,22 @@
 ---
-description: Start or stop DBUSVN learning mode. Add yes to start, confirm to stop and report.
+description: Start learning mode, stop and report, or stop and save what was learned
 ---
 
 The user invoked /train with arguments: $ARGUMENTS
 
 - If the arguments contain `yes`: call the `train` tool with `action: "start"`, then follow learning mode for the rest of the session.
+- If the arguments contain `save`: save first (see "Saving at stop"), then call the `train` tool with `action: "stop"` and show its report verbatim.
 - If the arguments contain `confirm`: call the `train` tool with `action: "stop"` and show its report verbatim.
 - Otherwise: call the `train` tool with `action: "status"` and show its output.
+
+## Saving at stop
+
+`/train save` keeps the session's knowledge before it ends. `/train confirm` does not save anything extra.
+
+1. List what this session learned: the `learned` titles plus anything you noted but did not store.
+2. Skip what is already stored: `node DBUSVN/scripts/memory-management/memory.js search "<keyword>"`.
+3. Store the rest: `node DBUSVN/scripts/memory-management/memory.js add <file> "<title>" "<body>"`. Knowledge goes to `knowledge/`, rules and decisions to `memory/`. One short, factual entry per item.
+4. Then stop and show the report.
 
 ## Learning mode rules
 

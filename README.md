@@ -14,6 +14,7 @@ credentials.
 | `/memory` | Show record count, usage percentage and per-category stats |
 | `/train yes` | Start learning mode: store only durable knowledge, count the rest as skipped |
 | `/train confirm` | Stop learning mode and print an English report: what was learned, what was rejected as junk |
+| `/train save` | Store every learned item that is not in memory yet, then stop and print the same report |
 | `/train` | Show whether training is running and the current counters |
 | `/cleanr` | Scan memory for duplicates, outdated or low-value records (report only) |
 | `/cleanr yes` | Merge, remove and archive what the scan found |
@@ -30,7 +31,10 @@ classified before the reply: durable facts, preferences, corrections, decisions,
 workflows and solved errors are stored; greetings, small talk, duplicates,
 transient values, scratch output and secrets are dropped and only counted.
 
-`/train confirm` ends the session and prints the report:
+`/train confirm` ends the session and prints the report. `/train save` does the
+same but first stores every learned item that is not in memory yet (duplicates are
+skipped), so nothing from the session is lost. `/train confirm` saves nothing extra.
+The report looks like this:
 
 ```text
 ╭────────────────────────────────────────────────────────────────╮

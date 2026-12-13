@@ -93,7 +93,7 @@ export default {
       editor.add({
         name: "train",
         description:
-          "DBUSVN learning mode. start = begin filtering information (keep durable facts, rules, decisions, preferences and workflows; drop small talk, duplicates, transient data and secrets); record = log what was learned or skipped for one message; stop = end the session and return an English report with counts; status = show whether training is running. Slash commands: /train yes (start), /train confirm (stop and report).",
+          "DBUSVN learning mode. start = begin filtering information (keep durable facts, rules, decisions, preferences and workflows; drop small talk, duplicates, transient data and secrets); record = log what was learned or skipped for one message; stop = end the session and return an English report with counts; status = show whether training is running. Slash commands: /train yes (start), /train confirm (stop and report), /train save (store unsaved learned items, then stop and report).",
         input: {
           type: "object",
           properties: {
