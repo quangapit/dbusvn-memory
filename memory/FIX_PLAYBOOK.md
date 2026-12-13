@@ -76,6 +76,26 @@ Rules for writing entries:
 - verify: call `memory` from a session whose directory has no `DBUSVN/`; it still reports the real record count.
 - confidence: high
 
+### FIX-005: Memory shows 0 records after a git clone (CRLF line endings)
+- date: 2026-12-13
+- category: technical
+- symptom: `memory` reports 0 records and /cleanr finds nothing after installing from a git checkout on Windows
+- cause: git checks out files with CRLF; the parser split on `\n` only, so `### ` headings never matched and metadata values ended in `\r`.
+- fix: normalize on read — `const readText = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n")` — and use it for every Markdown read in `dbusvn-commands.js` and `memory.js`.
+- files: scripts/dbusvn-commands.js, scripts/memory-management/memory.js
+- verify: clone with `core.autocrlf=true`, then `/memory` shows the seeded entries instead of 0.
+- confidence: high
+
+### FIX-006: `memory.js search` never matches anything
+- date: 2026-12-13
+- category: technical
+- symptom: `node scripts/memory-management/memory.js search <query>` prints `No memories matched` even for text that exists
+- cause: the tool built its paths from `process.cwd()`, so running it from the config root looked for `<config>/memory` instead of `DBUSVN/memory`.
+- fix: anchor the root to the script location — `const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")` — instead of `process.cwd()`.
+- files: scripts/memory-management/memory.js
+- verify: run the search from any directory and confirm it lists matching entries.
+- confidence: high
+
 ### HOW-001: Change how a slash command looks in the palette
 - date: 2026-12-13
 - category: workflow
