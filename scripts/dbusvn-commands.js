@@ -25,6 +25,10 @@ const SOFT_CAP = 100; // active entries that equal 100% usage
 const CUTOFF = "2026-09-14"; // older than this = "old" for cleanup purposes
 const W = 64; // inner width of report box
 
+/* CRLF (git checkout on Windows) would hide every `### ` heading and leave
+   `\r` on metadata values, so all Markdown is parsed as LF. */
+const readText = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+
 /* ================================================================== */
 /* Theme (ANSI colors)                                                */
 /* ================================================================== */
@@ -150,7 +154,7 @@ function readAllEntries(root) {
   const entries = [];
   for (const dir of listEntryFiles(root)) {
     for (const file of listMdFiles(dir)) {
-      const text = readFileSync(file, "utf8");
+      const text = readText(file);
       entries.push(
         ...splitSections(text, file).filter((s) => !isTemplateSection(s.title))
       );
@@ -456,7 +460,7 @@ export async function cmdClearMemory(confirmed, root = process.cwd()) {
 
   /* 1. Archive every active section, then clear source files */
   const now = today();
-  let archivedText = existsSync(ARCHIVE) ? readFileSync(ARCHIVE, "utf8") : "";
+  let archivedText = existsSync(ARCHIVE) ? readText(ARCHIVE) : "";
   if (!archivedText.includes("## Archived entries")) {
     archivedText = archivedText.replace(/## Archived entries[\s\S]*/, "") + "\n## Archived entries\n";
   }
@@ -465,7 +469,7 @@ export async function cmdClearMemory(confirmed, root = process.cwd()) {
   for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR, LEARNING_DIR]) {
     for (const file of listMdFiles(dir)) {
       if (basename(file) === "ARCHIVE.md") continue;
-      const text = readFileSync(file, "utf8");
+      const text = readText(file);
       const lines = text.split("\n");
       const sections = splitSections(text, file);
       if (sections.length === 0) continue;
@@ -598,7 +602,7 @@ export async function cmdCleanr(confirmed, root = process.cwd()) {
   /* 1. Walk files in the same order as scanMemory and apply decisions */
   const now = today();
   const dbusvn = join(root, "DBUSVN");
-  let archiveText = existsSync(ARCHIVE) ? readFileSync(ARCHIVE, "utf8") : "";
+  let archiveText = existsSync(ARCHIVE) ? readText(ARCHIVE) : "";
   if (!archiveText.includes("## Archived entries")) {
     archiveText = archiveText.replace(/## Archived entries[\s\S]*/, "") + "\n## Archived entries\n";
   }
@@ -609,7 +613,7 @@ export async function cmdCleanr(confirmed, root = process.cwd()) {
   for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR, LEARNING_DIR]) {
     for (const file of listMdFiles(dir)) {
       if (basename(file) === "ARCHIVE.md") continue;
-      const text = readFileSync(file, "utf8");
+      const text = readText(file);
       const lines = text.split("\n");
       const sections = splitSections(text, file);
       if (sections.length === 0) continue;

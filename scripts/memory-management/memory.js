@@ -20,9 +20,12 @@
 
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, basename, extname } from "node:path";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 
-const ROOT = process.cwd();
+/* The memory folders sit beside this script, so the CLI works from any cwd. */
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MEMORY_DIR = join(ROOT, "memory");
 const KNOWLEDGE_DIR = join(ROOT, "knowledge");
 const ARCHIVE_FILE = join(MEMORY_DIR, "ARCHIVE.md");
@@ -37,7 +40,8 @@ function die(message, code = 1) {
 
 function readText(file) {
   if (!existsSync(file)) return "";
-  return readFileSync(file, "utf8");
+  /* CRLF (git checkout on Windows) would hide every `### ` heading. */
+  return readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 }
 
 function writeText(file, text) {
