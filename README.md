@@ -111,8 +111,8 @@ Or type `/reload` inside a running session.
      Select-String "DBUSVN" | Select-Object -Last 5
    ```
 
-3. `/memory` prints a report. A fresh install shows `6` records — the seeded
-   `FIX-###` / `HOW-###` entries in `memory/FIX_PLAYBOOK.md`. Run
+3. `/memory` prints a report. A fresh install starts with the seeded
+   `FIX-###` / `HOW-###` entries from `memory/FIX_PLAYBOOK.md`. Run
    `/clearmemory yes` if you want to start empty (they move to `ARCHIVE.md`).
 
 ## Usage
