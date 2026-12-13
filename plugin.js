@@ -9,7 +9,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cmdMemory, cmdClearMemory, cmdCleanr } from "./scripts/dbusvn-commands.js";
+import { cmdMemory, cmdClearMemory, cmdCleanr, cmdTrain } from "./scripts/dbusvn-commands.js";
 
 const ANSI = /\x1b\[[0-9;]*m/g;
 
@@ -87,6 +87,38 @@ export default {
                 ? ""
                 : "\n\nTo execute, call the cleanr tool again with confirm=true."),
           };
+        },
+      });
+
+      editor.add({
+        name: "train",
+        description:
+          "DBUSVN learning mode. start = begin filtering information (keep durable facts, rules, decisions, preferences and workflows; drop small talk, duplicates, transient data and secrets); record = log what was learned or skipped for one message; stop = end the session and return an English report with counts; status = show whether training is running. Slash commands: /train yes (start), /train confirm (stop and report).",
+        input: {
+          type: "object",
+          properties: {
+            action: {
+              type: "string",
+              enum: ["start", "record", "stop", "status"],
+              description: "start | record | stop | status",
+            },
+            learned: {
+              type: "array",
+              items: { type: "string" },
+              description: "With action=record: short titles of the valuable items stored in memory.",
+            },
+            skipped: {
+              type: "array",
+              items: { type: "string" },
+              description: "With action=record: short reasons for the items rejected as junk.",
+            },
+          },
+          required: ["action"],
+          additionalProperties: false,
+        },
+        execute: async ({ action, learned, skipped }) => {
+          const { output, metadata } = await cmdTrain(action, { learned, skipped }, root);
+          return { content: plain(output), metadata };
         },
       });
     });

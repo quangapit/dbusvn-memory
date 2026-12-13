@@ -12,13 +12,40 @@ credentials.
 | Command | What it does |
 |---|---|
 | `/memory` | Show record count, usage percentage and per-category stats |
+| `/train yes` | Start learning mode: store only durable knowledge, count the rest as skipped |
+| `/train confirm` | Stop learning mode and print an English report: what was learned, what was rejected as junk |
+| `/train` | Show whether training is running and the current counters |
 | `/cleanr` | Scan memory for duplicates, outdated or low-value records (report only) |
 | `/cleanr yes` | Merge, remove and archive what the scan found |
 | `/clearmemory` | Show what would be cleared (report only) |
 | `/clearmemory yes` | Move all records to `ARCHIVE.md` and reset usage to 0% |
 
-The agent also gets three tools (`memory`, `clearmemory`, `cleanr`) so it can
-check its own memory before starting work.
+The agent also gets four tools (`memory`, `train`, `clearmemory`, `cleanr`) so it
+can check its own memory before starting work.
+
+### Learning mode
+
+`/train yes` switches the agent into learning mode. From then on every message is
+classified before the reply: durable facts, preferences, corrections, decisions,
+workflows and solved errors are stored; greetings, small talk, duplicates,
+transient values, scratch output and secrets are dropped and only counted.
+
+`/train confirm` ends the session and prints the report:
+
+```text
+DBUSVN – TRAINING REPORT                    DONE
+Started    December 13, 2026
+Stopped    December 13, 2026
+LEARNED    3 records stored
+  1. Plugin requires the "./DBUSVN" path
+  2. Never commit MEMORY_STATE.json
+SKIPPED    4 junk items not stored
+  1. said hello
+  2. weather chat
+Net: 3 kept / 7 evaluated
+```
+
+The counters live in `MEMORY_STATE.json`, so the mode survives across messages.
 
 ### The fix playbook
 

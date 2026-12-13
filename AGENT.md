@@ -51,10 +51,33 @@ under `DBUSVN/memory/`, `knowledge/`, and `DBUSVN/learning/`.
 3. Record significant new decisions in `DBUSVN/memory/DECISION_LOG.md` using the
    decision entry format.
 4. Never store credentials, passwords, API keys, or private secrets in memory
-   (treat any credentials file as a trust boundary).
+   (`service.json` is a trust boundary).
 5. Avoid storing temporary or irrelevant information.
 6. Distinguish verified facts from assumptions; mark assumptions
    `confidence: low`.
+
+## Learning mode (`/train`)
+
+`/train yes` starts training mode; `/train confirm` stops it and prints a report.
+The state lives in `DBUSVN/MEMORY_STATE.json` (`training`), so the mode survives
+the whole session.
+
+While it is active, classify every user message before replying:
+
+1. **Keep** durable facts, explicit preferences or corrections, decisions with
+   rationale, reusable workflows and solved errors. Store them with
+   `node DBUSVN/scripts/memory-management/memory.js add <file> <title> "<body>"`
+   (knowledge goes to `DBUSVN/knowledge/`, rules and decisions to
+   `DBUSVN/memory/`).
+2. **Skip** greetings, small talk, duplicates, transient values, scratch output,
+   and anything secret.
+3. After handling a message, record the outcome once:
+   `train` tool with `action: "record"`, `learned: ["<title>", ...]` and
+   `skipped: ["<reason>", ...]`. Only list what you actually stored or rejected.
+
+Never pad the counters with filler, and never store junk just to show activity.
+The stop report is English and lists what was learned, what was skipped, and the
+net ratio.
 
 ## After a task (mandatory)
 

@@ -115,3 +115,13 @@ Rules for writing entries:
 - files: commands/clearmemory.md, commands/cleanr.md
 - verify: the report header changes to `MEMORY CLEARED` / `CLEANUP COMPLETE`.
 - confidence: high
+
+### HOW-003: Store only what is worth keeping
+- date: 2026-12-13
+- category: workflow
+- symptom: memory fills with small talk, duplicates and transient values
+- cause: every message was treated as potentially worth storing
+- fix: run `/train yes` to start learning mode, send information, then `/train confirm` for an English report of what was learned and what was skipped. Stored items go through `memory.js add`; junk is only counted, never written.
+- files: commands/train.md, DBUSVN/AGENT.md
+- verify: `/train confirm` lists learned titles, skipped reasons and the net ratio.
+- confidence: high

@@ -698,6 +698,146 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
 }
 
 /* ================================================================== */
+/* /train                                                             */
+/* ================================================================== */
+
+const emptyTraining = () => ({ active: false, started: null, learned: [], skipped: [] });
+
+/* One line of text that never overflows the box. */
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+
+export async function cmdTrain(action = "status", payload = {}, root = defaultRoot()) {
+  const state = loadState(root);
+  const training = (state.training ??= emptyTraining());
+  const record = () => saveState(root, state);
+
+  const lines = [];
+  const header = (title, badge) => {
+    lines.push(boxTop());
+    lines.push(boxTwoSided("  " + paint(title, CLR.bold, CLR.white), badge));
+    lines.push(boxDiv());
+  };
+  const finish = (metadata) => {
+    while (lines[lines.length - 1] === boxEmpty()) lines.pop();
+    lines.push(boxBot());
+    const output = lines.join("\n");
+    console.log(output);
+    return { output, metadata };
+  };
+  const activeBadge = () => paint(" ACTIVE ", CLR.bgGreen, CLR.black);
+  const idleBadge = () => paint(" IDLE ", CLR.bgBlue, CLR.white);
+
+  if (action === "start") {
+    if (training.active) {
+      header("DBUSVN – LEARNING MODE", activeBadge());
+      lines.push(boxEmpty());
+      lines.push(boxLine("  " + paint("Training is already running.", CLR.white)));
+      lines.push(boxLine("  " + paint(`Started: ${fmtDate(training.started)}`, CLR.gray)));
+      lines.push(boxEmpty());
+      lines.push(boxLine("  " + paint("To stop and get the report: ", CLR.gray) + paint("/train confirm", CLR.brightGreen, CLR.bold)));
+      return finish({ action: "start", active: true, alreadyActive: true, learned: training.learned.length, skipped: training.skipped.length });
+    }
+    training.active = true;
+    training.started = new Date().toISOString();
+    training.learned = [];
+    training.skipped = [];
+    record();
+
+    header("DBUSVN – LEARNING MODE", activeBadge());
+    lines.push(boxEmpty());
+    lines.push(boxLine("  " + paint("Started", CLR.gray) + "   " + paint(fmtDate(training.started), CLR.white)));
+    lines.push(boxEmpty());
+    lines.push(boxLine("  " + paint("Keep", CLR.bold) + "     " + paint("durable facts, rules, decisions, preferences", CLR.white)));
+    lines.push(boxLine("  " + paint("Drop", CLR.bold) + "     " + paint("small talk, duplicates, transient data, secrets", CLR.white)));
+    lines.push(boxEmpty());
+    lines.push(boxLine("  " + paint("Stored items are counted; junk is skipped.", CLR.gray)));
+    lines.push(boxLine("  " + paint("To stop and get the report: ", CLR.gray) + paint("/train confirm", CLR.brightGreen, CLR.bold)));
+    return finish({ action: "start", active: true, alreadyActive: false, learned: 0, skipped: 0 });
+  }
+
+  if (action === "record") {
+    if (!training.active) {
+      header("DBUSVN – LEARNING MODE", idleBadge());
+      lines.push(boxEmpty());
+      lines.push(boxLine("  " + paint("No training session is running.", CLR.white)));
+      lines.push(boxLine("  " + paint("Start one with ", CLR.gray) + paint("/train yes", CLR.brightGreen, CLR.bold)));
+      return finish({ action: "record", active: false, recorded: 0 });
+    }
+    const date = today();
+    const learned = Array.isArray(payload.learned) ? payload.learned.filter(Boolean) : [];
+    const skipped = Array.isArray(payload.skipped) ? payload.skipped.filter(Boolean) : [];
+    for (const title of learned) training.learned.push({ title: String(title), date });
+    for (const reason of skipped) training.skipped.push({ title: String(reason), date });
+    record();
+
+    header("DBUSVN – LEARNING MODE", activeBadge());
+    lines.push(boxEmpty());
+    lines.push(boxLine("  " + paint("Recorded now", CLR.gray) + "   " + paint(`learned ${learned.length} · skipped ${skipped.length}`, CLR.white)));
+    lines.push(boxLine("  " + paint("Session total", CLR.gray) + "   " + paint(`${training.learned.length} learned · ${training.skipped.length} skipped`, CLR.white)));
+    lines.push(boxEmpty());
+    return finish({ action: "record", active: true, recorded: learned.length + skipped.length, learned: training.learned.length, skipped: training.skipped.length });
+  }
+
+  if (action === "stop") {
+    if (!training.active) {
+      header("DBUSVN – TRAINING REPORT", idleBadge());
+      lines.push(boxEmpty());
+      lines.push(boxLine("  " + paint("No training session is running.", CLR.white)));
+      lines.push(boxLine("  " + paint("Start one with ", CLR.gray) + paint("/train yes", CLR.brightGreen, CLR.bold)));
+      return finish({ action: "stop", active: false, learned: 0, skipped: 0 });
+    }
+    const learned = training.learned;
+    const skipped = training.skipped;
+    const started = training.started;
+    training.active = false;
+    record();
+
+    header("DBUSVN – TRAINING REPORT", paint(" DONE ", CLR.bgGreen, CLR.black));
+    lines.push(boxEmpty());
+    lines.push(boxLine("  " + paint("Started", CLR.gray) + "   " + paint(fmtDate(started), CLR.white)));
+    lines.push(boxLine("  " + paint("Stopped", CLR.gray) + "   " + paint(fmtDate(new Date()), CLR.white)));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("LEARNED", CLR.bold, CLR.brightGreen) + "   " + paint(String(learned.length), CLR.white) + paint(learned.length === 1 ? " record stored" : " records stored", CLR.gray)));
+    if (learned.length === 0) lines.push(boxLine("  " + paint("nothing valuable arrived", CLR.gray)));
+    learned.slice(0, 12).forEach((item, i) => {
+      lines.push(boxLine("  " + paint(String(i + 1).padStart(2) + ". ", CLR.gray) + paint(clip(item.title, W - 8), CLR.white)));
+    });
+    if (learned.length > 12) lines.push(boxLine("  " + paint(`   +${learned.length - 12} more`, CLR.gray)));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("SKIPPED", CLR.bold, CLR.yellow) + "   " + paint(String(skipped.length), CLR.white) + paint(" junk items not stored", CLR.gray)));
+    if (skipped.length === 0) lines.push(boxLine("  " + paint("nothing was rejected", CLR.gray)));
+    skipped.slice(0, 12).forEach((item, i) => {
+      lines.push(boxLine("  " + paint(String(i + 1).padStart(2) + ". ", CLR.gray) + paint(clip(item.title, W - 8), CLR.gray)));
+    });
+    if (skipped.length > 12) lines.push(boxLine("  " + paint(`   +${skipped.length - 12} more`, CLR.gray)));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint(`Net: ${learned.length} kept / ${learned.length + skipped.length} evaluated`, CLR.bold, CLR.white)));
+    lines.push(boxEmpty());
+    return finish({ action: "stop", active: false, learned: learned.length, skipped: skipped.length, keptTitles: learned.map((i) => i.title) });
+  }
+
+  /* status */
+  header("DBUSVN – LEARNING MODE", training.active ? activeBadge() : idleBadge());
+  lines.push(boxEmpty());
+  lines.push(boxLine("  " + paint("State", CLR.gray) + "     " + paint(training.active ? "training" : "idle", CLR.white)));
+  if (training.active) {
+    lines.push(boxLine("  " + paint("Started", CLR.gray) + "   " + paint(fmtDate(training.started), CLR.white)));
+  }
+  lines.push(boxLine("  " + paint("Learned", CLR.gray) + "   " + paint(String(training.learned.length), CLR.white)));
+  lines.push(boxLine("  " + paint("Skipped", CLR.gray) + "   " + paint(String(training.skipped.length), CLR.white)));
+  lines.push(boxEmpty());
+  lines.push(
+    boxLine(
+      "  " +
+        (training.active
+          ? paint("To stop and get the report: ", CLR.gray) + paint("/train confirm", CLR.brightGreen, CLR.bold)
+          : paint("To start: ", CLR.gray) + paint("/train yes", CLR.brightGreen, CLR.bold))
+    )
+  );
+  return finish({ action: "status", active: training.active, learned: training.learned.length, skipped: training.skipped.length });
+}
+
+/* ================================================================== */
 /* CLI entry point                                                    */
 /* ================================================================== */
 async function main() {
@@ -708,8 +848,11 @@ async function main() {
   if (command === "memory") await cmdMemory();
   else if (command === "clearmemory") await cmdClearMemory(yesFlag);
   else if (command === "cleanr") await cmdCleanr(yesFlag);
-  else {
-    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|cleanr> [--yes|--confirm]");
+  else if (command === "train") {
+    const action = args.includes("yes") ? "start" : args.includes("confirm") ? "stop" : args[0] || "status";
+    await cmdTrain(action, { learned: args.slice(1).filter((a) => a !== action) });
+  } else {
+    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|cleanr|train> [yes|confirm]");
     process.exit(1);
   }
 }
