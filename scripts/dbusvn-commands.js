@@ -703,9 +703,6 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
 
 const emptyTraining = () => ({ active: false, started: null, learned: [], skipped: [] });
 
-/* One line of text that never overflows the box. */
-const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-
 export async function cmdTrain(action = "status", payload = {}, root = defaultRoot()) {
   const state = loadState(root);
   const training = (state.training ??= emptyTraining());
@@ -788,32 +785,25 @@ export async function cmdTrain(action = "status", payload = {}, root = defaultRo
     }
     const learned = training.learned;
     const skipped = training.skipped;
-    const started = training.started;
+    const total = learned.length + skipped.length;
+    const efficiency = total === 0 ? "0.00%" : ((learned.length / total) * 100).toFixed(2) + "%";
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     training.active = false;
     record();
 
+    const stat = (label, value, color = CLR.white) =>
+      boxLine("  " + paint(padR(label, 34), CLR.gray) + padL(paint(String(value), color), 14));
+
     header("DBUSVN – TRAINING REPORT", paint(" DONE ", CLR.bgGreen, CLR.black));
+    lines.push(boxLine("  " + paint("PROCESSING STATISTICS", CLR.bold, CLR.white)));
+    lines.push(stat("Total Evaluated", plural(total, "record", "records")));
+    lines.push(stat("Successfully Learned", plural(learned.length, "record", "records"), CLR.brightGreen));
+    lines.push(stat("Rejected as Junk", plural(skipped.length, "record", "records"), CLR.yellow));
+    lines.push(stat("Learning Efficiency", efficiency, CLR.brightGreen));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint(`Net: ${learned.length} kept / ${total} evaluated`, CLR.bold, CLR.white)));
     lines.push(boxEmpty());
-    lines.push(boxLine("  " + paint("Started", CLR.gray) + "   " + paint(fmtDate(started), CLR.white)));
-    lines.push(boxLine("  " + paint("Stopped", CLR.gray) + "   " + paint(fmtDate(new Date()), CLR.white)));
-    lines.push(boxDiv());
-    lines.push(boxLine("  " + paint("LEARNED", CLR.bold, CLR.brightGreen) + "   " + paint(String(learned.length), CLR.white) + paint(learned.length === 1 ? " record stored" : " records stored", CLR.gray)));
-    if (learned.length === 0) lines.push(boxLine("  " + paint("nothing valuable arrived", CLR.gray)));
-    learned.slice(0, 12).forEach((item, i) => {
-      lines.push(boxLine("  " + paint(String(i + 1).padStart(2) + ". ", CLR.gray) + paint(clip(item.title, W - 8), CLR.white)));
-    });
-    if (learned.length > 12) lines.push(boxLine("  " + paint(`   +${learned.length - 12} more`, CLR.gray)));
-    lines.push(boxDiv());
-    lines.push(boxLine("  " + paint("SKIPPED", CLR.bold, CLR.yellow) + "   " + paint(String(skipped.length), CLR.white) + paint(" junk items not stored", CLR.gray)));
-    if (skipped.length === 0) lines.push(boxLine("  " + paint("nothing was rejected", CLR.gray)));
-    skipped.slice(0, 12).forEach((item, i) => {
-      lines.push(boxLine("  " + paint(String(i + 1).padStart(2) + ". ", CLR.gray) + paint(clip(item.title, W - 8), CLR.gray)));
-    });
-    if (skipped.length > 12) lines.push(boxLine("  " + paint(`   +${skipped.length - 12} more`, CLR.gray)));
-    lines.push(boxDiv());
-    lines.push(boxLine("  " + paint(`Net: ${learned.length} kept / ${learned.length + skipped.length} evaluated`, CLR.bold, CLR.white)));
-    lines.push(boxEmpty());
-    return finish({ action: "stop", active: false, learned: learned.length, skipped: skipped.length, keptTitles: learned.map((i) => i.title) });
+    return finish({ action: "stop", active: false, learned: learned.length, skipped: skipped.length, efficiency, keptTitles: learned.map((i) => i.title) });
   }
 
   /* status */

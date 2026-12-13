@@ -33,16 +33,17 @@ transient values, scratch output and secrets are dropped and only counted.
 `/train confirm` ends the session and prints the report:
 
 ```text
-DBUSVN – TRAINING REPORT                    DONE
-Started    December 13, 2026
-Stopped    December 13, 2026
-LEARNED    3 records stored
-  1. Plugin requires the "./DBUSVN" path
-  2. Never commit MEMORY_STATE.json
-SKIPPED    4 junk items not stored
-  1. said hello
-  2. weather chat
-Net: 3 kept / 7 evaluated
+╭────────────────────────────────────────────────────────────────╮
+│  DBUSVN – TRAINING REPORT                               DONE   │
+├────────────────────────────────────────────────────────────────┤
+│  PROCESSING STATISTICS                                         │
+│  Total Evaluated                        4 records              │
+│  Successfully Learned                    1 record              │
+│  Rejected as Junk                       3 records              │
+│  Learning Efficiency                       25.00%              │
+├────────────────────────────────────────────────────────────────┤
+│  Net: 1 kept / 4 evaluated                                     │
+╰────────────────────────────────────────────────────────────────╯
 ```
 
 The counters live in `MEMORY_STATE.json`, so the mode survives across messages.
