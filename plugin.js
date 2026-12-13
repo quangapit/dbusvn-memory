@@ -53,7 +53,7 @@ export default {
       editor.add({
         name: "clearmemory",
         description:
-          "Clear all DBUSVN memory (moved to ARCHIVE.md) and restart learning from scratch. Requires confirm=true. Cleared records stay in ARCHIVE.md.",
+          "Delete all DBUSVN memory permanently and restart learning from scratch. Requires confirm=true. No backup and no archive are kept: the records are gone.",
         input: confirmArg(
           "Confirm clearing memory. Set true only when the user explicitly agreed."
         ),

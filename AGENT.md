@@ -24,7 +24,7 @@ under `DBUSVN/memory/`, `knowledge/`, and `DBUSVN/learning/`.
 - `DBUSVN/knowledge/` — reusable technical knowledge, workflows, best practices
 - `DBUSVN/learning/` — learning protocol, feedback log, improvement log
 - `DBUSVN/scripts/memory-management/memory.js` — ADD/UPDATE/SEARCH/DELETE/MERGE/ARCHIVE/REVIEW tool
-- `DBUSVN/scripts/dbusvn-commands.js` — /memory, /clearmemory and /cleanr tools (no backup copies are made; cleared records go to `ARCHIVE.md`)
+- `DBUSVN/scripts/dbusvn-commands.js` — /memory, /clearmemory and /cleanr tools. `/clearmemory yes` deletes every record permanently: no backup, no archive.
 - `DBUSVN/MEMORY_STATE.json` — usage state (percent, last reset)
 
 ## Before starting a task (mandatory)

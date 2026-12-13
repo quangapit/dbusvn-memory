@@ -18,7 +18,7 @@ credentials.
 | `/cleanr` | Scan memory for duplicates, outdated or low-value records (report only) |
 | `/cleanr yes` | Merge, remove and archive what the scan found |
 | `/clearmemory` | Show what would be cleared (report only) |
-| `/clearmemory yes` | Move all records to `ARCHIVE.md` and reset usage to 0% |
+| `/clearmemory yes` | Permanently delete every record (no backup, no archive) and reset usage to 0% |
 
 The agent also gets four tools (`memory`, `train`, `clearmemory`, `cleanr`) so it
 can check its own memory before starting work.
@@ -147,7 +147,7 @@ Or type `/reload` inside a running session.
 
 3. `/memory` prints a report. A fresh install starts with the seeded
    `FIX-###` / `HOW-###` entries from `memory/FIX_PLAYBOOK.md`. Run
-   `/clearmemory yes` if you want to start empty (they move to `ARCHIVE.md`).
+   `/clearmemory yes` if you want to start empty (they are deleted for good).
 
 ## Usage
 
@@ -156,8 +156,7 @@ Or type `/reload` inside a running session.
   lasting lesson.
 - Run `/cleanr` once in a while. It only reports until you confirm with
   `/cleanr yes`.
-- `/clearmemory` never deletes text: records move to `memory/ARCHIVE.md`, and
-  only `memory/ARCHIVE.md` keeps them.
+- `/clearmemory yes` deletes everything for good: no backup, no archive, no copy.
 
 ## Where the memory lives
 
@@ -178,7 +177,7 @@ DBUSVN/
 │   ├── PROJECT_CONTEXT.md        current project facts
 │   ├── USER_PROFILE.md           who the user is, how they work
 │   ├── USER_PREFERENCES.md       stated preferences
-│   ├── ARCHIVE.md                cleared or superseded records
+│   ├── ARCHIVE.md                records archived by /cleanr
 │   └── INDEX.md                  file map
 ├── knowledge/                    reusable technical knowledge, workflows
 └── learning/                     learning protocol, feedback and improvement logs

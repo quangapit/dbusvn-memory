@@ -425,7 +425,6 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
   const MEMORY_DIR = join(DBUSVN, "memory");
   const KNOWLEDGE_DIR = join(DBUSVN, "knowledge");
   const LEARNING_DIR = join(DBUSVN, "learning");
-  const ARCHIVE = join(MEMORY_DIR, "ARCHIVE.md");
   const STATE = stateFile(root);
 
   const entries = readAllEntries(root);
@@ -455,7 +454,7 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     lines.push(tableRow("Total", total, true));
     lines.push(boxBot());
     lines.push("");
-    lines.push(paint("⚠  This will permanently clear all AI memory.", CLR.brightRed, CLR.bold));
+    lines.push(paint("⚠  This permanently deletes all AI memory. No backup is kept.", CLR.brightRed, CLR.bold));
     lines.push(paint("   AGENTS.md, AGENT.md and project config are never touched.", CLR.gray));
     lines.push("");
     lines.push(paint("   To confirm: ", CLR.white) + paint("/clearmemory yes", CLR.brightGreen, CLR.bold));
@@ -469,17 +468,12 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     };
   }
 
-  /* 1. Archive every active section, then clear source files */
+  /* 1. Delete every record: no archive, no backup */
   const now = today();
-  let archivedText = existsSync(ARCHIVE) ? readText(ARCHIVE) : "";
-  if (!archivedText.includes("## Archived entries")) {
-    archivedText = archivedText.replace(/## Archived entries[\s\S]*/, "") + "\n## Archived entries\n";
-  }
-  let movedCount = 0;
+  let removedCount = 0;
 
   for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR, LEARNING_DIR]) {
     for (const file of listMdFiles(dir)) {
-      if (basename(file) === "ARCHIVE.md") continue;
       const text = readText(file);
       const lines = text.split("\n");
       const sections = splitSections(text, file);
@@ -487,22 +481,11 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
       const preamble = lines.slice(0, sections[0].startLine);
       const keep = [];
       for (const s of sections) {
-        if (isArchived(s) || isTemplateSection(s.title)) {
+        if (isTemplateSection(s.title)) {
           keep.push(...lines.slice(s.startLine, s.endLine));
           continue;
         }
-        archivedText +=
-          [
-            "",
-            `### ${s.title} (archived ${now} via /clearmemory)`,
-            `- Original location: DBUSVN/${basename(dir)}/${basename(file)}`,
-            `- Reason: memory cleared by user (/clearmemory yes)`,
-            "- status: archived",
-            `- Original body:`,
-            s.body.replace(/^/gm, "    "),
-            "",
-          ].join("\n") + "\n";
-        movedCount++;
+        removedCount++;
       }
       writeFileSync(
         file,
@@ -511,15 +494,15 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
       );
     }
   }
-  writeFileSync(ARCHIVE, archivedText.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", "utf8");
 
-  /* 2. Reset state */
+  /* 2. Reset state (including the training counters) */
   const state = loadState(root);
   state.lastReset = now;
   state.lastCleanup = now;
   state.entriesTotal = 0;
   state.entriesActive = 0;
   state.usagePercent = 0;
+  state.training = emptyTraining();
   saveState(root, state);
 
   const lines = [];
@@ -527,7 +510,7 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
   lines.push(boxTwoSided("  " + paint("DBUSVN – MEMORY CLEARED", CLR.bold, CLR.white), paint(" 0% ", CLR.bgGreen, CLR.black)));
   lines.push(boxDiv());
   lines.push(boxEmpty());
-  lines.push(boxLine("  " + paint("Archived", CLR.gray) + "      " + paint(`${movedCount} active records → ARCHIVE.md`, CLR.white)));
+  lines.push(boxLine("  " + paint("Deleted", CLR.gray) + "      " + paint(`${removedCount} records (no backup)`, CLR.white)));
   lines.push(boxLine("  " + paint("Progress", CLR.gray) + "      " + paint("0% (learning restarts)", CLR.brightGreen)));
   lines.push(boxEmpty());
   lines.push(boxBot());
@@ -538,7 +521,7 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     output,
     metadata: {
       confirmed: true,
-      archivedCount: movedCount,
+      deletedCount: removedCount,
       usagePercent: 0,
       action: "cleared",
     },
