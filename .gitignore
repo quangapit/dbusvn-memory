@@ -1,0 +1,11 @@
+# Runtime state, recreated on first use
+MEMORY_STATE.json
+
+# Node
+node_modules/
+package-lock.json
+bun.lock
+
+# OS noise
+Thumbs.db
+.DS_Store

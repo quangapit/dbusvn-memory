@@ -1,0 +1,9 @@
+{
+  "name": "dbusvn",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./plugin.js"
+  }
+}

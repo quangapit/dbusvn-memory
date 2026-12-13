@@ -1,0 +1,417 @@
+#!/usr/bin/env node
+/*
+ * memory.js — AI Memory & Self-Learning management tool.
+ *
+ * Operations on Markdown memory files under memory/ and knowledge/.
+ * Entries are delimited by `### <title>` headings; each entry carries
+ * date, source, confidence, category, and status metadata.
+ *
+ * Usage:
+ *   node memory.js add <file> <title> "<body>" [--source X] [--confidence Y] [--category Z]
+ *   node memory.js update <file> <title> "<body>"
+ *   node memory.js search <query>
+ *   node memory.js delete <file> <title>
+ *   node memory.js merge <file> [--with <other>]
+ *   node memory.js archive <file> <title>
+ *   node memory.js review
+ *
+ * Safety: delete/archive require explicit confirmation (--yes).
+ */
+
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
+import { join, basename, extname } from "node:path";
+import { createInterface } from "node:readline";
+
+const ROOT = process.cwd();
+const MEMORY_DIR = join(ROOT, "memory");
+const KNOWLEDGE_DIR = join(ROOT, "knowledge");
+const ARCHIVE_FILE = join(MEMORY_DIR, "ARCHIVE.md");
+
+const CONFIRM_PROMPT =
+  "This is destructive. Type YES to confirm: ";
+
+function die(message, code = 1) {
+  console.error(`Error: ${message}`);
+  process.exit(code);
+}
+
+function readText(file) {
+  if (!existsSync(file)) return "";
+  return readFileSync(file, "utf8");
+}
+
+function writeText(file, text) {
+  writeFileSync(file, text, "utf8");
+}
+
+/* Split a file's content into sections delimited by `### ` headings.
+   Returns [{title, body, start, end}] where body excludes the heading line. */
+function splitSections(text) {
+  const lines = text.split("\n");
+  const sections = [];
+  let current = null;
+  let bodyStart = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^###\s+(.+)$/);
+    if (m) {
+      if (current) {
+        current.body = lines.slice(current.bodyStart, i).join("\n").trimEnd();
+        sections.push(current);
+      }
+      current = { title: m[1].trim(), body: "", bodyStart: i + 1 };
+    }
+  }
+  if (current) {
+    current.body = lines.slice(current.bodyStart).join("\n").trimEnd();
+    sections.push(current);
+  }
+  return sections;
+}
+
+function serializeEntry(title, body) {
+  return `### ${title}\n${body}\n`;
+}
+
+function metadataBlock({ source, confidence, category, date }) {
+  const lines = [];
+  if (date) lines.push(`- date: ${date}`);
+  if (source) lines.push(`- source: ${source}`);
+  if (confidence) lines.push(`- confidence: ${confidence}`);
+  if (category) lines.push(`- category: ${category}`);
+  lines.push("- status: active");
+  return lines.join("\n");
+}
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function listMdFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => extname(f) === ".md")
+    .map((f) => join(dir, f));
+}
+
+function findSection(sections, title) {
+  const lower = title.toLowerCase();
+  return sections.find((s) => s.title.toLowerCase() === lower);
+}
+
+async function confirm(prompt) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await new Promise((res) =>
+    rl.question(prompt, (a) => {
+      rl.close();
+      res(a);
+    })
+  );
+  return answer.trim() === "YES";
+}
+
+function entriesInFile(file) {
+  const text = readText(file);
+  return { file, sections: splitSections(text), text };
+}
+
+function searchAll(query) {
+  const q = query.toLowerCase();
+  const results = [];
+  for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR]) {
+    for (const file of listMdFiles(dir)) {
+      const { sections } = entriesInFile(file);
+      for (const s of sections) {
+        const haystack = (s.title + "\n" + s.body).toLowerCase();
+        if (haystack.includes(q)) {
+          results.push({ file, title: s.title, body: s.body });
+        }
+      }
+    }
+  }
+  return results;
+}
+
+function snippet(body, query, width = 120) {
+  const lower = body.toLowerCase();
+  const q = query.toLowerCase();
+  let idx = lower.indexOf(q);
+  if (idx === -1) idx = 0;
+  const start = Math.max(0, idx - 60);
+  const end = Math.min(body.length, idx + query.length + 60);
+  return body.slice(start, end).replace(/\s+/g, " ").trim();
+}
+
+const command = process.argv[2];
+
+if (!command) {
+  die(
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review> ...\n" +
+      "Run `node memory.js` with no args for this help."
+  );
+}
+
+switch (command) {
+  case "add": {
+    const [file, title, body] = process.argv.slice(3);
+    if (!file || !title || !body) die("add requires: <file> <title> <body>");
+    const fullPath = join(ROOT, file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const args = process.argv.slice(3);
+    const source = args[args.indexOf("--source") + 1] || "task";
+    const confidence =
+      args[args.indexOf("--confidence") + 1] || "medium";
+    const category = args[args.indexOf("--category") + 1] || "fact";
+    const date = today();
+
+    const text = readText(fullPath);
+    const entry = [
+      "",
+      `### ${title}`,
+      metadataBlock({ source, confidence, category, date }),
+      "",
+      body,
+      "",
+    ].join("\n");
+
+    writeText(fullPath, text.endsWith("\n") ? text + entry : text + "\n" + entry);
+    console.log(`Added entry "${title}" to ${file}`);
+    break;
+  }
+
+  case "update": {
+    const [file, title, body] = process.argv.slice(3);
+    if (!file || !title || !body) die("update requires: <file> <title> <body>");
+    const fullPath = join(ROOT, file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const { sections, text } = entriesInFile(fullPath);
+    const s = findSection(sections, title);
+    if (!s) die(`Entry "${title}" not found in ${file}`);
+
+    // Preserve original metadata, replace body after metadata block.
+    const metaLines = [];
+    const restLines = s.body.split("\n");
+    let inMeta = true;
+    let bodyStart = 0;
+    for (let i = 0; i < restLines.length; i++) {
+      if (inMeta && restLines[i].match(/^- /)) {
+        metaLines.push(restLines[i]);
+        bodyStart = i + 1;
+      } else {
+        inMeta = false;
+      }
+    }
+    const newBody = [...metaLines, "", body, ""].join("\n");
+
+    const before = text.slice(0, s.bodyStart === undefined ? 0 : 0);
+    // Reconstruct: everything before this section's title line.
+    const lines = text.split("\n");
+    let titleLineIndex = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].match(new RegExp(`^###\\s+${title.replace(/[.*+?^${}()|[\]\\\\]/g, "\\$&")}$`, "i"))) {
+        titleLineIndex = i;
+        break;
+      }
+    }
+    if (titleLineIndex === -1) die(`Could not locate title line for "${title}"`);
+
+    // Find end of this section: next `### ` or EOF.
+    let endIndex = lines.length;
+    for (let i = titleLineIndex + 1; i < lines.length; i++) {
+      if (/^###\s/.test(lines[i])) { endIndex = i; break; }
+    }
+
+    const head = lines.slice(0, titleLineIndex).join("\n");
+    const tail = lines.slice(endIndex).join("\n");
+    const newText = [head, `### ${title}`, newBody, tail]
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n");
+
+    writeText(fullPath, newText);
+    console.log(`Updated entry "${title}" in ${file}`);
+    break;
+  }
+
+  case "search": {
+    const query = process.argv[3];
+    if (!query) die("search requires: <query>");
+    const results = searchAll(query);
+    if (results.length === 0) {
+      console.log(`No memories matched "${query}".`);
+      break;
+    }
+    console.log(`Memories matching "${query}" (${results.length}):\n`);
+    for (const r of results) {
+      console.log(`- ${basename(r.file)}: ${r.title}`);
+      console.log(`  ...${snippet(r.body, query)}...\n`);
+    }
+    break;
+  }
+
+  case "delete": {
+    const [file, title] = process.argv.slice(3);
+    const yes = process.argv.includes("--yes");
+    if (!file || !title) die("delete requires: <file> <title>");
+    const fullPath = join(ROOT, file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const { sections, text } = entriesInFile(fullPath);
+    const s = findSection(sections, title);
+    if (!s) die(`Entry "${title}" not found in ${file}`);
+
+    if (!yes) {
+      const ok = await confirm(CONFIRM_PROMPT);
+      if (!ok) { console.log("Aborted."); break; }
+    }
+
+    const lines = text.split("\n");
+    let titleLineIndex = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].match(new RegExp(`^###\\s+${title.replace(/[.*+?^${}()|[\]\\\\]/g, "\\$&")}$`, "i"))) {
+        titleLineIndex = i;
+        break;
+      }
+    }
+    if (titleLineIndex === -1) die(`Could not locate title line for "${title}"`);
+    let endIndex = lines.length;
+    for (let i = titleLineIndex + 1; i < lines.length; i++) {
+      if (/^###\s/.test(lines[i])) { endIndex = i; break; }
+    }
+
+    // Remove the section and surrounding blank lines.
+    const before = lines.slice(0, titleLineIndex);
+    const after = lines.slice(endIndex);
+    while (before.length && before[before.length - 1].trim() === "") before.pop();
+    while (after.length && after[0].trim() === "") after.shift();
+    const newText = [...before, "", ...after].join("\n").replace(/\n{3,}/g, "\n\n");
+    writeText(fullPath, newText);
+    console.log(`Deleted entry "${title}" from ${file}`);
+    break;
+  }
+
+  case "archive": {
+    const [file, title] = process.argv.slice(3);
+    const yes = process.argv.includes("--yes");
+    if (!file || !title) die("archive requires: <file> <title>");
+    const fullPath = join(ROOT, file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const { sections, text } = entriesInFile(fullPath);
+    const s = findSection(sections, title);
+    if (!s) die(`Entry "${title}" not found in ${file}`);
+
+    if (!yes) {
+      const ok = await confirm(CONFIRM_PROMPT);
+      if (!ok) { console.log("Aborted."); break; }
+    }
+
+    // Append to ARCHIVE.md with archive metadata.
+    const archiveText = readText(ARCHIVE_FILE);
+    const archiveEntry = [
+      "",
+      `### ${title} (archived ${today()})`,
+      `- Original location: ${file}`,
+      `- Reason: archived via memory-management script`,
+      `- Original body:`,
+      s.body.replace(/^/gm, "    "),
+      "",
+    ].join("\n");
+    writeText(ARCHIVE_FILE, archiveText.endsWith("\n") ? archiveText + archiveEntry : archiveText + "\n" + archiveEntry);
+
+    // Remove from source.
+    const lines = text.split("\n");
+    let titleLineIndex = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].match(new RegExp(`^###\\s+${title.replace(/[.*+?^${}()|[\]\\\\]/g, "\\$&")}$`, "i"))) {
+        titleLineIndex = i;
+        break;
+      }
+    }
+    let endIndex = lines.length;
+    for (let i = titleLineIndex + 1; i < lines.length; i++) {
+      if (/^###\s/.test(lines[i])) { endIndex = i; break; }
+    }
+    const before = lines.slice(0, titleLineIndex);
+    const after = lines.slice(endIndex);
+    while (before.length && before[before.length - 1].trim() === "") before.pop();
+    while (after.length && after[0].trim() === "") after.shift();
+    const newText = [...before, "", ...after].join("\n").replace(/\n{3,}/g, "\n\n");
+    writeText(fullPath, newText);
+    console.log(`Archived entry "${title}" from ${file} to ARCHIVE.md`);
+    break;
+  }
+
+  case "merge": {
+    const [file] = process.argv.slice(3);
+    const otherArg = process.argv.indexOf("--with");
+    const other = otherArg !== -1 ? process.argv[otherArg + 1] : null;
+    if (!file) die("merge requires: <file> [--with <other>]");
+    const fullPath = join(ROOT, file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const { sections } = entriesInFile(fullPath);
+
+    // Report duplicate titles within the file.
+    const seen = {};
+    const dups = [];
+    for (const s of sections) {
+      const key = s.title.toLowerCase();
+      if (seen[key]) dups.push([seen[key], s.title]);
+      else seen[key] = s.title;
+    }
+
+    console.log(`Potential duplicates in ${file}:`);
+    if (dups.length === 0) console.log("  (none)");
+    for (const [a, b] of dups) console.log(`  - "${a}" vs "${b}"`);
+
+    if (other) {
+      const otherPath = join(ROOT, other);
+      if (!existsSync(otherPath)) die(`File not found: ${otherPath}`);
+      const { sections: os } = entriesInFile(otherPath);
+      const titlesA = new Set(sections.map((s) => s.title.toLowerCase()));
+      const cross = [];
+      for (const s of os) {
+        if (titlesA.has(s.title.toLowerCase())) cross.push(s.title);
+      }
+      console.log(`\nCross-file duplicates with ${other}:`);
+      if (cross.length === 0) console.log("  (none)");
+      for (const t of cross) console.log(`  - "${t}"`);
+    }
+    console.log("\nMerge manually: keep one entry, archive the other(s) with `archive`.");
+    break;
+  }
+
+  case "review": {
+    console.log("Memory review — duplicates, conflicts, and low-confidence entries:\n");
+    const all = [];
+    for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR]) {
+      for (const file of listMdFiles(dir)) {
+        const { sections } = entriesInFile(file);
+        for (const s of sections) all.push({ file: basename(file), title: s.title, body: s.body });
+      }
+    }
+
+    // Duplicate titles across all files.
+    const seen = {};
+    const dups = [];
+    for (const e of all) {
+      const key = e.title.toLowerCase();
+      if (seen[key]) dups.push([seen[key], e]);
+      else seen[key] = e;
+    }
+    console.log("Duplicate titles:");
+    if (dups.length === 0) console.log("  (none)");
+    for (const [a, b] of dups)
+      console.log(`  - "${a.title}" (${a.file}) vs "${b.title}" (${b.file})`);
+
+    // Low-confidence entries.
+    const low = all.filter((e) => /- confidence: low/.test(e.body));
+    console.log("\nLow-confidence entries (treat as assumptions):");
+    if (low.length === 0) console.log("  (none)");
+    for (const e of low) console.log(`  - "${e.title}" (${e.file})`);
+
+    console.log("\nTotal entries scanned:", all.length);
+    break;
+  }
+
+  default:
+    die(`Unknown command: ${command}`);
+}

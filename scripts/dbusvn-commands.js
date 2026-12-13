@@ -1,0 +1,709 @@
+#!/usr/bin/env node
+/*
+ * DBUSVN — AI Memory & Self-Learning commands for OpenCode.
+ *
+ * CLI:
+ *   node DBUSVN/scripts/dbusvn-commands.js memory
+ *   node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
+ *   node DBUSVN/scripts/dbusvn-commands.js cleanr
+ *   node DBUSVN/scripts/dbusvn-commands.js cleanr yes
+ *
+ * Imported by DBUSVN/plugin.js and skills/DBUSVN/index.mjs as OpenCode tools.
+ * Reports are rendered directly to the terminal (ANSI color; disable with NO_COLOR=1).
+ */
+
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
+import { join, basename, extname, relative } from "node:path";
+
+const SOFT_CAP = 100; // active entries that equal 100% usage
+const CUTOFF = "2026-09-14"; // older than this = "old" for cleanup purposes
+const W = 64; // inner width of report box
+
+/* ================================================================== */
+/* Theme (ANSI colors)                                                */
+/* ================================================================== */
+
+const CLR = {
+  reset: "\x1b[0m",
+  bold: "\x1b[1m",
+  dim: "\x1b[2m",
+  green: "\x1b[32m",
+  brightGreen: "\x1b[92m",
+  red: "\x1b[31m",
+  brightRed: "\x1b[91m",
+  blue: "\x1b[34m",
+  brightBlue: "\x1b[94m",
+  yellow: "\x1b[33m",
+  orange: "\x1b[38;5;208m",
+  gray: "\x1b[90m",
+  white: "\x1b[97m",
+  black: "\x1b[30m",
+  bgGreen: "\x1b[42m",
+  bgRed: "\x1b[41m",
+  bgBlue: "\x1b[44m",
+};
+
+const COLOR = !process.env.NO_COLOR;
+const paint = (s, ...codes) => (COLOR ? codes.join("") + s + CLR.reset : s);
+const vlen = (s) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
+
+const padR = (s, w) => s + " ".repeat(Math.max(0, w - vlen(s)));
+const padL = (s, w) => " ".repeat(Math.max(0, w - vlen(s))) + s;
+
+const boxTop = () => "╭" + "─".repeat(W) + "╮";
+const boxBot = () => "╰" + "─".repeat(W) + "╯";
+const boxEmpty = () => "│" + " ".repeat(W) + "│";
+const boxDiv = () => "├" + "─".repeat(W) + "┤";
+/* content is padded to W-1 and the last column stays blank so text never
+   touches the right border */
+const boxLine = (content) => "│" + padR(content, W - 1) + " │";
+
+/* two-column row: left content + right badge, both inside the box */
+function boxTwoSided(left, right) {
+  const gap = Math.max(0, W - vlen(left) - vlen(right) - 2);
+  return "│" + left + " ".repeat(gap) + right + "  " + "│";
+}
+
+const badgeActive = () => paint(" Active ", CLR.bgGreen, CLR.black);
+const badgeStored = () => paint(" Stored ", CLR.bgBlue, CLR.white);
+const badgeDanger = () => paint(" DESTRUCTIVE ACTION ", CLR.bgRed, CLR.white);
+const badgeScan = () => paint(" SCAN REPORT ", CLR.bgBlue, CLR.white);
+
+/* ================================================================== */
+/* Helpers                                                            */
+/* ================================================================== */
+
+/* local calendar date, so report dates match the user's day */
+const today = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+};
+
+function readJson(file, fallback) {
+  if (!existsSync(file)) return fallback;
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(file, data) {
+  writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+function listMdFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => extname(f) === ".md")
+    .map((f) => join(dir, f));
+}
+
+/* Split Markdown into `### <title>` sections, ignoring headings inside
+   fenced code blocks. Returns {title, body, startLine, endLine, filePath}. */
+function splitSections(text, filePath) {
+  const lines = text.split("\n");
+  const starts = [];
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*```/.test(lines[i])) {
+      inFence = !inFence;
+      continue;
+    }
+    if (!inFence && /^###\s+(.+)$/.test(lines[i])) starts.push(i);
+  }
+  const sections = [];
+  for (let s = 0; s < starts.length; s++) {
+    const start = starts[s];
+    const end = s + 1 < starts.length ? starts[s + 1] : lines.length;
+    const m = lines[start].match(/^###\s+(.+)$/);
+    const body = lines.slice(start + 1, end).join("\n").trimEnd();
+    sections.push({
+      title: m[1].trim(),
+      body,
+      startLine: start,
+      endLine: end,
+      filePath,
+    });
+  }
+  return sections;
+}
+
+function listEntryFiles(root) {
+  const DBUSVN = join(root, "DBUSVN");
+  return [
+    join(DBUSVN, "memory"),
+    join(DBUSVN, "knowledge"),
+    join(DBUSVN, "learning"),
+  ];
+}
+
+function readAllEntries(root) {
+  const entries = [];
+  for (const dir of listEntryFiles(root)) {
+    for (const file of listMdFiles(dir)) {
+      const text = readFileSync(file, "utf8");
+      entries.push(
+        ...splitSections(text, file).filter((s) => !isTemplateSection(s.title))
+      );
+    }
+  }
+  return entries;
+}
+
+/* Format templates like `### I-### (YYYY-MM-DD)` document the entry shape;
+   they are not knowledge records. */
+const isTemplateSection = (title) =>
+  /^[A-Z]+-###/.test(title.trim()) || title.includes("<Title>");
+
+const isArchived = (e) =>
+  e.body.includes("- status: archived") || e.body.includes("- status: superseded");
+
+function parseMeta(body) {
+  const meta = {};
+  for (const line of body.split("\n")) {
+    const m = line.match(/^- (date|source|confidence|category|status):\s*(.*)/);
+    if (m) meta[m[1]] = m[2].trim();
+  }
+  return meta;
+}
+
+function isPlaceholder(title, body) {
+  const ph = /^<[^>]+>\s*\([^>]+\)$/;
+  return ph.test(title) || body.includes("<title>") || body.includes("<Y");
+}
+
+/* Lines that only carry metadata ("- date:", "- Decision:", ...) don't make
+   a record useful on their own. */
+const META_LINE =
+  /^- (date|source|confidence|category|status|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
+
+function isEmptyOrLowValue(body) {
+  const lines = body.split("\n").map((l) => l.trim()).filter(Boolean);
+  const content = lines.filter((l) => !META_LINE.test(l));
+  return content.length === 0;
+}
+
+/* Map an entry to one of the 5 display buckets. */
+function bucketOf(entry) {
+  const meta = parseMeta(entry.body);
+  const cat = (meta.category || "").toLowerCase();
+  const file = basename(entry.filePath || "");
+  if (["technical", "practice", "workflow", "fact"].includes(cat)) return "knowledge";
+  if (["rule", "decision"].includes(cat)) return "rules";
+  if (["preference", "profile"].includes(cat)) return "preferences";
+  if (["feedback", "improvement"].includes(cat)) return "experience";
+  if (["task-history"].includes(cat)) return "workHistory";
+  if (/USER_PROFILE|USER_PREFERENCES/i.test(file)) return "preferences";
+  if (/LEARNED_RULES|DECISION_LOG/i.test(file)) return "rules";
+  if (/TASK_HISTORY/i.test(file)) return "workHistory";
+  if (/FEEDBACK_LOG|IMPROVEMENT_LOG|LEARNING_PROTOCOL/i.test(file)) return "experience";
+  return "knowledge";
+}
+
+const BUCKETS = [
+  { key: "knowledge", label: "Knowledge" },
+  { key: "rules", label: "Rules" },
+  { key: "preferences", label: "Preferences" },
+  { key: "experience", label: "Experience" },
+  { key: "workHistory", label: "Work History" },
+];
+
+function bucketCounts(active) {
+  const c = Object.fromEntries(BUCKETS.map((b) => [b.key, 0]));
+  for (const e of active) c[bucketOf(e)]++;
+  return c;
+}
+
+function usagePercent(active) {
+  return Math.min(100, Math.round((active / SOFT_CAP) * 100));
+}
+
+function stateFile(root) {
+  return join(root, "DBUSVN", "MEMORY_STATE.json");
+}
+
+function loadState(root) {
+  return readJson(stateFile(root), {
+    version: 1,
+    created: today(),
+    lastReset: null,
+    lastCleanup: null,
+    entriesTotal: 0,
+    entriesActive: 0,
+    usagePercent: 0,
+  });
+}
+
+function saveState(root, state) {
+  writeJson(stateFile(root), state);
+}
+
+function fmtDate(d) {
+  const date = d instanceof Date ? d : new Date(d);
+  if (isNaN(date.getTime())) return String(d);
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function newestMtime(root) {
+  let newest = null;
+  for (const dir of listEntryFiles(root)) {
+    for (const f of listMdFiles(dir)) {
+      try {
+        const m = statSync(f).mtime;
+        if (!newest || m > newest) newest = m;
+      } catch {}
+    }
+  }
+  return newest;
+}
+
+/* Classify one entry for /cleanr. `seen` is shared across the scan/execution
+   in file order so duplicate detection stays consistent. */
+function classifyAction(title, body, seen) {
+  const key = title.trim().toLowerCase();
+  const firstSeen = !seen[key];
+  seen[key] = true;
+  if (!firstSeen) return "duplicate";
+  if (isPlaceholder(title, body)) return "unnecessary";
+  const m = parseMeta(body);
+  const old = m.date && m.date < CUTOFF;
+  if (m.confidence === "low" && old) return "outdated";
+  if (old) return "archive";
+  if (isEmptyOrLowValue(body)) return "unnecessary";
+  return "important";
+}
+
+/* Full scan used by /cleanr (counts + category buckets). */
+function scanMemory(root) {
+  const entries = readAllEntries(root);
+  const active = entries.filter((e) => !isArchived(e));
+  const seen = {};
+  const counts = {
+    total: active.length,
+    duplicate: 0,
+    outdated: 0,
+    unnecessary: 0,
+    toArchive: 0,
+    important: 0,
+  };
+  for (const e of active) {
+    const a = classifyAction(e.title, e.body, seen);
+    if (a === "duplicate") counts.duplicate++;
+    else if (a === "outdated") counts.outdated++;
+    else if (a === "unnecessary") counts.unnecessary++;
+    else if (a === "archive") counts.toArchive++;
+    else counts.important++;
+  }
+  return { entries, active, buckets: bucketCounts(active), counts };
+}
+
+function archiveBlock(section, dir, file, action, now) {
+  const reason =
+    action === "duplicate"
+      ? "duplicate merged (first copy kept)"
+      : action === "outdated"
+      ? "outdated knowledge (low confidence)"
+      : "old knowledge kept for reference";
+  return [
+    "",
+    `### ${section.title} (archived ${now} via /cleanr)`,
+    `- Original location: DBUSVN/${basename(dir)}/${basename(file)}`,
+    `- Reason: ${reason}`,
+    "- status: archived",
+    `- Original body:`,
+    section.body.replace(/^/gm, "    "),
+    "",
+  ].join("\n");
+}
+
+/* ================================================================== */
+/* /memory                                                            */
+/* ================================================================== */
+
+export async function cmdMemory(root = process.cwd()) {
+  const entries = readAllEntries(root);
+  const active = entries.filter((e) => !isArchived(e));
+  const counts = bucketCounts(active);
+  const total = active.length;
+  const pct = usagePercent(total);
+
+  const state = loadState(root);
+  state.entriesTotal = entries.length;
+  state.entriesActive = total;
+  state.usagePercent = pct;
+  saveState(root, state);
+
+  const lm = newestMtime(root);
+  const lastUpdate = lm ? fmtDate(lm) : fmtDate(new Date());
+
+  // stat card helper
+  const card = (value, label, valueColor) => {
+    const cw = 29;
+    const ci = cw - 4; // inner content width
+    const vCell = (valueColor ? paint(value, valueColor) : value) + " ".repeat(Math.max(0, ci - value.length));
+    return [
+      "┌" + "─".repeat(cw - 2) + "┐",
+      "│ " + vCell + " │",
+      "│ " + padR(label, ci) + " │",
+      "└" + "─".repeat(cw - 2) + "┘",
+    ];
+  };
+  const totalCard = card(String(total), "Total Records");
+  const progressCard = card(`${pct}%`, "Memory Progress", CLR.brightGreen);
+
+  const tableHeader = boxLine(
+    "  " + paint(padR("Category", 30), CLR.bold) + paint(padL("Records", 16), CLR.bold) + "  " + paint("Status", CLR.bold)
+  );
+  const catRow = (label, count, badge) =>
+    boxLine("  " + padR(label, 30) + padL(String(count), 16) + "  " + badge);
+
+  const lines = [];
+  lines.push(boxTop());
+  lines.push(boxTwoSided("  " + paint("DBUSVN – AI MEMORY", CLR.bold, CLR.white), paint(" ACTIVE ", CLR.bgGreen, CLR.black)));
+  lines.push(boxDiv());
+  lines.push(boxEmpty());
+  lines.push(boxLine("  " + totalCard[0] + "  " + progressCard[0]));
+  lines.push(boxLine("  " + totalCard[1] + "  " + progressCard[1]));
+  lines.push(boxLine("  " + totalCard[2] + "  " + progressCard[2]));
+  lines.push(boxLine("  " + totalCard[3] + "  " + progressCard[3]));
+  lines.push(boxEmpty());
+  lines.push(boxDiv());
+  lines.push(tableHeader);
+  lines.push(boxDiv());
+  for (const b of BUCKETS) {
+    const badge = b.key === "workHistory" ? badgeStored() : badgeActive();
+    lines.push(catRow(b.label, counts[b.key], badge));
+  }
+  lines.push(boxDiv());
+  lines.push(boxEmpty());
+  lines.push(boxLine("  " + paint("Last Updated: ", CLR.gray) + paint(lastUpdate, CLR.white)));
+  lines.push(boxBot());
+
+  const output = lines.join("\n");
+  console.log(output);
+  return {
+    output,
+    metadata: {
+      usagePercent: pct,
+      totalRecords: total,
+      buckets: counts,
+      lastUpdate,
+    },
+  };
+}
+
+/* ================================================================== */
+/* /clearmemory                                                       */
+/* ================================================================== */
+
+export async function cmdClearMemory(confirmed, root = process.cwd()) {
+  const DBUSVN = join(root, "DBUSVN");
+  const MEMORY_DIR = join(DBUSVN, "memory");
+  const KNOWLEDGE_DIR = join(DBUSVN, "knowledge");
+  const LEARNING_DIR = join(DBUSVN, "learning");
+  const ARCHIVE = join(MEMORY_DIR, "ARCHIVE.md");
+  const STATE = stateFile(root);
+
+  const entries = readAllEntries(root);
+  const active = entries.filter((e) => !isArchived(e));
+  const counts = bucketCounts(active);
+  const total = active.length;
+
+  if (!confirmed) {
+    const tableRow = (label, value, bold = false) =>
+      boxLine(
+        "  " +
+          (bold ? paint(padR(label, 46), CLR.bold) : padR(label, 46)) +
+          (bold ? paint(padL(String(value), 12), CLR.bold) : padL(String(value), 12))
+      );
+
+    const lines = [];
+    lines.push(boxTop());
+    lines.push(boxLine("  " + paint("DBUSVN – CLEAR MEMORY", CLR.bold, CLR.white)));
+    lines.push(boxLine("  " + badgeDanger()));
+    lines.push(boxDiv());
+    lines.push(
+      boxLine("  " + paint(padR("Category", 46), CLR.bold) + paint(padL("Records", 12), CLR.bold))
+    );
+    lines.push(boxDiv());
+    for (const b of BUCKETS) lines.push(tableRow(b.label, counts[b.key]));
+    lines.push(boxDiv());
+    lines.push(tableRow("Total", total, true));
+    lines.push(boxBot());
+    lines.push("");
+    lines.push(paint("⚠  This will permanently clear all AI memory.", CLR.brightRed, CLR.bold));
+    lines.push(paint("   AGENTS.md, AGENT.md and project config are never touched.", CLR.gray));
+    lines.push("");
+    lines.push(paint("   To confirm: ", CLR.white) + paint("/clearmemory yes", CLR.brightGreen, CLR.bold));
+    lines.push(paint("   To cancel:  ", CLR.white) + paint("do nothing", CLR.white));
+
+    const output = lines.join("\n");
+    console.log(output);
+    return {
+      output,
+      metadata: { confirmed: false, activeCount: total, buckets: counts, action: "warning" },
+    };
+  }
+
+  /* 1. Archive every active section, then clear source files */
+  const now = today();
+  let archivedText = existsSync(ARCHIVE) ? readFileSync(ARCHIVE, "utf8") : "";
+  if (!archivedText.includes("## Archived entries")) {
+    archivedText = archivedText.replace(/## Archived entries[\s\S]*/, "") + "\n## Archived entries\n";
+  }
+  let movedCount = 0;
+
+  for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR, LEARNING_DIR]) {
+    for (const file of listMdFiles(dir)) {
+      if (basename(file) === "ARCHIVE.md") continue;
+      const text = readFileSync(file, "utf8");
+      const lines = text.split("\n");
+      const sections = splitSections(text, file);
+      if (sections.length === 0) continue;
+      const preamble = lines.slice(0, sections[0].startLine);
+      const keep = [];
+      for (const s of sections) {
+        if (isArchived(s) || isTemplateSection(s.title)) {
+          keep.push(...lines.slice(s.startLine, s.endLine));
+          continue;
+        }
+        archivedText +=
+          [
+            "",
+            `### ${s.title} (archived ${now} via /clearmemory)`,
+            `- Original location: DBUSVN/${basename(dir)}/${basename(file)}`,
+            `- Reason: memory cleared by user (/clearmemory yes)`,
+            "- status: archived",
+            `- Original body:`,
+            s.body.replace(/^/gm, "    "),
+            "",
+          ].join("\n") + "\n";
+        movedCount++;
+      }
+      writeFileSync(
+        file,
+        [...preamble, ...keep].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n",
+        "utf8"
+      );
+    }
+  }
+  writeFileSync(ARCHIVE, archivedText.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", "utf8");
+
+  /* 2. Reset state */
+  const state = loadState(root);
+  state.lastReset = now;
+  state.lastCleanup = now;
+  state.entriesTotal = 0;
+  state.entriesActive = 0;
+  state.usagePercent = 0;
+  saveState(root, state);
+
+  const lines = [];
+  lines.push(boxTop());
+  lines.push(boxTwoSided("  " + paint("DBUSVN – MEMORY CLEARED", CLR.bold, CLR.white), paint(" 0% ", CLR.bgGreen, CLR.black)));
+  lines.push(boxDiv());
+  lines.push(boxEmpty());
+  lines.push(boxLine("  " + paint("Archived", CLR.gray) + "      " + paint(`${movedCount} active records → ARCHIVE.md`, CLR.white)));
+  lines.push(boxLine("  " + paint("Progress", CLR.gray) + "      " + paint("0% (learning restarts)", CLR.brightGreen)));
+  lines.push(boxEmpty());
+  lines.push(boxBot());
+
+  const output = lines.join("\n");
+  console.log(output);
+  return {
+    output,
+    metadata: {
+      confirmed: true,
+      archivedCount: movedCount,
+      usagePercent: 0,
+      action: "cleared",
+    },
+  };
+}
+
+/* ================================================================== */
+/* /cleanr                                                            */
+/* ================================================================== */
+
+export async function cmdCleanr(confirmed, root = process.cwd()) {
+  const scan = scanMemory(root);
+  const { counts } = scan;
+
+  if (!confirmed) {
+    const analysisRow = (label, value) =>
+      boxLine("  " + padR(label, 46) + padL(paint(String(value), CLR.white), 12));
+
+    const max = Math.max(1, counts.important, counts.duplicate, counts.outdated, counts.unnecessary, counts.toArchive);
+    const barRow = (label, value, colorCode) => {
+      const barW = 28;
+      const filled = Math.round((value / max) * barW);
+      const bar = paint("█".repeat(filled), colorCode) + paint("░".repeat(barW - filled), CLR.gray);
+      return boxLine("  " + padR(label, 22) + padL(String(value), 6) + "  " + padR(bar, barW));
+    };
+
+    const lines = [];
+    lines.push(boxTop());
+    lines.push(boxLine("  " + paint("DBUSVN – MEMORY CLEANER", CLR.bold, CLR.white)));
+    lines.push(boxLine("  " + badgeScan()));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("Memory Analysis", CLR.bold)));
+    lines.push(boxDiv());
+    lines.push(
+      boxLine("  " + paint(padR("Analysis Result", 46), CLR.dim) + paint(padL("Count", 12), CLR.dim))
+    );
+    lines.push(boxDiv());
+    lines.push(analysisRow("Total Records", counts.total));
+    lines.push(analysisRow("Duplicate Records", counts.duplicate));
+    lines.push(analysisRow("Outdated Knowledge", counts.outdated));
+    lines.push(analysisRow("Unnecessary Notes", counts.unnecessary));
+    lines.push(analysisRow("Records to Archive", counts.toArchive));
+    lines.push(analysisRow("Important Knowledge", counts.important));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("Memory Distribution", CLR.bold)));
+    lines.push(boxDiv());
+    lines.push(barRow("Important Knowledge", counts.important, CLR.brightGreen));
+    lines.push(barRow("Duplicates", counts.duplicate, CLR.yellow));
+    lines.push(barRow("Outdated Knowledge", counts.outdated, CLR.orange));
+    lines.push(barRow("Unnecessary Notes", counts.unnecessary, CLR.red));
+    lines.push(barRow("Archive", counts.toArchive, CLR.brightBlue));
+    lines.push(boxDiv());
+    lines.push(boxEmpty());
+    lines.push(
+      boxLine("  " + paint("To execute: ", CLR.gray) + paint("/cleanr yes", CLR.brightGreen, CLR.bold) + paint("   To cancel: ", CLR.gray) + paint("do nothing", CLR.white))
+    );
+    lines.push(boxBot());
+
+    const output = lines.join("\n");
+    console.log(output);
+    return { output, metadata: { confirmed: false, ...counts, action: "scan" } };
+  }
+
+  /* Execute cleanup */
+  const DBUSVN = join(root, "DBUSVN");
+  const MEMORY_DIR = join(DBUSVN, "memory");
+  const KNOWLEDGE_DIR = join(DBUSVN, "knowledge");
+  const LEARNING_DIR = join(DBUSVN, "learning");
+  const ARCHIVE = join(MEMORY_DIR, "ARCHIVE.md");
+  const STATE = stateFile(root);
+
+  /* 1. Walk files in the same order as scanMemory and apply decisions */
+  const now = today();
+  const dbusvn = join(root, "DBUSVN");
+  let archiveText = existsSync(ARCHIVE) ? readFileSync(ARCHIVE, "utf8") : "";
+  if (!archiveText.includes("## Archived entries")) {
+    archiveText = archiveText.replace(/## Archived entries[\s\S]*/, "") + "\n## Archived entries\n";
+  }
+  const seen = {};
+  const applied = { duplicate: 0, outdated: 0, unnecessary: 0, archive: 0, important: 0 };
+  let archiveAppend = "";
+
+  for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR, LEARNING_DIR]) {
+    for (const file of listMdFiles(dir)) {
+      if (basename(file) === "ARCHIVE.md") continue;
+      const text = readFileSync(file, "utf8");
+      const lines = text.split("\n");
+      const sections = splitSections(text, file);
+      if (sections.length === 0) continue;
+      const preamble = lines.slice(0, sections[0].startLine);
+      const keep = [];
+      for (const s of sections) {
+        if (isArchived(s) || isTemplateSection(s.title)) {
+          keep.push(...lines.slice(s.startLine, s.endLine));
+          continue;
+        }
+        const action = classifyAction(s.title, s.body, seen);
+        applied[action === "toArchive" ? "archive" : action]++;
+        if (action === "important") {
+          keep.push(...lines.slice(s.startLine, s.endLine));
+        } else if (action !== "unnecessary") {
+          archiveAppend += archiveBlock(s, dir, file, action, now) + "\n";
+        }
+      }
+      writeFileSync(
+        file,
+        [...preamble, ...keep].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n",
+        "utf8"
+      );
+    }
+  }
+  if (archiveAppend) {
+    writeFileSync(ARCHIVE, (archiveText + "\n" + archiveAppend).replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", "utf8");
+  }
+
+  /* 2. Update state */
+  const state = loadState(root);
+  state.lastCleanup = now;
+  const after = readAllEntries(root).filter((e) => !isArchived(e));
+  state.entriesTotal = readAllEntries(root).length;
+  state.entriesActive = after.length;
+  state.usagePercent = usagePercent(after.length);
+  saveState(root, state);
+
+  const beforeTotal = counts.total;
+  const afterTotal = after.length;
+
+  const row = (label, value, colorValue = CLR.white) =>
+    boxLine("  " + paint(padR(label, 40), CLR.gray) + paint(String(value), colorValue));
+
+  const lines = [];
+  lines.push(boxTop());
+  lines.push(boxTwoSided("  " + paint("DBUSVN – CLEANUP COMPLETE", CLR.bold, CLR.white), paint(" OPTIMIZED ", CLR.bgGreen, CLR.black)));
+  lines.push(boxDiv());
+  lines.push(boxEmpty());
+  lines.push(row("Memory before", beforeTotal));
+  lines.push(row("Memory after", afterTotal, CLR.brightGreen));
+  lines.push(row("Duplicates merged", applied.duplicate, CLR.yellow));
+  lines.push(row("Unnecessary removed", applied.unnecessary, CLR.red));
+  lines.push(row("Knowledge archived", applied.archive, CLR.brightBlue));
+  lines.push(row("Important preserved", applied.important, CLR.brightGreen));
+  lines.push(row("New progress", `${state.usagePercent}%`, CLR.brightGreen));
+  lines.push(boxEmpty());
+  lines.push(boxBot());
+
+  const output = lines.join("\n");
+  console.log(output);
+  return {
+    output,
+    metadata: {
+      confirmed: true,
+      beforeTotal,
+      afterTotal,
+      applied,
+      usagePercent: state.usagePercent,
+      action: "cleaned",
+    },
+  };
+}
+
+/* ================================================================== */
+/* CLI entry point                                                    */
+/* ================================================================== */
+async function main() {
+  const command = process.argv[2];
+  const args = process.argv.slice(3);
+  const yesFlag = args.includes("yes") || args.includes("--yes") || args.includes("--confirm");
+
+  if (command === "memory") await cmdMemory();
+  else if (command === "clearmemory") await cmdClearMemory(yesFlag);
+  else if (command === "cleanr") await cmdCleanr(yesFlag);
+  else {
+    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|cleanr> [--yes|--confirm]");
+    process.exit(1);
+  }
+}
+
+if (process.argv[1] && basename(process.argv[1]) === "dbusvn-commands.js") {
+  main().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
+}
