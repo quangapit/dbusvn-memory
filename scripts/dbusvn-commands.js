@@ -279,6 +279,17 @@ function fmtDate(d) {
   return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
+/* local date and time with the numeric offset, e.g. 13/12/2026 – 17:37:00 (UTC+7) */
+function fmtDateTime(d) {
+  const date = d instanceof Date ? d : new Date(d);
+  if (isNaN(date.getTime())) return String(d);
+  const p = (n) => String(n).padStart(2, "0");
+  const off = -date.getTimezoneOffset();
+  const tz =
+    "UTC" + (off < 0 ? "-" : "+") + Math.floor(Math.abs(off) / 60) + (off % 60 ? ":" + p(Math.abs(off) % 60) : "");
+  return `${p(date.getDate())}/${p(date.getMonth() + 1)}/${date.getFullYear()} – ${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())} (${tz})`;
+}
+
 function newestMtime(root) {
   let newest = null;
   for (const dir of listEntryFiles(root)) {
@@ -369,7 +380,7 @@ export async function cmdMemory(root = defaultRoot()) {
   saveState(root, state);
 
   const lm = newestMtime(root);
-  const lastUpdate = lm ? fmtDate(lm) : fmtDate(new Date());
+  const lastUpdate = lm ? fmtDateTime(lm) : fmtDateTime(new Date());
 
   // stat cards (shared with /train)
   const totalCard = statCard(String(total), "Total Records");
