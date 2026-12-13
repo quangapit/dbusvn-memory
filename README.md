@@ -36,11 +36,17 @@ transient values, scratch output and secrets are dropped and only counted.
 ╭────────────────────────────────────────────────────────────────╮
 │  DBUSVN – TRAINING REPORT                               DONE   │
 ├────────────────────────────────────────────────────────────────┤
-│  PROCESSING STATISTICS                                         │
-│  Total Evaluated                        4 records              │
-│  Successfully Learned                    1 record              │
-│  Rejected as Junk                       3 records              │
-│  Learning Efficiency                       25.00%              │
+│                                                                │
+│  ┌───────────────────────────┐  ┌───────────────────────────┐  │
+│  │ 4                         │  │ 25.00%                    │  │
+│  │ Total Evaluated           │  │ Learning Efficiency       │  │
+│  └───────────────────────────┘  └───────────────────────────┘  │
+│                                                                │
+├────────────────────────────────────────────────────────────────┤
+│  Category                               Records  Status        │
+├────────────────────────────────────────────────────────────────┤
+│  Successfully Learned                         1   Kept         │
+│  Rejected as Junk                             3   Junk         │
 ├────────────────────────────────────────────────────────────────┤
 │  Net: 1 kept / 4 evaluated                                     │
 ╰────────────────────────────────────────────────────────────────╯

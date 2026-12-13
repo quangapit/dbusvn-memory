@@ -88,6 +88,19 @@ const badgeStored = () => paint(" Stored ", CLR.bgBlue, CLR.white);
 const badgeDanger = () => paint(" DESTRUCTIVE ACTION ", CLR.bgRed, CLR.white);
 const badgeScan = () => paint(" SCAN REPORT ", CLR.bgBlue, CLR.white);
 
+/* two side-by-side stat cards, shared by /memory and /train */
+const statCard = (value, label, valueColor) => {
+  const cw = 29;
+  const ci = cw - 4; // inner content width
+  const vCell = (valueColor ? paint(value, valueColor) : value) + " ".repeat(Math.max(0, ci - vlen(value)));
+  return [
+    "┌" + "─".repeat(cw - 2) + "┐",
+    "│ " + vCell + " │",
+    "│ " + padR(label, ci) + " │",
+    "└" + "─".repeat(cw - 2) + "┘",
+  ];
+};
+
 /* ================================================================== */
 /* Helpers                                                            */
 /* ================================================================== */
@@ -358,20 +371,9 @@ export async function cmdMemory(root = defaultRoot()) {
   const lm = newestMtime(root);
   const lastUpdate = lm ? fmtDate(lm) : fmtDate(new Date());
 
-  // stat card helper
-  const card = (value, label, valueColor) => {
-    const cw = 29;
-    const ci = cw - 4; // inner content width
-    const vCell = (valueColor ? paint(value, valueColor) : value) + " ".repeat(Math.max(0, ci - value.length));
-    return [
-      "┌" + "─".repeat(cw - 2) + "┐",
-      "│ " + vCell + " │",
-      "│ " + padR(label, ci) + " │",
-      "└" + "─".repeat(cw - 2) + "┘",
-    ];
-  };
-  const totalCard = card(String(total), "Total Records");
-  const progressCard = card(`${pct}%`, "Memory Progress", CLR.brightGreen);
+  // stat cards (shared with /train)
+  const totalCard = statCard(String(total), "Total Records");
+  const progressCard = statCard(`${pct}%`, "Memory Progress", CLR.brightGreen);
 
   const tableHeader = boxLine(
     "  " + paint(padR("Category", 30), CLR.bold) + paint(padL("Records", 16), CLR.bold) + "  " + paint("Status", CLR.bold)
@@ -787,19 +789,29 @@ export async function cmdTrain(action = "status", payload = {}, root = defaultRo
     const skipped = training.skipped;
     const total = learned.length + skipped.length;
     const efficiency = total === 0 ? "0.00%" : ((learned.length / total) * 100).toFixed(2) + "%";
-    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     training.active = false;
     record();
 
-    const stat = (label, value, color = CLR.white) =>
-      boxLine("  " + paint(padR(label, 34), CLR.gray) + padL(paint(String(value), color), 14));
+    const totalCard = statCard(String(total), "Total Evaluated");
+    const efficiencyCard = statCard(efficiency, "Learning Efficiency", CLR.brightGreen);
+    const tableHeader = boxLine(
+      "  " + paint(padR("Category", 30), CLR.bold) + paint(padL("Records", 16), CLR.bold) + "  " + paint("Status", CLR.bold)
+    );
+    const row = (label, count, badge) =>
+      boxLine("  " + padR(label, 30) + padL(String(count), 16) + "  " + badge);
 
     header("DBUSVN – TRAINING REPORT", paint(" DONE ", CLR.bgGreen, CLR.black));
-    lines.push(boxLine("  " + paint("PROCESSING STATISTICS", CLR.bold, CLR.white)));
-    lines.push(stat("Total Evaluated", plural(total, "record", "records")));
-    lines.push(stat("Successfully Learned", plural(learned.length, "record", "records"), CLR.brightGreen));
-    lines.push(stat("Rejected as Junk", plural(skipped.length, "record", "records"), CLR.yellow));
-    lines.push(stat("Learning Efficiency", efficiency, CLR.brightGreen));
+    lines.push(boxEmpty());
+    lines.push(boxLine("  " + totalCard[0] + "  " + efficiencyCard[0]));
+    lines.push(boxLine("  " + totalCard[1] + "  " + efficiencyCard[1]));
+    lines.push(boxLine("  " + totalCard[2] + "  " + efficiencyCard[2]));
+    lines.push(boxLine("  " + totalCard[3] + "  " + efficiencyCard[3]));
+    lines.push(boxEmpty());
+    lines.push(boxDiv());
+    lines.push(tableHeader);
+    lines.push(boxDiv());
+    lines.push(row("Successfully Learned", learned.length, paint(" Kept ", CLR.bgGreen, CLR.black)));
+    lines.push(row("Rejected as Junk", skipped.length, paint(" Junk ", CLR.bgBlue, CLR.white)));
     lines.push(boxDiv());
     lines.push(boxLine("  " + paint(`Net: ${learned.length} kept / ${total} evaluated`, CLR.bold, CLR.white)));
     lines.push(boxEmpty());
