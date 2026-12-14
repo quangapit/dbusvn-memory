@@ -20,9 +20,22 @@ credentials.
 | `/cleanr yes` | Merge, remove and archive what the scan found |
 | `/clearmemory` | Show what would be cleared (report only) |
 | `/clearmemory yes` | Permanently delete every record (no backup, no archive) and reset usage to 0% |
+| `/compact` | Compress the session into `SESSION_CHECKPOINT.md` for a cheap fresh start |
 
 The agent also gets four tools (`memory`, `train`, `clearmemory`, `cleanr`) so it
 can check its own memory before starting work.
+
+### Automatic compaction
+
+OpenCode already compacts a session near the model's context limit. The plugin
+asks for that same compaction earlier: when a step's prompt passes
+`DBUSVN_AUTO_COMPACT` percent of the model's context window (default `80`), the
+session is compacted once, then not again for ten minutes. Set the variable to
+`0` and restart OpenCode to leave compaction entirely to OpenCode.
+
+```powershell
+setx DBUSVN_AUTO_COMPACT 70
+```
 
 ### Learning mode
 

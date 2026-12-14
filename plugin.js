@@ -25,6 +25,59 @@ const memoryRoot = (ctx) => {
   return directory && existsSync(join(directory, "DBUSVN")) ? directory : configRoot;
 };
 
+/* OpenCode compacts near the hard limit; this watcher requests the same
+   compaction once a step's prompt passes DBUSVN_AUTO_COMPACT percent (default
+   80) of the model's context window. 0 disables it. */
+const COMPACT_GAP = 10 * 60_000;
+
+const watchUsage = async (ctx, percent) => {
+  const limits = new Map();
+  let loadedAt = 0;
+  const modelLimits = async () => {
+    if (Date.now() - loadedAt < 5 * 60_000) return limits;
+    const { data } = await ctx.model.list();
+    for (const model of data ?? []) {
+      const size = model.limit?.context;
+      if (!size) continue;
+      limits.set(`${model.providerID}/${model.id}`, size);
+      limits.set(`${model.providerID}/${model.modelID}`, size);
+    }
+    loadedAt = Date.now();
+    return limits;
+  };
+
+  const models = new Map();
+  const compactedAt = new Map();
+  const running = new Set();
+
+  for await (const event of ctx.event.subscribe({
+    types: ["session.step.started", "session.step.ended"],
+  })) {
+    const sessionID = event.data?.sessionID;
+    if (!sessionID) continue;
+    if (event.type === "session.step.started") {
+      models.set(sessionID, event.data.model);
+      continue;
+    }
+    if (running.has(sessionID) || Date.now() - (compactedAt.get(sessionID) ?? 0) < COMPACT_GAP) continue;
+    const ref = models.get(sessionID);
+    const context = ref ? (await modelLimits().catch(() => limits)).get(`${ref.providerID}/${ref.id}`) : 0;
+    if (!context) continue;
+    const tokens = event.data.tokens ?? {};
+    const used = (tokens.input ?? 0) + (tokens.cache?.read ?? 0) + (tokens.cache?.write ?? 0);
+    if (used < (context * percent) / 100) continue;
+    running.add(sessionID);
+    try {
+      await ctx.session.compact({ sessionID });
+      compactedAt.set(sessionID, Date.now());
+    } catch {
+      /* busy or already compacting: the next step tries again */
+    } finally {
+      running.delete(sessionID);
+    }
+  }
+};
+
 const confirmArg = (text) => ({
   type: "object",
   properties: { confirm: { type: "boolean", description: text } },
@@ -37,6 +90,13 @@ export default {
 
   async setup(ctx) {
     const root = memoryRoot(ctx);
+
+    /* setup runs again on every plugin reload; one watcher per process is enough. */
+    const autoCompact = Number(process.env.DBUSVN_AUTO_COMPACT ?? 80);
+    if (autoCompact > 0 && !globalThis.__dbusvnUsage) {
+      globalThis.__dbusvnUsage = true;
+      watchUsage(ctx, autoCompact).catch(() => {});
+    }
 
     await ctx.tool.transform((editor) => {
       editor.add({
