@@ -93,13 +93,13 @@ every fix, so a known error is re-fixed in seconds instead of being re-investiga
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/quangapit/dbusvn-memory-.git "$env:USERPROFILE\.config\opencode\DBUSVN"
+git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.config\opencode\DBUSVN"
 ```
 
 macOS / Linux:
 
 ```bash
-git clone https://github.com/quangapit/dbusvn-memory-.git ~/.config/opencode/DBUSVN
+git clone https://github.com/quangapit/dbusvn-memory.git ~/.config/opencode/DBUSVN
 ```
 
 The folder must be named `DBUSVN` unless you also change the config path in
