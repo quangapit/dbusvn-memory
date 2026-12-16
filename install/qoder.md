@@ -1,23 +1,32 @@
 # Qoder
 
-Native install: `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN`. Fallback: `npx -y github:quangapit/dbusvn-memory#main qoder`.
+Native install: clone the repo, then `qodercli plugins install ./DBUSVN`. Fallback: `npx -y github:quangapit/dbusvn-memory#main qoder`.
 
-Qoder auto-loads `AGENTS.md` from the repository root, and also reads project rules
-from `.qoder/rules/`. Its plugin format is `.qoder-plugin/plugin.json`, which
-DBUSVN doesn't ship.
+The repo ships `.qoder-plugin/plugin.json`, `skills/dbusvn/SKILL.md` and the
+project rules in `.qoder/rules/dbusvn.md`. Qoder can install the plugin and keep
+records in the project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Copy the protocol into the rules folder:
+1. Clone the repository and install the plugin:
 
    ```bash
-   mkdir -p .qoder/rules
-   cp DBUSVN/AGENT.md .qoder/rules/dbusvn.md
+   git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN
+   qodercli plugins install ./DBUSVN
    ```
 
-   If you'd rather keep one rules file, appending to `AGENTS.md` works too.
+2. If you installed the plugin from a copy outside the project, create the
+   project's data folder (the plugin already carries the skill, so use
+   data-only):
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main qoder --data-only
+   ```
+
 3. Start a session and say: "Check DBUSVN memory before starting."
+
+For a rules-only setup, copy `DBUSVN/AGENT.md` to `.qoder/rules/dbusvn.md` or
+append it to `AGENTS.md`.
 
 ## Use
 
@@ -25,9 +34,11 @@ DBUSVN doesn't ship.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent edits `DBUSVN/memory/*.md` following the rule file. No slash commands.
+The agent edits `DBUSVN/memory/*.md` following the skill or rule file. There are
+no DBUSVN slash commands in Qoder.
 
 ## Uninstall
 
-Delete `.qoder/rules/dbusvn.md` (or the section you added to `AGENTS.md`), then
-the `DBUSVN/` folder.
+Remove the plugin with `qodercli`, delete `.qoder/rules/dbusvn.md` if you copied
+it, then delete the `DBUSVN/` folder. Records live in `DBUSVN/memory`, so copy it
+first if you want to keep them.

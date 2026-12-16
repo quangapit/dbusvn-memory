@@ -1,0 +1,25 @@
+{
+  "name": "dbusvn",
+  "displayName": "DBUSVN Memory",
+  "version": "1.2.0",
+  "description": "Persistent memory for coding agents: rules, decisions and fixed bugs in Markdown.",
+  "logo": "assets/dbusvn.png",
+  "suggestedPrompts": [
+    "Check DBUSVN memory before starting this task.",
+    "Record what you learned in DBUSVN memory."
+  ],
+  "category": "Developer Tools",
+  "keywords": [
+    "memory",
+    "agents",
+    "markdown",
+    "workflows"
+  ],
+  "author": {
+    "name": "quangapit",
+    "url": "https://github.com/quangapit"
+  },
+  "homepage": "https://github.com/quangapit/dbusvn-memory",
+  "repository": "https://github.com/quangapit/dbusvn-memory",
+  "license": "MIT"
+}

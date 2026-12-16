@@ -10,7 +10,12 @@
     {
       "name": "dbusvn",
       "description": "Persistent memory for coding agents: rules, decisions, preferences and solved bugs in Markdown.",
+      "version": "1.2.0",
       "source": "./",
+      "author": {
+        "name": "quangapit",
+        "url": "https://github.com/quangapit"
+      },
       "category": "productivity"
     }
   ]

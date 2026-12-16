@@ -21,7 +21,7 @@ const manifests = [
   ".devin-plugin/plugin.json",
   ".grok-plugin/marketplace.json",
   ".qoder-plugin/plugin.json",
-  "plugin.json",
+  ".antigravity-plugin/plugin.json",
   "skills/plugin.json",
   "gemini-extension.json",
 ];
@@ -42,11 +42,26 @@ for (const file of [
 ]) {
   assert.equal(json(file).license, "MIT", `${file}: license`);
 }
-for (const dir of ["commands/", "skills/", "scripts/", "memory/"]) {
+for (const dir of ["commands/", "skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/"]) {
   assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
 }
+assert.ok(existsSync(join(ROOT, "index.js")), "OpenCode directory entrypoint exists");
+
+const antigravity = json(".antigravity-plugin/plugin.json");
+for (const field of ["name", "displayName", "version", "description", "logo", "suggestedPrompts", "author"]) {
+  assert.ok(antigravity[field], `antigravity ${field}`);
+}
+assert.ok(antigravity.description.length <= 160, "antigravity description fits a Marketplace card");
+assert.ok(antigravity.suggestedPrompts.length >= 1 && antigravity.suggestedPrompts.length <= 3, "antigravity prompts");
+assert.ok(antigravity.suggestedPrompts.every((prompt) => prompt.trim()), "antigravity prompts are not blank");
+assert.equal(antigravity.version, json(".claude-plugin/plugin.json").version, "antigravity version matches Claude manifest");
+assert.deepEqual(antigravity.author, json(".claude-plugin/plugin.json").author, "antigravity author matches Claude manifest");
+assert.ok(existsSync(join(ROOT, antigravity.logo)), "antigravity logo exists");
+/* agy reads a root plugin.json instead of .antigravity-plugin/ when both exist. */
+assert.ok(!existsSync(join(ROOT, "plugin.json")), "no root plugin.json alongside the Antigravity manifest");
 
 assert.equal(json(".codex-plugin/plugin.json").skills, "./skills/", "codex skills path");
+assert.deepEqual(json(".codex-plugin/plugin.json").hooks, {}, "codex declares no hooks");
 assert.equal(json(".github/plugin/plugin.json").skills, "skills/", "copilot skills path");
 assert.equal(json(".qoder-plugin/plugin.json").rules, "./.qoder/rules/", "qoder rules path");
 assert.ok(existsSync(join(ROOT, "skills/dbusvn/SKILL.md")), "skill exists");
@@ -54,9 +69,12 @@ assert.ok(existsSync(join(ROOT, ".qoder/rules/dbusvn.md")), "qoder rules exist")
 assert.ok(existsSync(join(ROOT, json("gemini-extension.json").contextFileName)), "gemini context file exists");
 assert.equal(json(".grok-plugin/marketplace.json").plugins[0].source, "./skills", "grok source is a subdirectory");
 
-const yaml = read("plugin.yaml");
-assert.match(yaml, /^name: dbusvn$/m, "hermes plugin name");
-assert.match(yaml, new RegExp(`^version: ${pkg.version.replace(/\./g, "\\.")}$`, "m"), "hermes version");
+for (const file of ["plugin.yaml", ".hermes-plugin/plugin.yaml"]) {
+  const yaml = read(file);
+  assert.match(yaml, /^name: dbusvn$/m, `${file}: name`);
+  assert.match(yaml, new RegExp(`^version: ${pkg.version.replace(/\./g, "\\.")}$`, "m"), `${file}: version`);
+  assert.match(yaml, /^provides_skills:\n  - dbusvn$/m, `${file}: skills`);
+}
 
 assert.equal(read("skills/dbusvn/SKILL.md"), skill(), "skill payload matches AGENT.md");
 assert.equal(read(".openclaw/skills/dbusvn/SKILL.md"), skill(), "openclaw skill matches");

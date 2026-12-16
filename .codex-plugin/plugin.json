@@ -15,6 +15,7 @@
     "markdown"
   ],
   "skills": "./skills/",
+  "hooks": {},
   "interface": {
     "displayName": "DBUSVN Memory",
     "shortDescription": "Persistent memory for coding agents",

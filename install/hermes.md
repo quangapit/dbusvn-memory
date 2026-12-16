@@ -2,21 +2,29 @@
 
 Native install: `hermes plugins install quangapit/dbusvn-memory --enable`. Fallback: `npx -y github:quangapit/dbusvn-memory#main hermes`.
 
-Hermes reads workspace instructions from `AGENTS.md`. Its plugin installer expects
-a `plugin.yaml` plugin, and DBUSVN doesn't ship one, so the rules file is the way
-in.
+The repo ships a `plugin.yaml` at the root and under `.hermes-plugin/`, plus
+`skills/dbusvn/SKILL.md`. Hermes can install the plugin and register the skill
+directly. Records stay in the project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to `AGENTS.md`, or paste it into the prompt field in
-   Hermes settings:
+1. Install the plugin:
 
    ```bash
-   cat DBUSVN/AGENT.md >> AGENTS.md
+   hermes plugins install quangapit/dbusvn-memory --enable
    ```
 
-3. Restart Hermes and say: "Check DBUSVN memory before starting."
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main hermes --data-only
+   ```
+
+3. Restart any active Hermes session and say: "Check DBUSVN memory before
+   starting."
+
+If the plugin install is not an option, run the fallback command and append
+`DBUSVN/AGENT.md` to `AGENTS.md` instead.
 
 ## Use
 
@@ -28,4 +36,5 @@ Records live in `DBUSVN/memory/*.md`. Hermes has no DBUSVN slash commands.
 
 ## Uninstall
 
-Delete the copied section or prompt text, then the `DBUSVN/` folder.
+Remove the plugin with `hermes`, then delete the `DBUSVN/` folder. Records live in
+`DBUSVN/memory`, so copy it first if you want to keep them.
