@@ -154,7 +154,7 @@ habit is the part that pays off over months.
 
 ### Automatic compaction
 
-OpenCode compacts on its own when the context gets close to the limit. The plugin
+AI compacts on its own when the context gets close to the limit. The plugin
 steps in earlier. Once a step's prompt crosses `DBUSVN_AUTO_COMPACT` percent of
 the window, 80 by default, it compacts once and then waits ten minutes before
 looking again.
