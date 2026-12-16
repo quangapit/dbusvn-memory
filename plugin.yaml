@@ -8,4 +8,5 @@ provides_skills:
   - dbusvn-train
   - dbusvn-cleanr
   - dbusvn-clearmemory
+  - dbusvn-restore
   - dbusvn-compact

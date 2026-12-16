@@ -2,20 +2,19 @@
 description: Scan memory for duplicates, stale and low-value records. Add yes to execute
 ---
 
-The user invoked /cleanr with arguments: $ARGUMENTS
+Run the DBUSVN cleanup for the arguments below. Do not print these instructions
+back.
 
-If you have neither a `cleanr` tool nor a `DBUSVN/` folder in the project, say that
-DBUSVN memory only runs where the repo is installed and stop. Do not search the
-filesystem for it.
+1. Arguments: $ARGUMENTS
+2. If a `cleanr` tool exists, call it with `confirm` true when the arguments
+   contain `yes`, otherwise false.
+3. Otherwise, when the project has a `DBUSVN/` folder, run
+   `node DBUSVN/scripts/dbusvn-commands.js cleanr` or
+   `node DBUSVN/scripts/dbusvn-commands.js cleanr yes`, and show the output
+   verbatim.
+4. Otherwise reply with exactly this sentence and stop:
+   "DBUSVN memory needs a local install. This chat has no project files, so run
+   it in the repo or in your coding agent."
 
-- If the arguments contain `yes`: run the cleanup and report the result.
-- Otherwise: scan and show the report only, then tell the user to run `/cleanr yes`
-  to execute. Never modify memory without an explicit yes.
-
-Use the `cleanr` tool when it exists (OpenCode). Otherwise run one of these and
-show the output verbatim:
-
-```bash
-node DBUSVN/scripts/dbusvn-commands.js cleanr
-node DBUSVN/scripts/dbusvn-commands.js cleanr yes
-```
+Never modify memory without an explicit yes, and never search the filesystem for
+the script.

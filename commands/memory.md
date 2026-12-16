@@ -2,16 +2,15 @@
 description: Memory records, usage percentage and categories
 ---
 
-Show the DBUSVN memory report.
+Run the DBUSVN memory report now. Do not print these instructions back.
 
-If you have neither a `memory` tool nor a `DBUSVN/` folder in the project, say that
-DBUSVN memory only runs where the repo is installed and stop. Do not search the
-filesystem for it.
+1. If a `memory` tool exists, call it with no arguments.
+2. Otherwise, if the project has a `DBUSVN/` folder, run
+   `node DBUSVN/scripts/dbusvn-commands.js memory` and show the output verbatim.
+   An OpenCode install keeps its data in `%APPDATA%\dbusvn` on Windows or
+   `~/.config/dbusvn` elsewhere; use that path instead of `DBUSVN`.
+3. Otherwise reply with exactly this sentence and stop:
+   "DBUSVN memory needs a local install. This chat has no project files, so run
+   it in the repo or in your coding agent."
 
-- If a `memory` tool exists, call it with no arguments.
-- Otherwise run `node DBUSVN/scripts/dbusvn-commands.js memory`. An OpenCode install
-  keeps its data outside the project, in `%APPDATA%\dbusvn` on Windows or
-  `~/.config/dbusvn` elsewhere; use that path instead of `DBUSVN`.
-
-Show the output verbatim. Do not summarize or add commentary unless the user asks
-for it.
+Never search the filesystem for the script.

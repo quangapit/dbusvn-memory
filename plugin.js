@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cmdMemory, cmdClearMemory, cmdCleanr, cmdTrain } from "./scripts/dbusvn-commands.js";
+import { cmdMemory, cmdClearMemory, cmdRestore, cmdCleanr, cmdTrain } from "./scripts/dbusvn-commands.js";
 
 const ANSI = /\x1b\[[0-9;]*m/g;
 
@@ -237,7 +237,7 @@ export default {
       editor.add({
         name: "clearmemory",
         description:
-          "Delete all DBUSVN memory permanently and restart learning from scratch. Requires confirm=true. No backup and no archive are kept: the records are gone.",
+          "Delete all DBUSVN memory and restart learning from scratch. Requires confirm=true. Keeps one backup in backup/ (the next clear replaces it); restorememory puts it back.",
         input: confirmArg(
           "Confirm clearing memory. Set true only when the user explicitly agreed."
         ),
@@ -252,6 +252,26 @@ export default {
           }
           const { output } = await cmdClearMemory(true, dataDir);
           return { content: plain(output) };
+        },
+      });
+
+      editor.add({
+        name: "restorememory",
+        description:
+          "Restore DBUSVN memory from the one backup that /clearmemory keeps. Run without confirm to see what would be replaced; call again with confirm=true to put the backup back (current records are replaced).",
+        input: confirmArg(
+          "Confirm restoring from backup. Set true only when the user agreed to replace the current memory."
+        ),
+        execute: async ({ confirm }) => {
+          const { output, metadata } = await cmdRestore(confirm === true, dataDir);
+          return {
+            content:
+              plain(output) +
+              (metadata.action === "warning"
+                ? "\n\nTo proceed, call the restorememory tool again with confirm=true."
+                : ""),
+            metadata,
+          };
         },
       });
 

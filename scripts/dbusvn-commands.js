@@ -5,6 +5,8 @@
  * CLI:
  *   node DBUSVN/scripts/dbusvn-commands.js memory
  *   node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
+ *   node DBUSVN/scripts/dbusvn-commands.js restore
+ *   node DBUSVN/scripts/dbusvn-commands.js restore yes
  *   node DBUSVN/scripts/dbusvn-commands.js cleanr
  *   node DBUSVN/scripts/dbusvn-commands.js cleanr yes
  *
@@ -18,6 +20,8 @@ import {
   existsSync,
   readdirSync,
   statSync,
+  cpSync,
+  rmSync,
 } from "node:fs";
 import { join, basename, extname, relative, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +33,11 @@ const W = 64; // inner width of report box
 /* CRLF (git checkout on Windows) would hide every `### ` heading and leave
    `\r` on metadata values, so all Markdown is parsed as LF. */
 const readText = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+
+/* The three record folders /clearmemory copies to <root>/backup and /restore
+   copies back. One slot: the next clear replaces it. */
+const ENTRY_DIRS = ["memory", "knowledge", "learning"];
+const backupDir = (root) => join(root, "backup");
 
 /* CLI default: the project's DBUSVN/ folder when there is one, otherwise the
    folder this script lives in (the global data folder for a package install). */
@@ -463,7 +472,7 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     lines.push(tableRow("Total", total, true));
     lines.push(boxBot());
     lines.push("");
-    lines.push(paint("⚠  This permanently deletes all AI memory. No backup is kept.", CLR.brightRed, CLR.bold));
+    lines.push(paint("⚠  This deletes all AI memory. One backup is kept in backup/ (replaced on the next clear).", CLR.brightRed, CLR.bold));
     lines.push(paint("   AGENTS.md, AGENT.md and project config are never touched.", CLR.gray));
     lines.push("");
     lines.push(paint("   To confirm: ", CLR.white) + paint("/clearmemory yes", CLR.brightGreen, CLR.bold));
@@ -477,7 +486,14 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     };
   }
 
-  /* 1. Delete every record: no archive, no backup */
+  /* 1. Keep one backup slot: this clear replaces the previous backup */
+  const backup = backupDir(root);
+  rmSync(backup, { recursive: true, force: true });
+  for (const dir of ENTRY_DIRS) {
+    if (existsSync(join(root, dir))) cpSync(join(root, dir), join(backup, dir), { recursive: true });
+  }
+
+  /* 2. Delete every record: no archive, no second copy */
   const now = today();
   let removedCount = 0;
 
@@ -519,7 +535,8 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
   lines.push(boxTwoSided("  " + paint("DBUSVN – MEMORY CLEARED", CLR.bold, CLR.white), paint(" 0% ", CLR.bgGreen, CLR.black)));
   lines.push(boxDiv());
   lines.push(boxEmpty());
-  lines.push(boxLine("  " + paint("Deleted", CLR.gray) + "      " + paint(`${removedCount} records (no backup)`, CLR.white)));
+  lines.push(boxLine("  " + paint("Deleted", CLR.gray) + "      " + paint(`${removedCount} records (backup kept)`, CLR.white)));
+  lines.push(boxLine("  " + paint("Restore", CLR.gray) + "      " + paint("/restorememory", CLR.brightGreen)));
   lines.push(boxLine("  " + paint("Progress", CLR.gray) + "      " + paint("0% (learning restarts)", CLR.brightGreen)));
   lines.push(boxEmpty());
   lines.push(boxBot());
@@ -531,8 +548,86 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     metadata: {
       confirmed: true,
       deletedCount: removedCount,
+      backup: true,
       usagePercent: 0,
       action: "cleared",
+    },
+  };
+}
+
+/* ================================================================== */
+/* /restore                                                           */
+/* ================================================================== */
+
+export async function cmdRestore(confirmed, root = defaultRoot()) {
+  const backup = backupDir(root);
+  const saved = existsSync(backup) ? readAllEntries(backup).filter((e) => !isArchived(e)) : [];
+  const current = readAllEntries(root).filter((e) => !isArchived(e));
+
+  if (saved.length === 0) {
+    const lines = [];
+    lines.push(boxTop());
+    lines.push(boxLine("  " + paint("DBUSVN – RESTORE", CLR.bold, CLR.white)));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("No backup found.", CLR.brightRed)));
+    lines.push(boxLine("  " + paint("/clearmemory writes one before it deletes anything.", CLR.gray)));
+    lines.push(boxBot());
+    const output = lines.join("\n");
+    console.log(output);
+    return { output, metadata: { action: "no-backup", restoredCount: 0 } };
+  }
+
+  const created = statSync(backup).mtime.toISOString().slice(0, 10);
+
+  if (!confirmed && current.length > 0) {
+    const lines = [];
+    lines.push(boxTop());
+    lines.push(boxLine("  " + paint("DBUSVN – RESTORE", CLR.bold, CLR.white)));
+    lines.push(boxLine("  " + badgeDanger()));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint(`${current.length} in memory now -> ${saved.length} in the backup.`, CLR.yellow)));
+    lines.push(boxLine("  " + paint(`Backup date: ${created}`, CLR.gray)));
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("To confirm: ", CLR.white) + paint("/restorememory yes", CLR.brightGreen, CLR.bold)));
+    lines.push(boxLine("  " + paint("To cancel:  ", CLR.white) + paint("do nothing", CLR.white)));
+    lines.push(boxBot());
+    const output = lines.join("\n");
+    console.log(output);
+    return {
+      output,
+      metadata: { action: "warning", currentCount: current.length, backupCount: saved.length },
+    };
+  }
+
+  for (const dir of ENTRY_DIRS) {
+    rmSync(join(root, dir), { recursive: true, force: true });
+    if (existsSync(join(backup, dir))) cpSync(join(backup, dir), join(root, dir), { recursive: true });
+  }
+
+  const state = loadState(root);
+  state.entriesTotal = saved.length;
+  state.entriesActive = saved.length;
+  state.usagePercent = usagePercent(saved.length);
+  saveState(root, state);
+
+  const lines = [];
+  lines.push(boxTop());
+  lines.push(boxTwoSided("  " + paint("DBUSVN – MEMORY RESTORED", CLR.bold, CLR.white), paint(` ${state.usagePercent}% `, CLR.bgGreen, CLR.black)));
+  lines.push(boxDiv());
+  lines.push(boxEmpty());
+  lines.push(boxLine("  " + paint("Restored", CLR.gray) + "     " + paint(`${saved.length} records (backup of ${created})`, CLR.white)));
+  lines.push(boxEmpty());
+  lines.push(boxBot());
+
+  const output = lines.join("\n");
+  console.log(output);
+  return {
+    output,
+    metadata: {
+      confirmed: true,
+      restoredCount: saved.length,
+      usagePercent: state.usagePercent,
+      action: "restored",
     },
   };
 }
@@ -839,12 +934,13 @@ async function main() {
 
   if (command === "memory") await cmdMemory();
   else if (command === "clearmemory") await cmdClearMemory(yesFlag);
+  else if (command === "restore") await cmdRestore(yesFlag);
   else if (command === "cleanr") await cmdCleanr(yesFlag);
   else if (command === "train") {
     const action = args.includes("yes") ? "start" : args.includes("confirm") ? "stop" : args[0] || "status";
     await cmdTrain(action, { learned: args.slice(1).filter((a) => a !== action) });
   } else {
-    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|cleanr|train> [yes|confirm]");
+    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|restore|cleanr|train> [yes|confirm]");
     process.exit(1);
   }
 }

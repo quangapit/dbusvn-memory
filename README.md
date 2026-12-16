@@ -151,7 +151,9 @@ Code, or any host above, for the real report.
 | `/train` | Show whether learning mode is on and the current counters |
 | `/cleanr` | Scan for duplicates, outdated or low-value records (report only) |
 | `/clearmemory` | Show what would be deleted (report only) |
-| `/clearmemory yes` | Delete every record for good and reset usage to 0% |
+| `/clearmemory yes` | Delete every record, keep one backup, reset usage to 0% |
+| `/restore` | Show what the backup holds (report only) |
+| `/restore yes` | Put the backup back, replacing current records |
 | `/compact` | Write `SESSION_CHECKPOINT.md` for a cheap fresh start |
 
 Four of these also exist as tools, which lets the agent check its own memory
@@ -202,7 +204,7 @@ loaded.
 
 A fresh install starts with empty templates, so the first `/memory` report shows
 zero records. The agent fills them as it works. `/clearmemory yes` empties the
-store permanently, with no backup.
+store after copying it to `backup/`, and `/restore yes` puts that backup back.
 
 ## Where things live
 
@@ -247,6 +249,8 @@ node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 node DBUSVN/scripts/dbusvn-commands.js clearmemory
 node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
+node DBUSVN/scripts/dbusvn-commands.js restore
+node DBUSVN/scripts/dbusvn-commands.js restore yes
 ```
 
 For an OpenCode package install, `DBUSVN` above is `%APPDATA%\dbusvn` on Windows

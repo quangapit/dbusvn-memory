@@ -51,7 +51,7 @@ assert.ok(!existsSync(join(configRoot, "commands")), "commands are registered, n
 assert.ok(tools.has("memory") && tools.has("train"), "tools registered");
 assert.deepEqual(
   [...commands.keys()].sort(),
-  ["cleanr", "clearmemory", "compact", "memory", "train"],
+  ["cleanr", "clearmemory", "compact", "memory", "restore", "train"],
   "commands registered"
 );
 assert.equal(skills.get("dbusvn")?.id, "dbusvn", "skill registered");
@@ -74,13 +74,30 @@ const report = await tools.get("memory").execute({});
 assert.match(String(report.content), /Total Records/, "memory tool runs");
 assert.equal(report.metadata?.totalRecords, 0, "templates start with no records");
 
+/* /clearmemory keeps one backup slot and /restore puts it back. */
+execFileSync(
+  process.execPath,
+  [join(dataRoot, "scripts", "memory-management", "memory.js"), "add", "memory/LEARNED_RULES.md", "Self-check rule", "- date: 2026-12-16\n- category: rule\n- status: active"],
+  { cwd: dataRoot, stdio: "ignore" }
+);
+assert.equal((await tools.get("memory").execute({})).metadata.totalRecords, 1, "record added");
+await tools.get("clearmemory").execute({ confirm: true });
+assert.ok(existsSync(join(dataRoot, "backup", "memory", "LEARNED_RULES.md")), "clear keeps a backup");
+const afterClear = await tools.get("memory").execute({});
+assert.equal(afterClear.metadata.totalRecords, 0, "clear empties memory");
+const restored = await tools.get("restorememory").execute({ confirm: false });
+assert.match(String(restored.content), /Restored +1 records/, "restore runs when memory is empty");
+assert.equal((await tools.get("memory").execute({})).metadata.totalRecords, 1, "restore brings the record back");
+const warned = await tools.get("restorememory").execute({ confirm: false });
+assert.match(String(warned.content), /1 in the backup/, "restore asks before replacing records");
+
 /* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
 const legacy = await plugin.server();
 const legacyConfig = { command: {}, skills: {} };
 await legacy.config(legacyConfig);
 assert.deepEqual(
   Object.keys(legacyConfig.command).sort(),
-  ["cleanr", "clearmemory", "compact", "memory", "train"],
+  ["cleanr", "clearmemory", "compact", "memory", "restore", "train"],
   "V1 commands registered in the config hook"
 );
 assert.match(legacyConfig.command.memory.template, /dbusvn-commands\.js memory/, "V1 command template used");

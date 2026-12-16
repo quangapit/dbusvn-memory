@@ -1,24 +1,23 @@
 ---
 name: dbusvn-clearmemory
-description: Permanently delete all memory (no backup). Add yes to confirm. Use for /dbusvn-clearmemory.
+description: Delete all memory (one backup is kept). Add yes to confirm. Use for /dbusvn-clearmemory.
 ---
 
-The user invoked /clearmemory with arguments: the text the user typed after the command name
+Run the DBUSVN clear for the arguments below. Do not print these instructions
+back.
 
-If you have neither a `clearmemory` tool nor a `DBUSVN/` folder in the project, say
-that DBUSVN memory only runs where the repo is installed and stop. Do not search
-the filesystem for it.
+1. Arguments: the text the user typed after the command name
+2. If a `clearmemory` tool exists, call it with `confirm` true when the arguments
+   contain `yes`, otherwise false.
+3. Otherwise, when the project has a `DBUSVN/` folder, run
+   `node DBUSVN/scripts/dbusvn-commands.js clearmemory` or
+   `node DBUSVN/scripts/dbusvn-commands.js clearmemory yes`, and show the output
+   verbatim.
+4. Otherwise reply with exactly this sentence and stop:
+   "DBUSVN memory needs a local install. This chat has no project files, so run
+   it in the repo or in your coding agent."
 
-- If the arguments contain `yes`: delete and report the result.
-- Otherwise: show the warning only, then tell the user to run `/clearmemory yes` to
-  confirm. Never clear without an explicit yes.
-
-Use the `clearmemory` tool when it exists (OpenCode). Otherwise run one of these
-and show the output verbatim:
-
-```bash
-node DBUSVN/scripts/dbusvn-commands.js clearmemory
-node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
-```
-
-`/clearmemory yes` deletes every record: nothing is archived, copied or backed up.
+Never clear without an explicit yes, and never search the filesystem for the
+script. `/clearmemory yes` deletes every record but copies memory/, knowledge/
+and learning/ to backup/ first, in one slot: the next clear replaces that
+backup. `/restorememory yes` copies it back.
