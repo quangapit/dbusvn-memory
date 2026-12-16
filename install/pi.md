@@ -1,6 +1,6 @@
 # Pi agent
 
-Quick install: `npx -y github:quangapit/dbusvn-memory pi`. The steps below are the manual equivalent.
+Quick install: `npx -y github:quangapit/dbusvn-memory#main pi`. The steps below are the manual equivalent.
 
 - **Rules file:** `AGENTS.md`. Pi builds that read project rules pick it up from
   the working directory; if yours does not, paste the protocol into its

@@ -41,18 +41,18 @@ rules file plus the CLI. One command installs both:
 
 | Agent | Quick install |
 |---|---|
-| Claude Code | `npx -y github:quangapit/dbusvn-memory claude-code` |
-| Codex (CLI, IDE, desktop) | `npx -y github:quangapit/dbusvn-memory codex` |
-| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory copilot-cli` |
-| Gemini CLI | `npx -y github:quangapit/dbusvn-memory gemini-cli` |
-| Pi agent | `npx -y github:quangapit/dbusvn-memory pi` |
-| Devin CLI | `npx -y github:quangapit/dbusvn-memory devin-cli` |
-| Grok Build | `npx -y github:quangapit/dbusvn-memory grok-build` |
-| Hermes Agent | `npx -y github:quangapit/dbusvn-memory hermes` |
-| Qoder | `npx -y github:quangapit/dbusvn-memory qoder` |
-| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory antigravity` |
-| OpenClaw | `npx -y github:quangapit/dbusvn-memory openclaw` |
-| deepseek harness | `npx -y github:quangapit/dbusvn-memory deepseek-harness` |
+| Claude Code | `npx -y github:quangapit/dbusvn-memory#main claude-code` |
+| Codex (CLI, IDE, desktop) | `npx -y github:quangapit/dbusvn-memory#main codex` |
+| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory#main copilot-cli` |
+| Gemini CLI | `npx -y github:quangapit/dbusvn-memory#main gemini-cli` |
+| Pi agent | `npx -y github:quangapit/dbusvn-memory#main pi` |
+| Devin CLI | `npx -y github:quangapit/dbusvn-memory#main devin-cli` |
+| Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
+| Hermes Agent | `npx -y github:quangapit/dbusvn-memory#main hermes` |
+| Qoder | `npx -y github:quangapit/dbusvn-memory#main qoder` |
+| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory#main antigravity` |
+| OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
+| deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 
 The installer copies the protocol and CLI into `./DBUSVN`, writes the protocol
 into the host's rules file (`CLAUDE.md`, `AGENTS.md`,

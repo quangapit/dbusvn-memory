@@ -1,6 +1,6 @@
 # Grok Build
 
-Quick install: `npx -y github:quangapit/dbusvn-memory grok-build`. The steps below are the manual equivalent.
+Quick install: `npx -y github:quangapit/dbusvn-memory#main grok-build`. The steps below are the manual equivalent.
 
 - **Rules file:** `AGENTS.md` in the project. Running from a checkout of this
   repository works with no setup because the repo ships the protocol.

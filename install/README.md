@@ -8,25 +8,26 @@ file plus the CLI, because their plugin formats are not OpenCode plugins.
 
 | Agent / CLI | Quick install |
 |---|---|
-| [Claude Code](claude-code.md) | `npx -y github:quangapit/dbusvn-memory claude-code` |
-| [Codex](codex.md) (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory codex` |
-| [GitHub Copilot CLI](copilot-cli.md) | `npx -y github:quangapit/dbusvn-memory copilot-cli` |
-| [Gemini CLI](gemini-cli.md) | `npx -y github:quangapit/dbusvn-memory gemini-cli` |
-| [Pi agent](pi.md) | `npx -y github:quangapit/dbusvn-memory pi` |
-| [Devin CLI](devin-cli.md) | `npx -y github:quangapit/dbusvn-memory devin-cli` |
-| [Grok Build](grok-build.md) | `npx -y github:quangapit/dbusvn-memory grok-build` |
-| [Hermes Agent](hermes.md) | `npx -y github:quangapit/dbusvn-memory hermes` |
-| [Qoder](qoder.md) | `npx -y github:quangapit/dbusvn-memory qoder` |
-| [Antigravity CLI](antigravity.md) | `npx -y github:quangapit/dbusvn-memory antigravity` |
-| [OpenClaw](openclaw.md) | `npx -y github:quangapit/dbusvn-memory openclaw` |
-| [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory deepseek-harness` |
+| [Claude Code](claude-code.md) | `npx -y github:quangapit/dbusvn-memory#main claude-code` |
+| [Codex](codex.md) (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory#main codex` |
+| [GitHub Copilot CLI](copilot-cli.md) | `npx -y github:quangapit/dbusvn-memory#main copilot-cli` |
+| [Gemini CLI](gemini-cli.md) | `npx -y github:quangapit/dbusvn-memory#main gemini-cli` |
+| [Pi agent](pi.md) | `npx -y github:quangapit/dbusvn-memory#main pi` |
+| [Devin CLI](devin-cli.md) | `npx -y github:quangapit/dbusvn-memory#main devin-cli` |
+| [Grok Build](grok-build.md) | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
+| [Hermes Agent](hermes.md) | `npx -y github:quangapit/dbusvn-memory#main hermes` |
+| [Qoder](qoder.md) | `npx -y github:quangapit/dbusvn-memory#main qoder` |
+| [Antigravity CLI](antigravity.md) | `npx -y github:quangapit/dbusvn-memory#main antigravity` |
+| [OpenClaw](openclaw.md) | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
+| [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
 
 The one-command installer copies the protocol and CLI into `./DBUSVN`, appends
 the protocol to the host's rules file, and never overwrites records. It is
 [`scripts/install-agent.js`](../scripts/install-agent.js): plain Node.js, no
-dependencies. OpenCode is the only host with a real plugin command and gets
-tools plus slash commands; the others read the protocol and use the CLI.
+dependencies. `#main` follows the branch, so a later run also picks up newer
+commits. OpenCode is the only host with a real plugin command and gets tools
+plus slash commands; the others read the protocol and use the CLI.
 
 Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 

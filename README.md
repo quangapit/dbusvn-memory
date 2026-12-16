@@ -52,24 +52,25 @@ file and the CLI. One command per agent does the copy:
 
 | Agent / CLI | Quick install |
 |---|---|
-| Claude Code | `npx -y github:quangapit/dbusvn-memory claude-code` |
-| Codex (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory codex` |
-| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory copilot-cli` |
-| Gemini CLI | `npx -y github:quangapit/dbusvn-memory gemini-cli` |
-| Pi agent | `npx -y github:quangapit/dbusvn-memory pi` |
-| Devin CLI | `npx -y github:quangapit/dbusvn-memory devin-cli` |
-| Grok Build | `npx -y github:quangapit/dbusvn-memory grok-build` |
-| Hermes Agent | `npx -y github:quangapit/dbusvn-memory hermes` |
-| Qoder | `npx -y github:quangapit/dbusvn-memory qoder` |
-| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory antigravity` |
-| OpenClaw | `npx -y github:quangapit/dbusvn-memory openclaw` |
-| deepseek harness | `npx -y github:quangapit/dbusvn-memory deepseek-harness` |
-| Anything else | `npx -y github:quangapit/dbusvn-memory codex` (then edit `AGENTS.md`) |
+| Claude Code | `npx -y github:quangapit/dbusvn-memory#main claude-code` |
+| Codex (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory#main codex` |
+| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory#main copilot-cli` |
+| Gemini CLI | `npx -y github:quangapit/dbusvn-memory#main gemini-cli` |
+| Pi agent | `npx -y github:quangapit/dbusvn-memory#main pi` |
+| Devin CLI | `npx -y github:quangapit/dbusvn-memory#main devin-cli` |
+| Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
+| Hermes Agent | `npx -y github:quangapit/dbusvn-memory#main hermes` |
+| Qoder | `npx -y github:quangapit/dbusvn-memory#main qoder` |
+| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory#main antigravity` |
+| OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
+| deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
+| Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` (then edit `AGENTS.md`) |
 
 It copies the protocol and CLI into `./DBUSVN`, writes the protocol into the
 host's rules file (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`,
 `GEMINI.md`, `.qoder/rules/dbusvn.md`, or the OpenClaw skill), and never
-overwrites records. Run it again to refresh `AGENTS.md` and `scripts/`.
+overwrites records. Run it again to refresh `AGENTS.md` and `scripts/`;
+`#main` follows the branch, so a later run also picks up newer commits.
 
 The installer is [`scripts/install-agent.js`](scripts/install-agent.js) in this
 repository: plain Node.js, no dependencies, no compiled binary. Offline or
