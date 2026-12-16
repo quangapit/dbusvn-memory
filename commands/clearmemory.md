@@ -4,6 +4,10 @@ description: Permanently delete all memory (no backup). Add yes to confirm
 
 The user invoked /clearmemory with arguments: $ARGUMENTS
 
+If you have neither a `clearmemory` tool nor a `DBUSVN/` folder in the project, say
+that DBUSVN memory only runs where the repo is installed and stop. Do not search
+the filesystem for it.
+
 - If the arguments contain `yes`: delete and report the result.
 - Otherwise: show the warning only, then tell the user to run `/clearmemory yes` to
   confirm. Never clear without an explicit yes.

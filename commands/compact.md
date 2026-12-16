@@ -6,6 +6,8 @@ Compact the current session so a new session can continue without the full histo
 
 Write `SESSION_CHECKPOINT.md` with these sections. Put it in the project root; an
 OpenCode install writes it to `~/.config/opencode/SESSION_CHECKPOINT.md` instead.
+When the chat has no writable project folder, print the checkpoint in the reply
+instead of writing a file.
 
 1. **Goal** - what the user is trying to achieve, one or two lines.
 2. **State** - done, in progress, blocked.

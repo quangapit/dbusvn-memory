@@ -4,6 +4,10 @@ description: Start learning mode, stop and report, or stop and save what was lea
 
 The user invoked /train with arguments: $ARGUMENTS
 
+If you have neither a `train` tool nor a `DBUSVN/` folder in the project, say that
+DBUSVN memory only runs where the repo is installed and stop. Do not search the
+filesystem for it.
+
 Use the `train` tool when it exists (OpenCode). Otherwise run the matching command
 and show its report verbatim:
 

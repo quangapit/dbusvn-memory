@@ -23,6 +23,9 @@ entry, and records stay in the project.
 
 3. Start a session and say: "Check DBUSVN memory before starting."
 
+The plugin works in Claude Code. A claude.ai web chat can load the same upload but
+has no filesystem, so its `/dbusvn:memory` can only point you at a local install.
+
 If the plugin install is not available, run the fallback command and append
 `DBUSVN/AGENT.md` to `CLAUDE.md` instead. Appending is enough when the file
 already exists; the protocol becomes one more section.

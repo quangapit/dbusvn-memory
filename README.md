@@ -135,6 +135,10 @@ skill instead, so you get one `/dbusvn` command there and ask in words for the
 rest. Rules-file hosts (Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed,
 CodeWhale) have no commands; ask in words or run the CLI.
 
+A claude.ai chat turns these files into skills but has no filesystem, so there the
+command can only tell you to run DBUSVN where the repo is installed. Use Claude
+Code, or any host above, for the real report.
+
 | Command | What it does |
 |---|---|
 | `/memory` | Record count, usage percentage, per-category stats, last update |
@@ -252,6 +256,7 @@ or `~/.config/dbusvn` elsewhere.
 | `opencode plugin` prints `Expected one of: exports["./tui"], exports["./server"], package.json main` | package has no server entry | use the current repo; `package.json` ships `main` and `exports` |
 | Entry written but `/memory` never appears | OpenCode recorded the legacy `plugin` key | move the string into `plugins` and restart |
 | Slash commands missing from the palette | plugin has not loaded | restart OpenCode; commands are registered during setup |
+| In a claude.ai chat `/dbusvn:memory` answers that the script is missing | hosted chats have no filesystem or shell | run it in Claude Code or a local install; the chat cannot read `DBUSVN/` |
 | `ENOENT` writing `MEMORY_STATE.json` | data folder is read-only | make `%APPDATA%\dbusvn` or `~/.config/dbusvn` writable |
 | `NpmInstallFailedError ... GET https://registry.npmjs.org/DBUSVN` | legacy bare-name entry | use the `dbusvn@git+...#main` entry |
 | Native plugin installed but the agent never mentions memory | skill not loaded, or the project has no `DBUSVN/` folder | restart the host, run the data-only command, then ask it to check DBUSVN memory |
