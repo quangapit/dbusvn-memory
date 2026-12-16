@@ -1,6 +1,6 @@
 // Build the protocol payload that the native plugin manifests point at.
 // Run: node scripts/build-skill.js
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -89,6 +89,39 @@ description: ${skill.description}
 ${skill.body}
 `;
 
+/* Codex reads a plugin from a directory inside the archive, listed as
+   `source: local` in .agents/plugins/marketplace.json, so mirror the plugin
+   surface there: manifest, skills, commands and the icons it points at. */
+const codexPlugin = () => {
+  const PLUGIN = "plugins/dbusvn";
+  const put = (file, text) => {
+    mkdirSync(dirname(join(ROOT, file)), { recursive: true });
+    writeFileSync(join(ROOT, file), text);
+  };
+  const copy = (from, to) => {
+    mkdirSync(dirname(join(ROOT, to)), { recursive: true });
+    cpSync(join(ROOT, from), join(ROOT, to));
+  };
+  const files = [];
+  copy(".codex-plugin/plugin.json", `${PLUGIN}/.codex-plugin/plugin.json`);
+  files.push(`${PLUGIN}/.codex-plugin/plugin.json`);
+  for (const asset of readdirSync(join(ROOT, "assets"))) {
+    copy(`assets/${asset}`, `${PLUGIN}/assets/${asset}`);
+    files.push(`${PLUGIN}/assets/${asset}`);
+  }
+  for (const file of readdirSync(join(ROOT, "commands"))) {
+    copy(`commands/${file}`, `${PLUGIN}/commands/${file}`);
+    files.push(`${PLUGIN}/commands/${file}`);
+  }
+  put(`${PLUGIN}/skills/dbusvn/SKILL.md`, skill());
+  files.push(`${PLUGIN}/skills/dbusvn/SKILL.md`);
+  for (const command of commandSkills()) {
+    put(`${PLUGIN}/skills/${command.name}/SKILL.md`, commandSkill(command));
+    files.push(`${PLUGIN}/skills/${command.name}/SKILL.md`);
+  }
+  return files;
+};
+
 export const writeAll = () => {
   const outputs = {
     "skills/dbusvn/SKILL.md": skill(),
@@ -108,6 +141,7 @@ export const writeAll = () => {
     mkdirSync(dirname(join(ROOT, file)), { recursive: true });
     writeFileSync(join(ROOT, file), text);
   }
+  codexPlugin();
   return Object.keys(outputs);
 };
 

@@ -40,8 +40,9 @@ exposes as `/dbusvn:memory`, `/dbusvn:train`, `/dbusvn:cleanr`,
 `/dbusvn:clearmemory` and `/dbusvn:compact`.
 
 To install it from an archive in ChatGPT or the Codex app, upload the repository
-zip. `.agents/plugins/marketplace.json` points at `./`, so the plugin is stored
-inside the archive rather than fetched from git.
+zip. `.agents/plugins/marketplace.json` lists the plugin as `source: local` at
+`./plugins/dbusvn`, where `.codex-plugin/plugin.json`, the skills and the commands
+live, so the archive contains the plugin rather than fetching it from git.
 
 ## Uninstall
 

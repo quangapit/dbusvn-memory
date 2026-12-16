@@ -44,6 +44,7 @@
     "learning/",
     "scripts/",
     "install/",
+    "plugins/",
     ".agents/",
     ".antigravity-plugin/",
     ".claude-plugin/",

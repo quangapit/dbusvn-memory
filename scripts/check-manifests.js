@@ -79,10 +79,18 @@ for (const field of ["displayName", "shortDescription", "longDescription", "deve
 assert.ok(existsSync(join(ROOT, codexInterface.composerIcon)), "codex composer icon exists");
 assert.ok(existsSync(join(ROOT, codexInterface.logo)), "codex logo exists");
 /* A marketplace archive upload only accepts plugins stored inside the archive,
-   so the .agents entry must point at a local path, never a git URL. */
+   so the .agents entry must be `source: local` with a path that holds a
+   .codex-plugin/plugin.json. */
 const agentsSource = json(".agents/plugins/marketplace.json").plugins[0].source;
-assert.equal(agentsSource.source, "url", "agents marketplace source kind");
-assert.match(agentsSource.url, /^\.\/?$/, "agents marketplace plugin is local to the archive");
+assert.equal(agentsSource.source, "local", "agents marketplace source kind");
+assert.match(agentsSource.path, /^\.\/plugins\/[a-z0-9-]+$/, "agents marketplace path shape");
+const codexPluginDir = agentsSource.path.replace(/^\.\//, "");
+assert.equal(json(`${codexPluginDir}/.codex-plugin/plugin.json`).name, "dbusvn", "agents marketplace plugin manifest");
+assert.ok(existsSync(join(ROOT, codexPluginDir, "skills/dbusvn/SKILL.md")), "agents plugin ships the protocol skill");
+assert.ok(existsSync(join(ROOT, codexPluginDir, "commands/memory.md")), "agents plugin ships the commands");
+for (const field of ["composerIcon", "logo"]) {
+  assert.ok(existsSync(join(ROOT, codexPluginDir, codexInterface[field].replace(/^\.\//, ""))), `agents plugin ${field} exists`);
+}
 assert.equal(json(".github/plugin/plugin.json").skills, "skills/", "copilot skills path");
 assert.equal(json(".qoder-plugin/plugin.json").rules, "./.qoder/rules/", "qoder rules path");
 assert.ok(existsSync(join(ROOT, "skills/dbusvn/SKILL.md")), "skill exists");

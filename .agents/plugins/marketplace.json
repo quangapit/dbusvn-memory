@@ -7,8 +7,8 @@
     {
       "name": "dbusvn",
       "source": {
-        "source": "url",
-        "url": "./"
+        "source": "local",
+        "path": "./plugins/dbusvn"
       },
       "policy": {
         "installation": "AVAILABLE",
