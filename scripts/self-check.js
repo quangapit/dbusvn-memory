@@ -1,6 +1,7 @@
 // Self-check for a package install: seeds data, copies commands, injects the
 // memory protocol once. Run with `node scripts/self-check.js`.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -67,6 +68,37 @@ assert.deepEqual(JSON.parse(cleaned), {
   plugins: ["first"],
 }, "JSON stays valid");
 assert.equal(stripDbusvn('{"plugins":["a"]}'), '{"plugins":["a"]}', "unrelated config untouched");
+
+/* Every documented agent id must install its rules file and never append twice. */
+const installer = join(pkg, "scripts", "install-agent.js");
+const agents = {
+  "claude-code": "CLAUDE.md",
+  codex: "AGENTS.md",
+  "copilot-cli": ".github/copilot-instructions.md",
+  "gemini-cli": "GEMINI.md",
+  pi: "AGENTS.md",
+  "devin-cli": "AGENTS.md",
+  "grok-build": "AGENTS.md",
+  hermes: "AGENTS.md",
+  qoder: ".qoder/rules/dbusvn.md",
+  antigravity: "AGENTS.md",
+  "deepseek-harness": "AGENTS.md",
+};
+const run = (args, cwd) => execFileSync(process.execPath, [installer, ...args], { cwd, encoding: "utf8", env: process.env, stdio: ["ignore", "pipe", "ignore"] });
+for (const [agent, rules] of Object.entries(agents)) {
+  const cwd = join(tmp, "agents", agent);
+  mkdirSync(cwd, { recursive: true });
+  run([agent], cwd);
+  run([agent], cwd);
+  assert.equal(readFileSync(join(cwd, rules), "utf8").split("# AGENT.md").length - 1, 1, `${agent}: appended once`);
+  assert.ok(existsSync(join(cwd, "DBUSVN", "scripts", "dbusvn-commands.js")), `${agent}: CLI installed`);
+}
+const claw = join(tmp, "agents", "openclaw");
+mkdirSync(claw, { recursive: true });
+run(["openclaw"], claw);
+assert.ok(existsSync(join(home, ".openclaw", "skills", "dbusvn", "SKILL.md")), "openclaw skill written");
+assert.match(run(["opencode"], claw), /opencode plugin "dbusvn@/, "opencode prints the plugin command");
+assert.throws(() => run(["nope"], claw), (error) => error.status === 1, "unknown id fails");
 
 rmSync(tmp, { recursive: true, force: true });
 console.log("self-check ok");
