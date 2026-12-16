@@ -1,6 +1,6 @@
 # OpenClaw
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main openclaw`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-openclaw`. The steps below are the manual equivalent.
+Install: `npx -y github:quangapit/dbusvn-memory#main openclaw`. `clawhub install dbusvn` works once the skill is published to ClawHub.
 
 OpenClaw loads skills from `~/.openclaw/skills/<name>/SKILL.md`. The protocol fits
 in one skill, with no native code behind it.

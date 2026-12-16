@@ -1,6 +1,6 @@
 # Hermes Agent
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main hermes`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-hermes`. The steps below are the manual equivalent.
+Native install: `hermes plugins install quangapit/dbusvn-memory --enable`. Fallback: `npx -y github:quangapit/dbusvn-memory#main hermes`.
 
 Hermes reads workspace instructions from `AGENTS.md`. Its plugin installer expects
 a `plugin.yaml` plugin, and DBUSVN doesn't ship one, so the rules file is the way

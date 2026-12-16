@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "dbusvn",
+  "description": "Persistent memory for coding agents: rules, decisions, preferences and solved bugs in Markdown.",
+  "owner": {
+    "name": "quangapit",
+    "url": "https://github.com/quangapit"
+  },
+  "plugins": [
+    {
+      "name": "dbusvn",
+      "description": "Persistent memory for coding agents: rules, decisions, preferences and solved bugs in Markdown.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

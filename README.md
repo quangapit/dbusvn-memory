@@ -9,8 +9,8 @@ Records are Markdown files on disk. Nothing runs on a port, nothing is uploaded,
 and the agent can read the whole history with `cat` if it wants to.
 
 OpenCode loads DBUSVN as a plugin and gets the slash commands and tools that come
-with it. Other agents read the same protocol from their own rules file and use
-the CLI for reports.
+with it. Other agents install it through their own plugin systems, which carry the
+protocol as a skill.
 
 ## Install
 
@@ -44,33 +44,48 @@ A checkout at `~/.config/opencode/DBUSVN` works too:
 Clones don't update themselves. Run `git pull` in that folder when you want a
 newer version.
 
-### Other agents
+### Other agents (native plugin)
 
-Their plugin systems install their own kind of plugin, and none of them load an
-OpenCode one. What does travel is the protocol: drop `AGENT.md` where the host
-reads rules, and let the CLI handle the reports.
+Nine hosts install DBUSVN as their own plugin, straight from this repo:
 
-| Agent / CLI | Quick install |
+| Agent / CLI | Install |
 |---|---|
-| Claude Code | `npx -y github:quangapit/dbusvn-memory#main claude-code` |
-| Codex (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory#main codex` |
-| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory#main copilot-cli` |
-| Gemini CLI | `npx -y github:quangapit/dbusvn-memory#main gemini-cli` |
-| Pi agent | `npx -y github:quangapit/dbusvn-memory#main pi` |
-| Devin CLI | `npx -y github:quangapit/dbusvn-memory#main devin-cli` |
+| Claude Code | `/plugin marketplace add quangapit/dbusvn-memory` then `/plugin install dbusvn@dbusvn` |
+| Codex (CLI, IDE extension, desktop) | `codex plugin marketplace add quangapit/dbusvn-memory` then `codex plugin add dbusvn@dbusvn` |
+| GitHub Copilot CLI | `copilot plugin marketplace add quangapit/dbusvn-memory` then `copilot plugin install dbusvn@dbusvn` |
+| Gemini CLI | `gemini extensions install github.com/quangapit/dbusvn-memory` |
+| Pi agent | `pi install git:github.com/quangapit/dbusvn-memory` |
+| Devin CLI | `devin plugins install quangapit/dbusvn-memory` |
+| Hermes Agent | `hermes plugins install quangapit/dbusvn-memory --enable` |
+| Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
+| Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN` then `qodercli plugins install ./DBUSVN` |
+
+The plugin carries the protocol as a skill, so the host knows how memory works.
+Records belong to the project, and the agent creates them on first use:
+
+```bash
+npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
+```
+
+Host ids are `claude-code`, `codex`, `copilot-cli`, `gemini-cli`, `pi`,
+`devin-cli`, `hermes`, `qoder`, `antigravity`, `grok-build`, `openclaw` and
+`deepseek-harness`. The command copies scripts and blank records into `./DBUSVN`
+and leaves rules files alone.
+
+Two hosts have no native path yet. Grok Build waits for a marketplace listing, and
+OpenClaw needs the skill published to ClawHub. For those, and for anything else
+that reads `AGENTS.md`, the installer does the whole job:
+
+| Agent / CLI | Install |
+|---|---|
 | Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
-| Hermes Agent | `npx -y github:quangapit/dbusvn-memory#main hermes` |
-| Qoder | `npx -y github:quangapit/dbusvn-memory#main qoder` |
-| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory#main antigravity` |
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` (then edit `AGENTS.md`) |
 
 That command copies the protocol and scripts into `./DBUSVN` and appends the
-protocol to whichever rules file the host reads: `CLAUDE.md`, `AGENTS.md`,
-`.github/copilot-instructions.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md`, the
-OpenClaw skill. Records stay where they are, so running it again is how you
-update.
+protocol to whichever rules file the host reads. Records already on disk stay as
+they are, so running it again is an update.
 
 If typing the id gets old, each host has its own bin:
 
@@ -78,8 +93,7 @@ If typing the id gets old, each host has its own bin:
 npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex
 ```
 
-Take `dbusvn-` and add the id from the table. From a checkout, `node bin/<id>.js`
-does the same.
+Take `dbusvn-` and add the id. From a checkout, `node bin/<id>.js` does the same.
 
 The installer is one file, [`scripts/install-agent.js`](scripts/install-agent.js),
 with no dependencies. When npm isn't an option, do it by hand:
@@ -222,9 +236,10 @@ command.
 
 ### Other agents
 
-Delete the section you appended from the rules file, then the `DBUSVN/` folder.
-That covers `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md` and
-the OpenClaw skill folder among others.
+Remove the plugin with the host's own command, or delete the section you appended
+from the rules file, then the `DBUSVN/` folder. That covers `CLAUDE.md`,
+`AGENTS.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md` and the OpenClaw skill folder
+among others.
 
 Records live in `DBUSVN/memory` and go with the folder. Copy it somewhere else
 first if you want to keep them.

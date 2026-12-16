@@ -1,29 +1,41 @@
 # Install per agent
 
-OpenCode is the one host that runs DBUSVN as a real plugin, so it gets the tools
-and the slash commands. Everywhere else the protocol travels as a rules file, and
-the CLI is how you ask for a report.
+OpenCode runs DBUSVN as a real plugin, so it gets the tools and the slash
+commands. The other hosts have their own plugin systems, and the repo carries a
+manifest for each one. Where that doesn't exist yet, the protocol travels as a
+rules file and the CLI prints the reports.
 
-| Agent / CLI | Quick install |
+| Agent / CLI | Install |
 |---|---|
-| [Claude Code](claude-code.md) | `npx -y github:quangapit/dbusvn-memory#main claude-code` |
-| [Codex](codex.md) (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory#main codex` |
-| [GitHub Copilot CLI](copilot-cli.md) | `npx -y github:quangapit/dbusvn-memory#main copilot-cli` |
-| [Gemini CLI](gemini-cli.md) | `npx -y github:quangapit/dbusvn-memory#main gemini-cli` |
-| [Pi agent](pi.md) | `npx -y github:quangapit/dbusvn-memory#main pi` |
-| [Devin CLI](devin-cli.md) | `npx -y github:quangapit/dbusvn-memory#main devin-cli` |
+| [Claude Code](claude-code.md) | `/plugin marketplace add quangapit/dbusvn-memory`, then `/plugin install dbusvn@dbusvn` |
+| [Codex](codex.md) (CLI, IDE extension, desktop) | `codex plugin marketplace add quangapit/dbusvn-memory`, then `codex plugin add dbusvn@dbusvn` |
+| [GitHub Copilot CLI](copilot-cli.md) | `copilot plugin marketplace add quangapit/dbusvn-memory`, then `copilot plugin install dbusvn@dbusvn` |
+| [Gemini CLI](gemini-cli.md) | `gemini extensions install github.com/quangapit/dbusvn-memory` |
+| [Pi agent](pi.md) | `pi install git:github.com/quangapit/dbusvn-memory` |
+| [Devin CLI](devin-cli.md) | `devin plugins install quangapit/dbusvn-memory` |
+| [Hermes Agent](hermes.md) | `hermes plugins install quangapit/dbusvn-memory --enable` |
+| [Qoder](qoder.md) | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
+| [Antigravity CLI](antigravity.md) | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | [Grok Build](grok-build.md) | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
-| [Hermes Agent](hermes.md) | `npx -y github:quangapit/dbusvn-memory#main hermes` |
-| [Qoder](qoder.md) | `npx -y github:quangapit/dbusvn-memory#main qoder` |
-| [Antigravity CLI](antigravity.md) | `npx -y github:quangapit/dbusvn-memory#main antigravity` |
 | [OpenClaw](openclaw.md) | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
 
-The installer copies the protocol and the scripts into `./DBUSVN`, then appends
-the protocol to whichever rules file the host reads. Records already on disk are
-not touched, so running it again is an update. `#main` follows the branch, which
-means a later run also picks up newer commits.
+A native plugin carries the protocol as a skill. Records belong to the project,
+so the agent creates them once with:
+
+```bash
+npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
+```
+
+The id is the one in the URL of each page, for example `codex` or `qoder`. That
+copies scripts and blank records into `./DBUSVN` and touches no rules file.
+
+For the hosts in the bottom of the table, the installer does everything: it copies
+the protocol and the scripts into `./DBUSVN` and appends the protocol to whichever
+rules file the host reads. Records already on disk are not touched, so running it
+again is an update. `#main` follows the branch, which means a later run also picks
+up newer commits.
 
 Each host has its own bin too, for when the id is annoying to type:
 `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. Inside a checkout,

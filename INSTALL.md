@@ -37,21 +37,39 @@ update itself, so `git pull` in the folder when you want a newer version.
 
 ## 2. Agents without plugin support
 
-Their plugin formats are their own, and none of them read an OpenCode plugin. The
-protocol doesn't care about any of that: a rules file and the CLI are enough.
+Most of them have their own plugin systems, and DBUSVN ships a manifest for each
+one. Nine install straight from this repo:
 
-| Agent | Quick install |
+| Agent | Install |
 |---|---|
-| Claude Code | `npx -y github:quangapit/dbusvn-memory#main claude-code` |
-| Codex (CLI, IDE, desktop) | `npx -y github:quangapit/dbusvn-memory#main codex` |
-| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory#main copilot-cli` |
-| Gemini CLI | `npx -y github:quangapit/dbusvn-memory#main gemini-cli` |
-| Pi agent | `npx -y github:quangapit/dbusvn-memory#main pi` |
-| Devin CLI | `npx -y github:quangapit/dbusvn-memory#main devin-cli` |
+| Claude Code | `/plugin marketplace add quangapit/dbusvn-memory`, then `/plugin install dbusvn@dbusvn` |
+| Codex (CLI, IDE, desktop) | `codex plugin marketplace add quangapit/dbusvn-memory`, then `codex plugin add dbusvn@dbusvn` |
+| GitHub Copilot CLI | `copilot plugin marketplace add quangapit/dbusvn-memory`, then `copilot plugin install dbusvn@dbusvn` |
+| Gemini CLI | `gemini extensions install github.com/quangapit/dbusvn-memory` |
+| Pi agent | `pi install git:github.com/quangapit/dbusvn-memory` |
+| Devin CLI | `devin plugins install quangapit/dbusvn-memory` |
+| Hermes Agent | `hermes plugins install quangapit/dbusvn-memory --enable` |
+| Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
+| Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
+
+The plugin carries the protocol as a skill. Records still belong to the project,
+so the agent creates them on first use:
+
+```bash
+npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
+```
+
+Host ids: `claude-code`, `codex`, `copilot-cli`, `gemini-cli`, `pi`,
+`devin-cli`, `hermes`, `qoder`, `antigravity`, `grok-build`, `openclaw`,
+`deepseek-harness`. It copies scripts and blank records into `./DBUSVN` and leaves
+every rules file alone.
+
+Grok Build has no listing yet, and OpenClaw needs a ClawHub publish. Those two, and
+any host that reads `AGENTS.md`, use the installer instead:
+
+| Agent | Install |
+|---|---|
 | Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
-| Hermes Agent | `npx -y github:quangapit/dbusvn-memory#main hermes` |
-| Qoder | `npx -y github:quangapit/dbusvn-memory#main qoder` |
-| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory#main antigravity` |
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 

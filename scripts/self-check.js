@@ -100,6 +100,13 @@ assert.ok(existsSync(join(home, ".openclaw", "skills", "dbusvn", "SKILL.md")), "
 assert.match(run(["opencode"], claw), /opencode plugin "dbusvn@/, "opencode prints the plugin command");
 assert.throws(() => run(["nope"], claw), (error) => error.status === 1, "unknown id fails");
 
+/* Native plugin skill sends agents here: data and scripts, no rules file. */
+const dataOnly = join(tmp, "data-only");
+mkdirSync(dataOnly, { recursive: true });
+execFileSync(process.execPath, [installer, "codex", "--data-only"], { cwd: dataOnly, stdio: "ignore" });
+assert.ok(existsSync(join(dataOnly, "DBUSVN", "scripts", "dbusvn-commands.js")), "data-only installs CLI");
+assert.ok(!existsSync(join(dataOnly, "AGENTS.md")), "data-only leaves rules alone");
+
 /* Host-specific bins must exist and do the same install. */
 const binDir = join(pkg, "bin");
 if (existsSync(binDir)) {

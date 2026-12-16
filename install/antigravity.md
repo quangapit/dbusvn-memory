@@ -1,6 +1,6 @@
 # Antigravity CLI
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main antigravity`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-antigravity`. The steps below are the manual equivalent.
+Native install: `agy plugin install https://github.com/quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main antigravity`.
 
 Antigravity reads `AGENTS.md` as workspace rules. Its extensions use their own
 format, so DBUSVN goes in as instructions rather than an extension.

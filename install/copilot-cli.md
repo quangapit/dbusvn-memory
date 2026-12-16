@@ -1,6 +1,6 @@
 # GitHub Copilot CLI
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main copilot-cli`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-copilot-cli`. The steps below are the manual equivalent.
+Native install: `copilot plugin marketplace add quangapit/dbusvn-memory`, then `copilot plugin install dbusvn@dbusvn`. Fallback: `npx -y github:quangapit/dbusvn-memory#main copilot-cli`.
 
 Copilot CLI reads instructions from `AGENTS.md` or
 `.github/copilot-instructions.md` in the project. `~/.copilot/copilot-instructions.md`

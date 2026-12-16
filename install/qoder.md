@@ -1,6 +1,6 @@
 # Qoder
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main qoder`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-qoder`. The steps below are the manual equivalent.
+Native install: `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN`. Fallback: `npx -y github:quangapit/dbusvn-memory#main qoder`.
 
 Qoder auto-loads `AGENTS.md` from the repository root, and also reads project rules
 from `.qoder/rules/`. Its plugin format is `.qoder-plugin/plugin.json`, which

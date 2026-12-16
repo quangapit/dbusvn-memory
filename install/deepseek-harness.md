@@ -1,6 +1,6 @@
 # deepseek harness
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main deepseek-harness`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-deepseek-harness`. The steps below are the manual equivalent.
+Install: `npx -y github:quangapit/dbusvn-memory#main deepseek-harness`.
 
 The harness reads `AGENTS.md` from the project. If your build looks at a different
 rules file, put the protocol there instead. DBUSVN has no plugin for it.

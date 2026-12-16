@@ -1,6 +1,6 @@
 # Gemini CLI
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-gemini-cli`. The steps below are the manual equivalent.
+Native install: `gemini extensions install github.com/quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`.
 
 The rules file is `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` for every
 project. DBUSVN is not a Gemini CLI extension, so the tools and slash commands

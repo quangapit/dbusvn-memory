@@ -1,0 +1,21 @@
+{
+  "name": "dbusvn",
+  "interface": {
+    "displayName": "DBUSVN Memory"
+  },
+  "plugins": [
+    {
+      "name": "dbusvn",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/quangapit/dbusvn-memory.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

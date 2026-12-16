@@ -1,0 +1,33 @@
+{
+  "name": "dbusvn",
+  "version": "1.2.0",
+  "description": "The agent keeps rules, decisions, preferences and fixed bugs in plain Markdown, reads them before a task and records what it learned afterwards. No database, no service, no network calls.",
+  "author": {
+    "name": "quangapit",
+    "url": "https://github.com/quangapit"
+  },
+  "homepage": "https://github.com/quangapit/dbusvn-memory",
+  "repository": "https://github.com/quangapit/dbusvn-memory",
+  "keywords": [
+    "memory",
+    "agents",
+    "markdown"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "DBUSVN Memory",
+    "shortDescription": "Persistent memory for coding agents",
+    "longDescription": "The agent keeps rules, decisions, preferences and fixed bugs in plain Markdown, reads them before a task and records what it learned afterwards. No database, no service, no network calls.",
+    "developerName": "quangapit",
+    "category": "Productivity",
+    "capabilities": [
+      "Instructions"
+    ],
+    "websiteURL": "https://github.com/quangapit/dbusvn-memory",
+    "defaultPrompt": [
+      "Check DBUSVN memory before starting this task.",
+      "Record what you learned in DBUSVN memory.",
+      "Search DBUSVN memory for this error."
+    ]
+  }
+}

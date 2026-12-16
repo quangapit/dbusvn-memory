@@ -1,0 +1,62 @@
+// Build the protocol payload that the native plugin manifests point at.
+// Run: node scripts/build-skill.js
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+const DESCRIPTION =
+  "Persistent file-based memory for coding agents. Use before starting a task to check stored rules, decisions and known fixes, and after finishing to record what was learned. Also use when the user says \"dbusvn\", \"memory\", \"check memory\", \"remember this\", or \"what did we fix\".";
+
+const PREAMBLE = `## Getting the data folder
+
+If the project has no \`DBUSVN/\` folder yet, run this once:
+
+\`\`\`bash
+npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
+\`\`\`
+
+Host ids: claude-code, codex, copilot-cli, gemini-cli, pi, devin-cli, grok-build,
+hermes, qoder, antigravity, deepseek-harness. That copies the protocol and the
+scripts into \`./DBUSVN\` and leaves every rules file alone. Then read
+\`DBUSVN/AGENT.md\` and follow it.
+`;
+
+export const skill = () => {
+  const protocol = readFileSync(join(ROOT, "AGENT.md"), "utf8").trim();
+  return `---
+name: dbusvn
+description: ${DESCRIPTION}
+---
+
+${PREAMBLE}
+${protocol}
+`;
+};
+
+export const rules = () => {
+  const protocol = readFileSync(join(ROOT, "AGENT.md"), "utf8").trim();
+  return `# DBUSVN memory protocol
+
+${PREAMBLE}
+${protocol}
+`;
+};
+
+export const writeAll = () => {
+  const outputs = {
+    "skills/dbusvn/SKILL.md": skill(),
+    ".openclaw/skills/dbusvn/SKILL.md": skill(),
+    ".qoder/rules/dbusvn.md": rules(),
+  };
+  for (const [file, text] of Object.entries(outputs)) {
+    mkdirSync(dirname(join(ROOT, file)), { recursive: true });
+    writeFileSync(join(ROOT, file), text);
+  }
+  return Object.keys(outputs);
+};
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  console.log("wrote", writeAll().join(", "));
+}

@@ -1,6 +1,6 @@
 # Claude Code
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main claude-code`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-claude-code`. The steps below are the manual equivalent.
+Native install: `/plugin marketplace add quangapit/dbusvn-memory`, then `/plugin install dbusvn@dbusvn`. Fallback: `npx -y github:quangapit/dbusvn-memory#main claude-code`.
 
 Claude Code reads `CLAUDE.md` from the project, or `~/.claude/CLAUDE.md` when you
 want the rules in every project. There is no DBUSVN plugin for it, so the slash

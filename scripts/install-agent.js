@@ -70,7 +70,7 @@ const appendRules = (file) => {
 };
 
 /* Run one host install and return the process exit code. */
-export const install = (agent) => {
+export const install = (agent, options = {}) => {
   if (!agent || agent === "--help" || agent === "-h") {
     console.log(`Usage: npx -y github:quangapit/dbusvn-memory#main <agent>
 Host bin: npx -y -p github:quangapit/dbusvn-memory#main dbusvn-<agent>
@@ -106,8 +106,7 @@ Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
   }
 
   const dest = installData();
-  const rules = appendRules(TARGETS[agent]);
-  console.log(`Installed protocol: ${rules}`);
+  if (!options.dataOnly) console.log(`Installed protocol: ${appendRules(TARGETS[agent])}`);
   console.log(`CLI: ${dest}`);
   console.log(`Report: node ${dest}/scripts/dbusvn-commands.js memory`);
   console.log("Start a session and say: check DBUSVN memory before starting.");
@@ -115,5 +114,5 @@ Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
 };
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  process.exit(install(process.argv[2]));
+  process.exit(install(process.argv[2], { dataOnly: process.argv.includes("--data-only") }));
 }

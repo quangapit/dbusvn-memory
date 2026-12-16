@@ -1,6 +1,6 @@
 # Grok Build
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main grok-build`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-grok-build`. The steps below are the manual equivalent.
+Install: `npx -y github:quangapit/dbusvn-memory#main grok-build`. A `.grok-plugin/marketplace.json` ships in the repo for when the plugin is listed in a Grok marketplace.
 
 Grok Build reads `AGENTS.md` as instructions, so running from a checkout of this
 repository works with no setup at all. `grok plugin install` expects a Grok plugin,
