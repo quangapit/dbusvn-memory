@@ -331,3 +331,4 @@ Records live in `DBUSVN/memory` and go with the folder. Copy it somewhere else
 first if you want to keep them.
 
 
+[![Featured on Chợ Dev](https://chodev.pro/api/badges/dbusvn-memory?theme=dark)](https://chodev.pro/p/dbusvn-memory?utm_source=chodev_badge&utm_medium=readme&utm_campaign=featured_on_chodev&ref=badge-dbusvn-memory)
