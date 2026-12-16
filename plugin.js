@@ -51,6 +51,7 @@ const syncCommands = () => {
 /* The protocol runs scripts from the data folder, so a package install copies
    them (and AGENT.md) there and refreshes them when a version changes. */
 const syncCode = () => {
+  if (dataRoot === pluginRoot) return; // clone install: the data folder is the package
   const copyTree = (from, to) => {
     mkdirSync(to, { recursive: true });
     for (const name of readdirSync(from, { withFileTypes: true })) {
