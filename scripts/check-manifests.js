@@ -42,9 +42,16 @@ for (const file of [
 ]) {
   assert.equal(json(file).license, "MIT", `${file}: license`);
 }
-for (const dir of ["commands/", "skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/"]) {
+for (const dir of ["skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/"]) {
   assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
 }
+assert.ok(existsSync(join(ROOT, "scripts/commands/memory.md")), "OpenCode commands live under scripts/");
+assert.ok(!existsSync(join(ROOT, "commands")), "no top-level commands/ that Claude would auto-load");
+
+const claude = json(".claude-plugin/plugin.json");
+assert.equal(claude.license, "MIT", "claude license");
+assert.ok(existsSync(join(ROOT, claude.icon)), "claude icon exists");
+assert.ok(existsSync(join(ROOT, "skills/dbusvn/SKILL.md")), "claude skill exists");
 assert.ok(existsSync(join(ROOT, "index.js")), "OpenCode directory entrypoint exists");
 /* claude.ai-hosted plugin uploads reject a top-level bin/ directory. */
 assert.ok(!existsSync(join(ROOT, "bin")), "no top-level bin/ for claude.ai uploads");
