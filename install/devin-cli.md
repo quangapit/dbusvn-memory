@@ -32,8 +32,8 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill, writes records into `DBUSVN/memory` and can run the
-CLI through its shell tool. Devin exposes the skill as `/dbusvn`; ask there for the
-memory report and the rest.
+CLI through its shell tool. Devin lists the five skills as `/dbusvn-memory`,
+`/dbusvn-train`, `/dbusvn-cleanr`, `/dbusvn-clearmemory` and `/dbusvn-compact`.
 
 ## Uninstall
 

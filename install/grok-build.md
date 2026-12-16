@@ -41,7 +41,8 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
-CLI when it has shell access. Grok shows the skill as `/dbusvn`.
+CLI when it has shell access. Grok lists the five skills as `/dbusvn-memory` and
+the rest.
 
 ## Uninstall
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cursorRule, kiroRule, rules, skill } from "./build-skill.js";
+import { commandSkill, commandSkills as commandSkillsForge, cursorRule, kiroRule, rules, skill } from "./build-skill.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
@@ -92,7 +92,9 @@ for (const file of ["plugin.yaml", ".hermes-plugin/plugin.yaml"]) {
   const yaml = read(file);
   assert.match(yaml, /^name: dbusvn$/m, `${file}: name`);
   assert.match(yaml, new RegExp(`^version: ${pkg.version.replace(/\./g, "\\.")}$`, "m"), `${file}: version`);
-  assert.match(yaml, /^provides_skills:\n  - dbusvn$/m, `${file}: skills`);
+  for (const name of ["dbusvn", "dbusvn-memory", "dbusvn-train", "dbusvn-cleanr", "dbusvn-clearmemory", "dbusvn-compact"]) {
+    assert.match(yaml, new RegExp(`^  - ${name}$`, "m"), `${file}: provides_skills ${name}`);
+  }
 }
 
 const kimi = json(".kimi-plugin/plugin.json");
@@ -108,6 +110,20 @@ assert.equal(read(".cursor/rules/dbusvn.mdc"), cursorRule(), "cursor rule matche
 assert.match(read(".cursor/rules/dbusvn.mdc"), /^---\ndescription: .+\nglobs:\nalwaysApply: true\n---\n/, "cursor rule frontmatter");
 assert.equal(read(".kiro/steering/dbusvn.md"), kiroRule(), "kiro rule matches");
 assert.match(read(".kiro/steering/dbusvn.md"), /^---\ntitle: .+\ninclusion: always\n---\n/, "kiro rule frontmatter");
+
+/* Every command also ships as a skill, so hosts without a command file
+   mechanism still list it as a slash command. */
+const commandSkills = new Map(commandSkillsForge().map((item) => [item.name, commandSkill(item)]));
+assert.deepEqual(
+  [...commandSkills.keys()],
+  ["dbusvn-cleanr", "dbusvn-clearmemory", "dbusvn-compact", "dbusvn-memory", "dbusvn-train"],
+  "command skills generated"
+);
+for (const [name, text] of commandSkills) {
+  assert.equal(read(`skills/${name}/SKILL.md`), text, `${name}: skill matches the command`);
+  assert.equal(read(`.openclaw/skills/${name}/SKILL.md`), text, `${name}: openclaw skill matches`);
+  assert.match(text, new RegExp(`^---\\nname: ${name}\\ndescription: .+\\n---\\n`), `${name}: skill frontmatter`);
+}
 
 assert.deepEqual(pkg.pi?.skills, ["./skills"], "pi reads skills/");
 

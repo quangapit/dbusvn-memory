@@ -4,3 +4,8 @@ description: Persistent memory for coding agents, always-on context and bundled 
 author: quangapit
 provides_skills:
   - dbusvn
+  - dbusvn-memory
+  - dbusvn-train
+  - dbusvn-cleanr
+  - dbusvn-clearmemory
+  - dbusvn-compact

@@ -1,6 +1,6 @@
 // Build the protocol payload that the native plugin manifests point at.
 // Run: node scripts/build-skill.js
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,6 +62,33 @@ inclusion: always
 
 ${rules()}`;
 
+/* Hosts without a command file mechanism list each skill as a slash command, so
+   every command ships twice: commands/<name>.md and skills/dbusvn-<name>. */
+export const commandSkills = () =>
+  readdirSync(join(ROOT, "commands"))
+    .filter((file) => file.endsWith(".md"))
+    .sort()
+    .map((file) => {
+      const text = readFileSync(join(ROOT, "commands", file), "utf8").replace(/\r\n/g, "\n");
+      const [, frontmatter, body] = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/) ?? [];
+      const description = frontmatter?.match(/^description:\s*(.+)$/m)?.[1]?.trim();
+      return {
+        name: `dbusvn-${file.replace(/\.md$/, "")}`,
+        description: `${description}. Use for /dbusvn-${file.replace(/\.md$/, "")}.`,
+        body: body
+          .trim()
+          .replaceAll("$ARGUMENTS", "the text the user typed after the command name"),
+      };
+    });
+
+export const commandSkill = (skill) => `---
+name: ${skill.name}
+description: ${skill.description}
+---
+
+${skill.body}
+`;
+
 export const writeAll = () => {
   const outputs = {
     "skills/dbusvn/SKILL.md": skill(),
@@ -73,6 +100,10 @@ export const writeAll = () => {
     ".cursor/rules/dbusvn.mdc": cursorRule(),
     ".kiro/steering/dbusvn.md": kiroRule(),
   };
+  for (const command of commandSkills()) {
+    outputs[`skills/${command.name}/SKILL.md`] = commandSkill(command);
+    outputs[`.openclaw/skills/${command.name}/SKILL.md`] = commandSkill(command);
+  }
   for (const [file, text] of Object.entries(outputs)) {
     mkdirSync(dirname(join(ROOT, file)), { recursive: true });
     writeFileSync(join(ROOT, file), text);

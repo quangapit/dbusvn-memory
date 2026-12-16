@@ -87,13 +87,18 @@ Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
   }
 
   if (agent === "openclaw") {
-    const target = join(homedir(), ".openclaw", "skills", "dbusvn", "SKILL.md");
-    const frontmatter =
-      '---\nname: dbusvn\ndescription: Persistent file-based memory. Check DBUSVN memory before work and record decisions, preferences and fixed bugs afterwards.\n---\n\n';
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, frontmatter + protocol);
+    const skillsDir = join(SOURCE, "skills");
+    const written = [];
+    for (const name of readdirSync(skillsDir)) {
+      const file = join(skillsDir, name, "SKILL.md");
+      if (!existsSync(file)) continue;
+      const target = join(homedir(), ".openclaw", "skills", name, "SKILL.md");
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, readFileSync(file));
+      written.push(name);
+    }
     const dest = installData();
-    console.log(`Installed skill: ${target}`);
+    console.log(`Installed skills: ${written.join(", ")}`);
     console.log(`Protocol and CLI: ${dest}`);
     console.log(`Report: node ${dest}/scripts/dbusvn-commands.js memory`);
     return 0;

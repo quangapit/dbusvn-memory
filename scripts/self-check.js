@@ -139,7 +139,8 @@ for (const [agent, rules] of Object.entries(agents)) {
 const claw = join(tmp, "agents", "openclaw");
 mkdirSync(claw, { recursive: true });
 run(["openclaw"], claw);
-assert.ok(existsSync(join(home, ".openclaw", "skills", "dbusvn", "SKILL.md")), "openclaw skill written");
+assert.ok(existsSync(join(home, ".openclaw", "skills", "dbusvn", "SKILL.md")), "openclaw protocol skill written");
+assert.ok(existsSync(join(home, ".openclaw", "skills", "dbusvn-memory", "SKILL.md")), "openclaw command skill written");
 assert.match(run(["opencode"], claw), /opencode plugin "dbusvn@/, "opencode prints the plugin command");
 assert.throws(() => run(["nope"], claw), (error) => error.status === 1, "unknown id fails");
 

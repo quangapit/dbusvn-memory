@@ -68,11 +68,13 @@ Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
 ## What OpenCode adds
 
-OpenCode, Claude Code, Codex, Copilot CLI, Gemini CLI and Antigravity all read the
-five `commands/*.md` entries. What only OpenCode adds is the four tools, the
-protocol injection on every request and the automatic compaction. Elsewhere the
-agent edits `DBUSVN/memory/*.md` by following the protocol or skill, and runs the
-CLI when a report is needed.
+The five commands ship as `commands/*.md`, and again as the skills
+`dbusvn-memory`, `dbusvn-train`, `dbusvn-cleanr`, `dbusvn-clearmemory` and
+`dbusvn-compact`, so every plugin host lists them: as `/dbusvn:memory` where
+commands are read, or `/dbusvn-memory` where skills become commands. OpenCode adds
+the four tools, the protocol injection on every request and the automatic
+compaction. Elsewhere the agent edits `DBUSVN/memory/*.md` by following the
+protocol or skill, and runs the CLI when a report is needed.
 
 ## Uninstall
 
