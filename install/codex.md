@@ -2,7 +2,7 @@
 
 Quick install: `npx -y github:quangapit/dbusvn-memory#main codex`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. The steps below are the manual equivalent.
 
-All three surfaces read `AGENTS.md`; none loads DBUSVN as a plugin.
+All three surfaces read `AGENTS.md`. None of them loads DBUSVN as a plugin.
 
 | Surface | Where `AGENTS.md` goes |
 |---|---|
@@ -19,9 +19,9 @@ All three surfaces read `AGENTS.md`; none loads DBUSVN as a plugin.
    cat DBUSVN/AGENT.md >> AGENTS.md
    ```
 
-   Keep your existing `AGENTS.md` content; append, do not replace.
-3. Start a new thread (and restart the desktop app if you use it) and tell the
-   agent: "Check DBUSVN memory before starting."
+   Keep whatever `AGENTS.md` already says. Append, don't replace.
+3. Start a new thread, and restart the desktop app if that's what you use. Then
+   say: "Check DBUSVN memory before starting."
 
 ## Use
 
@@ -30,8 +30,8 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 Records live in `DBUSVN/memory/*.md`. The agent edits them directly and runs the
-CLI through its shell tool. There are no Codex plugin commands for DBUSVN.
+CLI through its shell tool. Codex has no DBUSVN plugin commands.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md` and the `DBUSVN/` folder.
+Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.

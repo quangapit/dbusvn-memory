@@ -2,11 +2,9 @@
 
 Quick install: `npx -y github:quangapit/dbusvn-memory#main pi`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-pi`. The steps below are the manual equivalent.
 
-- **Rules file:** `AGENTS.md`. Pi builds that read project rules pick it up from
-  the working directory; if yours does not, paste the protocol into its
-  rules/system-prompt setting instead.
-- **Plugin:** none. `pi install` expects a Pi extension; DBUSVN does not ship
-  one.
+Pi builds that read project rules pick up `AGENTS.md` from the working directory.
+If yours doesn't, paste the protocol into whatever rules or system-prompt setting
+it offers. `pi install` expects a Pi extension and DBUSVN doesn't ship one.
 
 ## Install
 
@@ -25,9 +23,9 @@ Quick install: `npx -y github:quangapit/dbusvn-memory#main pi`. Host bin: `npx -
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent edits `DBUSVN/memory/*.md` directly. No slash commands outside the
-rules file.
+The agent edits `DBUSVN/memory/*.md` directly. No slash commands outside the rules
+file.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md` and the `DBUSVN/` folder.
+Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.

@@ -2,10 +2,9 @@
 
 Quick install: `npx -y github:quangapit/dbusvn-memory#main qoder`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-qoder`. The steps below are the manual equivalent.
 
-- **Rules file:** `.qoder/rules/dbusvn.md` in the project. Qoder also reads
-  `AGENTS.md` from the repository root.
-- **Plugin:** none. Qoder plugins use `.qoder-plugin/plugin.json`; DBUSVN does
-  not ship one.
+Qoder auto-loads `AGENTS.md` from the repository root, and also reads project rules
+from `.qoder/rules/`. Its plugin format is `.qoder-plugin/plugin.json`, which
+DBUSVN doesn't ship.
 
 ## Install
 
@@ -17,8 +16,7 @@ Quick install: `npx -y github:quangapit/dbusvn-memory#main qoder`. Host bin: `np
    cp DBUSVN/AGENT.md .qoder/rules/dbusvn.md
    ```
 
-   `AGENTS.md` works too if you prefer one rules file.
-
+   If you'd rather keep one rules file, appending to `AGENTS.md` works too.
 3. Start a session and say: "Check DBUSVN memory before starting."
 
 ## Use
@@ -31,5 +29,5 @@ The agent edits `DBUSVN/memory/*.md` following the rule file. No slash commands.
 
 ## Uninstall
 
-Delete `.qoder/rules/dbusvn.md` (or the copied `AGENTS.md` section) and the
-`DBUSVN/` folder.
+Delete `.qoder/rules/dbusvn.md` (or the section you added to `AGENTS.md`), then
+the `DBUSVN/` folder.

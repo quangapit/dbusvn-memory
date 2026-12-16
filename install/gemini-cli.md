@@ -2,10 +2,9 @@
 
 Quick install: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-gemini-cli`. The steps below are the manual equivalent.
 
-- **Rules file:** `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` for every
-  project.
-- **Plugin:** none. DBUSVN is not a Gemini CLI extension, so the tools and slash
-  commands are not available.
+The rules file is `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` for every
+project. DBUSVN is not a Gemini CLI extension, so the tools and slash commands
+aren't available here.
 
 ## Install
 
@@ -25,9 +24,9 @@ Quick install: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`. Host bin
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent edits `DBUSVN/memory/*.md` following the protocol and can run the CLI
-with its shell tool. There are no `/memory` or `/train` commands in Gemini CLI.
+The agent edits `DBUSVN/memory/*.md` by following the protocol, and can run the CLI
+with its shell tool. Gemini CLI has no `/memory` or `/train`.
 
 ## Uninstall
 
-Delete the copied section from `GEMINI.md` and the `DBUSVN/` folder.
+Delete the copied section from `GEMINI.md`, then the `DBUSVN/` folder.

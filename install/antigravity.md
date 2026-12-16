@@ -2,10 +2,8 @@
 
 Quick install: `npx -y github:quangapit/dbusvn-memory#main antigravity`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-antigravity`. The steps below are the manual equivalent.
 
-- **Rules file:** `AGENTS.md` in the project. Antigravity reads workspace rules
-  from it.
-- **Extension:** none. Antigravity extensions use their own format; DBUSVN does
-  not ship one.
+Antigravity reads `AGENTS.md` as workspace rules. Its extensions use their own
+format, so DBUSVN goes in as instructions rather than an extension.
 
 ## Install
 
@@ -28,4 +26,4 @@ The agent follows the workspace rules and edits `DBUSVN/memory/*.md` directly.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md` and the `DBUSVN/` folder.
+Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.

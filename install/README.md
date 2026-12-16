@@ -1,10 +1,8 @@
 # Install per agent
 
-Only OpenCode loads DBUSVN as a plugin: tools, the five slash commands and
-automatic compaction. Every other agent uses the same memory protocol as a rules
-file plus the CLI, because their plugin formats are not OpenCode plugins.
-
-## Pick your agent
+OpenCode is the one host that runs DBUSVN as a real plugin, so it gets the tools
+and the slash commands. Everywhere else the protocol travels as a rules file, and
+the CLI is how you ask for a report.
 
 | Agent / CLI | Quick install |
 |---|---|
@@ -22,22 +20,18 @@ file plus the CLI, because their plugin formats are not OpenCode plugins.
 | [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
 
-The one-command installer copies the protocol and CLI into `./DBUSVN`, appends
-the protocol to the host's rules file, and never overwrites records. It is
-[`scripts/install-agent.js`](../scripts/install-agent.js): plain Node.js, no
-dependencies. `#main` follows the branch, so a later run also picks up newer
-commits. OpenCode is the only host with a real plugin command and gets tools
-plus slash commands; the others read the protocol and use the CLI.
+The installer copies the protocol and the scripts into `./DBUSVN`, then appends
+the protocol to whichever rules file the host reads. Records already on disk are
+not touched, so running it again is an update. `#main` follows the branch, which
+means a later run also picks up newer commits.
 
-Each host also has its own bin, with no argument:
-`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex` (name is `dbusvn-`
-plus the id above). Inside a checkout, `node bin/<id>.js` does the same.
+Each host has its own bin too, for when the id is annoying to type:
+`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. Inside a checkout,
+`node bin/<id>.js` does the same thing.
 
 Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
-## Common setup (manual)
-
-If you prefer to copy files yourself:
+## By hand
 
 1. Put the repository in the project as `DBUSVN/`:
 
@@ -45,11 +39,11 @@ If you prefer to copy files yourself:
    git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN
    ```
 
-2. Copy `DBUSVN/AGENT.md` into the rules file your agent reads. Append it when
-   the file already has content; do not replace your own rules.
+2. Append `DBUSVN/AGENT.md` to the rules file your agent reads. If that file
+   already has content, the protocol becomes one more section of it.
 3. Start a session and say: "Follow the DBUSVN memory protocol. Check memory
    before starting work and record decisions and fixed bugs afterwards."
-4. Print the memory report at any time:
+4. Print the report whenever you want:
 
    ```bash
    node DBUSVN/scripts/dbusvn-commands.js memory
@@ -59,14 +53,11 @@ If you prefer to copy files yourself:
    node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
    ```
 
-## What only OpenCode gives you
+## What OpenCode adds
 
-- `/memory`, `/train`, `/cleanr`, `/clearmemory`, `/compact` in the palette
-- the four plugin tools the agent can call on its own
-- automatic compaction and protocol injection without editing a rules file
-
-Outside OpenCode the agent edits `DBUSVN/memory/*.md` directly and runs the CLI
-through its shell tool.
+The plugin is where the palette commands, the four tools and the automatic
+compaction come from. Outside OpenCode the agent edits `DBUSVN/memory/*.md`
+directly by following the protocol, and runs the CLI when a report is needed.
 
 ## Uninstall
 
@@ -78,5 +69,5 @@ through its shell tool.
 | Qoder | `.qoder/rules/dbusvn.md` |
 | OpenClaw | `~/.openclaw/skills/dbusvn/` |
 
-Then delete the `DBUSVN` folder. Records live in `DBUSVN/memory`; copy it first
-to keep them.
+Then delete the `DBUSVN` folder. Records live in `DBUSVN/memory`, so copy it
+first if you want to keep them.

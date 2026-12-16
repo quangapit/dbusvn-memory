@@ -2,9 +2,8 @@
 
 Quick install: `npx -y github:quangapit/dbusvn-memory#main devin-cli`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-devin-cli`. The steps below are the manual equivalent.
 
-- **Rules file:** `AGENTS.md` in the project.
-- **Plugin:** none. `devin plugins install` expects a Devin plugin; DBUSVN does
-  not ship one, so the instructions path is the supported one.
+Devin CLI reads `AGENTS.md` from the project. `devin plugins install` expects a
+Devin plugin, so instructions are the supported path for DBUSVN.
 
 ## Install
 
@@ -28,4 +27,4 @@ the CLI through its shell tool.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md` and the `DBUSVN/` folder.
+Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.

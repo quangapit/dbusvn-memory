@@ -3,7 +3,7 @@
 Quick install: `npx -y github:quangapit/dbusvn-memory#main openclaw`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-openclaw`. The steps below are the manual equivalent.
 
 OpenClaw loads skills from `~/.openclaw/skills/<name>/SKILL.md`. The protocol fits
-in one skill: no native code, no OpenCode tools.
+in one skill, with no native code behind it.
 
 ## Install
 
@@ -20,7 +20,6 @@ in one skill: no native code, no OpenCode tools.
 
    On Windows, create `%USERPROFILE%\.openclaw\skills\dbusvn\SKILL.md` and paste
    the frontmatter above followed by `DBUSVN/AGENT.md`.
-
 3. Start a session and say: "Check DBUSVN memory before starting."
 
 ## Use
@@ -29,9 +28,9 @@ in one skill: no native code, no OpenCode tools.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The skill tells the agent how to read and write `DBUSVN/memory/*.md`; it can run
-the CLI with its shell tool.
+The skill explains how to read and write `DBUSVN/memory/*.md`. The agent can run
+the CLI with its shell tool when you want the report.
 
 ## Uninstall
 
-Delete `~/.openclaw/skills/dbusvn/` and the `DBUSVN/` folder.
+Delete `~/.openclaw/skills/dbusvn/`, then the `DBUSVN/` folder.
