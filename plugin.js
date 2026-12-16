@@ -62,6 +62,8 @@ const syncCode = () => {
   };
   const scripts = join(pluginRoot, "scripts");
   if (existsSync(scripts)) copyTree(scripts, join(dataRoot, "scripts"));
+  const pkgFile = join(dataRoot, "package.json");
+  if (!existsSync(pkgFile)) writeFileSync(pkgFile, '{\n  "type": "module"\n}\n');
   const protocol = join(pluginRoot, "AGENT.md");
   const target = join(dataRoot, "AGENT.md");
   if (existsSync(protocol) && (!existsSync(target) || !readFileSync(target).equals(readFileSync(protocol)))) {

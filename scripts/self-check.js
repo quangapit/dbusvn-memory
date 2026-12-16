@@ -33,6 +33,7 @@ await plugin.setup(ctx);
 assert.ok(existsSync(join(configRoot, "DBUSVN", "memory", "INDEX.md")), "memory templates seeded");
 assert.ok(existsSync(join(configRoot, "DBUSVN", "scripts", "memory-management", "memory.js")), "scripts seeded");
 assert.ok(existsSync(join(configRoot, "DBUSVN", "AGENT.md")), "protocol copied");
+assert.match(readFileSync(join(configRoot, "DBUSVN", "package.json"), "utf8"), /"module"/, "data folder is ESM");
 assert.ok(existsSync(join(configRoot, "commands", "memory.md")), "commands copied");
 assert.ok(tools.has("memory") && tools.has("train"), "tools registered");
 
