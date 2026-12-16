@@ -34,13 +34,31 @@ git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.conf
 The plugin copies its commands into `~/.config/opencode/commands` on start. A
 clone does not update itself; run `git pull` inside the folder.
 
-## 2. Agents without plugin support (Claude Code, Codex, Copilot CLI, Pi, Goose, Cursor, Windsurf, Cline, Kiro)
+## 2. Agents without plugin support
 
-These agents cannot load an OpenCode plugin. The memory protocol still works:
+These agents cannot load an OpenCode plugin. The memory protocol still works as a
+rules file plus the CLI. Each host has one page with its rules path:
 
-1. Clone the repository and rename the folder to `DBUSVN` in your project root.
-2. Point the agent at `DBUSVN/AGENT.md` (or paste its rules into `AGENTS.md` /
-   `CLAUDE.md`).
+[**install/ — per-agent instructions**](install/README.md)
+
+| Agent | Rules file |
+|---|---|
+| Claude Code | `CLAUDE.md` |
+| Codex (CLI, IDE, desktop) | `AGENTS.md` |
+| GitHub Copilot CLI | `AGENTS.md` / `.github/copilot-instructions.md` |
+| Gemini CLI | `GEMINI.md` |
+| Pi agent | `AGENTS.md` |
+| Devin CLI | `AGENTS.md` |
+| Grok Build | `AGENTS.md` |
+| Hermes Agent | `AGENTS.md` or its prompt setting |
+| Qoder | `.qoder/rules/dbusvn.md` |
+| OpenClaw | `~/.openclaw/skills/dbusvn/SKILL.md` |
+| deepseek harness | `AGENTS.md` |
+
+Common steps:
+
+1. Clone the repository as `DBUSVN/` in your project root.
+2. Append `DBUSVN/AGENT.md` to the rules file for your agent.
 3. The agent edits the Markdown records directly, or runs the CLI:
 
 ```bash
@@ -49,8 +67,8 @@ node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 ```
 
-There are no `/train` or `/compaction` helpers outside OpenCode; the same files
-are still written by following `AGENT.md`.
+There are no `/memory`, `/train` or `/compact` helpers outside OpenCode; the
+same files are still written by following `AGENT.md`.
 
 ## Important
 

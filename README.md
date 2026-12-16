@@ -21,9 +21,9 @@ into every request.
 hours, installs a newer commit and reloads the plugin. A tag or bare package
 name stays pinned.
 
-Other agents (Claude Code, Codex, Copilot CLI, Pi, Goose, Cursor, ...) cannot
-load an OpenCode plugin but can still use the protocol: see
-[INSTALL.md](INSTALL.md).
+Other agents (Claude Code, Codex, Copilot CLI, Gemini CLI, Pi, Devin, Grok,
+Hermes, Qoder, OpenClaw, ...) cannot load an OpenCode plugin but can still use
+the protocol as a rules file: see [install/](install/README.md).
 
 ## Commands
 

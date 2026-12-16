@@ -1,0 +1,35 @@
+# OpenClaw
+
+OpenClaw loads skills from `~/.openclaw/skills/<name>/SKILL.md`. The protocol fits
+in one skill: no native code, no OpenCode tools.
+
+## Install
+
+1. Clone the repository into the project as `DBUSVN/`.
+2. Build the skill from the protocol:
+
+   ```bash
+   mkdir -p ~/.openclaw/skills/dbusvn
+   {
+     printf -- '---\nname: dbusvn\ndescription: Persistent file-based memory. Check DBUSVN memory before work and record decisions, preferences and fixed bugs afterwards.\n---\n\n'
+     cat DBUSVN/AGENT.md
+   } > ~/.openclaw/skills/dbusvn/SKILL.md
+   ```
+
+   On Windows, create `%USERPROFILE%\.openclaw\skills\dbusvn\SKILL.md` and paste
+   the frontmatter above followed by `DBUSVN/AGENT.md`.
+
+3. Start a session and say: "Check DBUSVN memory before starting."
+
+## Use
+
+```bash
+node DBUSVN/scripts/dbusvn-commands.js memory
+```
+
+The skill tells the agent how to read and write `DBUSVN/memory/*.md`; it can run
+the CLI with its shell tool.
+
+## Uninstall
+
+Delete `~/.openclaw/skills/dbusvn/` and the `DBUSVN/` folder.
