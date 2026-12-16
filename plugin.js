@@ -48,6 +48,27 @@ const syncCommands = () => {
   }
 };
 
+/* The protocol runs scripts from the data folder, so a package install copies
+   them (and AGENT.md) there and refreshes them when a version changes. */
+const syncCode = () => {
+  const copyTree = (from, to) => {
+    mkdirSync(to, { recursive: true });
+    for (const name of readdirSync(from, { withFileTypes: true })) {
+      const src = join(from, name.name);
+      const dst = join(to, name.name);
+      if (name.isDirectory()) copyTree(src, dst);
+      else if (!existsSync(dst) || !readFileSync(src).equals(readFileSync(dst))) cpSync(src, dst);
+    }
+  };
+  const scripts = join(pluginRoot, "scripts");
+  if (existsSync(scripts)) copyTree(scripts, join(dataRoot, "scripts"));
+  const protocol = join(pluginRoot, "AGENT.md");
+  const target = join(dataRoot, "AGENT.md");
+  if (existsSync(protocol) && (!existsSync(target) || !readFileSync(target).equals(readFileSync(protocol)))) {
+    cpSync(protocol, target);
+  }
+};
+
 const memoryRoot = (ctx) => {
   const directory = ctx?.location?.directory;
   return directory && existsSync(join(directory, "DBUSVN")) ? directory : configRoot;
@@ -120,6 +141,7 @@ export default {
     const root = memoryRoot(ctx);
     seedData();
     syncCommands();
+    syncCode();
 
     /* The memory protocol is a config `instructions` entry for git-clone installs;
        add it to the request for package installs that do not have one. */

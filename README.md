@@ -109,6 +109,9 @@ Or add the entry to `~/.config/opencode/opencode.jsonc` yourself:
 and every 24 hours, installs a newer commit and reloads the plugin. A bare
 package name or a tag stays pinned until you update it yourself.
 
+The CLI records the entry under the legacy `plugin` key. If `/memory` does not
+appear after a restart, move that string into `plugins`.
+
 On first start the plugin creates `~/.config/opencode/DBUSVN` from the bundled
 templates, copies the slash commands into `~/.config/opencode/commands`, and
 adds `AGENT.md` to each request when your config does not already load it. A
@@ -117,26 +120,14 @@ works and uses the same data folder.
 
 ### 2. Restart OpenCode
 
-```bash
-opencode service restart
-```
-
-Or type `/reload` inside a running session.
+Close and reopen the app, then start a new session.
 
 ## Verify the install
 
 1. `~/.config/opencode/DBUSVN/memory/INDEX.md` exists after the first start.
 2. `~/.config/opencode/commands/` holds `memory.md`, `train.md`, `cleanr.md`,
    `clearmemory.md` and `compact.md`.
-3. The log contains a `loading plugin` line for `dbusvn` and no
-   `failed to load plugin` after it:
-
-   ```powershell
-   Get-Content "$env:USERPROFILE\.local\share\opencode\log\opencode.log" |
-     Select-String "DBUSVN" | Select-Object -Last 5
-   ```
-
-4. `/memory` prints a report. A fresh install starts with the seeded
+3. `/memory` prints a report. A fresh install starts with the seeded
    `FIX-###` / `HOW-###` entries from `memory/FIX_PLAYBOOK.md`. Run
    `/clearmemory yes` if you want to start empty (they are deleted for good).
 
@@ -177,6 +168,12 @@ DBUSVN/
 
 `MEMORY_STATE.json` is created at runtime and is git-ignored.
 
+A package install runs from a cache folder that updates replace. On first start
+the plugin copies `memory/`, `knowledge/` and `learning/` into
+`~/.config/opencode/DBUSVN` once, and refreshes `AGENT.md`, `scripts/` and the
+slash commands whenever the package version changes, so your records survive
+every update.
+
 ### Standalone CLI
 
 The same logic runs without OpenCode, from the config folder or from inside
@@ -187,6 +184,8 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 ```
+
+For a package install, `DBUSVN` here means `~/.config/opencode/DBUSVN`.
 
 ## Troubleshooting
 
