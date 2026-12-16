@@ -114,7 +114,7 @@ can run the CLI if it has shell access.
 Each host has a page with its exact paths and removal steps under
 [install/](install/README.md).
 
-## Commands in AI
+## Commands in OpenCode
 
 These exist only in OpenCode. Other hosts ask for the same work in plain words,
 or use the standalone CLI.
@@ -157,7 +157,7 @@ habit is the part that pays off over months.
 
 ### Automatic compaction
 
-AI compacts on its own when the context gets close to the limit. The plugin
+OpenCode compacts on its own when the context gets close to the limit. The plugin
 steps in earlier. Once a step's prompt crosses `DBUSVN_AUTO_COMPACT` percent of
 the window, 80 by default, it compacts once and then waits ten minutes before
 looking again.
