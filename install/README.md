@@ -1,9 +1,8 @@
 # Install per agent
 
 OpenCode runs DBUSVN as a real plugin, so it gets the tools and the slash
-commands. The other hosts have their own plugin systems, and the repo carries a
-manifest for each one. Where that doesn't exist yet, the protocol travels as a
-rules file and the CLI prints the reports.
+commands. Most other hosts have their own plugin system and a manifest in this
+repo. The rest read a rules file, which this repo also ships.
 
 | Agent / CLI | Install |
 |---|---|
@@ -17,9 +16,11 @@ rules file and the CLI prints the reports.
 | [Qoder](qoder.md) | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
 | [Antigravity CLI](antigravity.md) | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | [Grok Build](grok-build.md) | `grok plugin install quangapit/dbusvn-memory --trust`, then enable `dbusvn` in `/plugins` |
+| [Kimi Code](kimi.md) | `/plugins install https://github.com/quangapit/dbusvn-memory`, then `/reload` |
 | [OpenClaw](openclaw.md) | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
+| [Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed, CodeWhale](rules-only.md) | copy the matching rules file from this repo |
 
 A native plugin carries the protocol as a skill. Records belong to the project,
 so the agent creates them once with:
@@ -76,7 +77,8 @@ directly by following the protocol, and runs the CLI when a report is needed.
 | Agent | Remove |
 |---|---|
 | OpenCode | `node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes` (use `~/.config/dbusvn` on macOS or Linux) |
-| Claude Code, Codex, Copilot CLI, Gemini CLI, Pi, Devin, Hermes, Antigravity, Qoder, Grok Build | remove the plugin with the host's own command |
+| Claude Code, Codex, Copilot CLI, Gemini CLI, Pi, Devin, Hermes, Antigravity, Qoder, Grok Build, Kimi Code | remove the plugin with the host's own command |
+| Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed, CodeWhale | the rules file you copied |
 | deepseek harness | the DBUSVN section of `AGENTS.md` |
 | OpenClaw | `~/.openclaw/skills/dbusvn/` and the DBUSVN section of `AGENTS.md` |
 

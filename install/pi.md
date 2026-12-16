@@ -38,3 +38,16 @@ CLI when it has shell access. There are no DBUSVN slash commands in Pi.
 
 Remove the package with Pi, then delete the `DBUSVN/` folder. Records live in
 `DBUSVN/memory`, so copy it first if you want to keep them.
+
+## Oh My Pi (omp)
+
+omp installs the same package through its own marketplace:
+
+```bash
+omp plugin marketplace add quangapit/dbusvn-memory
+omp plugin install dbusvn@dbusvn
+```
+
+If omp only looks for a Pi extension, install the package the Pi way instead
+(`pi install git:github.com/quangapit/dbusvn-memory`) or copy `AGENTS.md` into the
+project.

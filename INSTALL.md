@@ -27,9 +27,9 @@ folder when you want a newer version.
 
 ## 2. Native plugin hosts
 
-Ten more hosts install DBUSVN with their own plugin system. The plugin carries
-the protocol as `skills/dbusvn/SKILL.md`, so the host applies it without a rules
-file.
+Eleven more hosts install DBUSVN with their own plugin system. The plugin
+carries the protocol as `skills/dbusvn/SKILL.md`, so the host applies it without a
+rules file.
 
 | Agent | Install |
 |---|---|
@@ -43,6 +43,7 @@ file.
 | Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
 | Grok Build | `grok plugin install quangapit/dbusvn-memory --trust`, then enable `dbusvn` in `/plugins` |
+| Kimi Code | `/plugins install https://github.com/quangapit/dbusvn-memory`, then `/reload` |
 
 Records belong to the project. If the project has no `DBUSVN/` folder yet, create
 it once with the plugin's data-only command:
@@ -56,7 +57,27 @@ The ids are `claude-code`, `codex`, `copilot-cli`, `gemini-cli`, `pi`,
 copies the scripts and blank records into `./DBUSVN` and leaves every rules file
 alone. Running it again refreshes the scripts and keeps the records.
 
-## 3. Installer-only hosts
+## 3. Rules-file hosts
+
+Some agents have no plugin system DBUSVN can use. The repo ships a rules file for
+each, generated from `AGENT.md`:
+
+| Agent | Copy |
+|---|---|
+| Cursor | `.cursor/rules/dbusvn.mdc` |
+| Windsurf | `.windsurf/rules/dbusvn.md` |
+| Cline | `.clinerules/dbusvn.md` |
+| Kiro | `.kiro/steering/dbusvn.md` (project or `~/.kiro/steering/`) |
+| Goose | `.agents/rules/dbusvn.md` (to `~/.agents/rules/`) |
+| Qoder | `.qoder/rules/dbusvn.md` |
+| Aider, Zed, CodeWhale | `AGENTS.md` |
+| Copilot Chat (editors) | the installer writes `.github/copilot-instructions.md` |
+
+Cursor and Kiro files carry the frontmatter their host needs to apply them
+automatically. See [install/rules-only.md](install/rules-only.md) for the exact
+paths and removal steps.
+
+## 4. Installer-only hosts
 
 OpenClaw and the deepseek harness have no native plugin command yet. The
 installer does the whole job for them: it copies the data folder and writes the

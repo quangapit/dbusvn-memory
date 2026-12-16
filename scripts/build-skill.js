@@ -18,9 +18,10 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 \`\`\`
 
 Host ids: claude-code, codex, copilot-cli, gemini-cli, pi, devin-cli, grok-build,
-hermes, qoder, antigravity, deepseek-harness. That copies the protocol and the
-scripts into \`./DBUSVN\` and leaves every rules file alone. Then read
-\`DBUSVN/AGENT.md\` and follow it.
+hermes, qoder, antigravity, deepseek-harness. Any id works with \`--data-only\`, so
+use \`codex\` when your host has no id. That copies the protocol and the scripts
+into \`./DBUSVN\` and leaves every rules file alone. Then read \`DBUSVN/AGENT.md\`
+and follow it.
 `;
 
 export const skill = () => {
@@ -44,11 +45,33 @@ ${protocol}
 `;
 };
 
+/* Cursor reads .mdc rules and wants the frontmatter keys below. */
+export const cursorRule = () => `---
+description: DBUSVN memory. Check stored rules, decisions and known fixes before starting work, and record what was learned afterwards.
+globs:
+alwaysApply: true
+---
+
+${rules()}`;
+
+/* Kiro reads steering files and wants a title plus an always-on inclusion. */
+export const kiroRule = () => `---
+title: DBUSVN memory protocol
+inclusion: always
+---
+
+${rules()}`;
+
 export const writeAll = () => {
   const outputs = {
     "skills/dbusvn/SKILL.md": skill(),
     ".openclaw/skills/dbusvn/SKILL.md": skill(),
     ".qoder/rules/dbusvn.md": rules(),
+    ".agents/rules/dbusvn.md": rules(),
+    ".windsurf/rules/dbusvn.md": rules(),
+    ".clinerules/dbusvn.md": rules(),
+    ".cursor/rules/dbusvn.mdc": cursorRule(),
+    ".kiro/steering/dbusvn.md": kiroRule(),
   };
   for (const [file, text] of Object.entries(outputs)) {
     mkdirSync(dirname(join(ROOT, file)), { recursive: true });

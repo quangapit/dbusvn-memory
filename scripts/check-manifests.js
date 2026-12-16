@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rules, skill } from "./build-skill.js";
+import { cursorRule, kiroRule, rules, skill } from "./build-skill.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
@@ -22,6 +22,7 @@ const manifests = [
   ".grok-plugin/marketplace.json",
   ".qoder-plugin/plugin.json",
   ".antigravity-plugin/plugin.json",
+  ".kimi-plugin/plugin.json",
   "skills/plugin.json",
   "gemini-extension.json",
 ];
@@ -42,7 +43,7 @@ for (const file of [
 ]) {
   assert.equal(json(file).license, "MIT", `${file}: license`);
 }
-for (const dir of ["skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/"]) {
+for (const dir of ["skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/", ".kimi-plugin/", ".cursor/", ".windsurf/", ".clinerules/", ".kiro/", ".agents/"]) {
   assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
 }
 assert.ok(existsSync(join(ROOT, "scripts/commands/memory.md")), "OpenCode commands live under scripts/");
@@ -94,9 +95,19 @@ for (const file of ["plugin.yaml", ".hermes-plugin/plugin.yaml"]) {
   assert.match(yaml, /^provides_skills:\n  - dbusvn$/m, `${file}: skills`);
 }
 
+const kimi = json(".kimi-plugin/plugin.json");
+assert.equal(kimi.skills, "./skills/", "kimi skills path");
+assert.ok(existsSync(join(ROOT, kimi.systemPromptPath)), "kimi system prompt exists");
+
 assert.equal(read("skills/dbusvn/SKILL.md"), skill(), "skill payload matches AGENT.md");
 assert.equal(read(".openclaw/skills/dbusvn/SKILL.md"), skill(), "openclaw skill matches");
-assert.equal(read(".qoder/rules/dbusvn.md"), rules(), "qoder rules match");
+for (const file of [".qoder/rules/dbusvn.md", ".agents/rules/dbusvn.md", ".windsurf/rules/dbusvn.md", ".clinerules/dbusvn.md"]) {
+  assert.equal(read(file), rules(), `${file} matches AGENT.md`);
+}
+assert.equal(read(".cursor/rules/dbusvn.mdc"), cursorRule(), "cursor rule matches");
+assert.match(read(".cursor/rules/dbusvn.mdc"), /^---\ndescription: .+\nglobs:\nalwaysApply: true\n---\n/, "cursor rule frontmatter");
+assert.equal(read(".kiro/steering/dbusvn.md"), kiroRule(), "kiro rule matches");
+assert.match(read(".kiro/steering/dbusvn.md"), /^---\ntitle: .+\ninclusion: always\n---\n/, "kiro rule frontmatter");
 
 assert.deepEqual(pkg.pi?.skills, ["./skills"], "pi reads skills/");
 

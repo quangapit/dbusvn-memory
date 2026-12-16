@@ -46,14 +46,19 @@
     ".agents/",
     ".antigravity-plugin/",
     ".claude-plugin/",
+    ".clinerules/",
     ".codex-plugin/",
+    ".cursor/",
     ".devin-plugin/",
     ".hermes-plugin/",
     ".github/",
     ".grok-plugin/",
+    ".kimi-plugin/",
+    ".kiro/",
     ".openclaw/",
     ".qoder-plugin/",
-    ".qoder/"
+    ".qoder/",
+    ".windsurf/"
   ],
   "main": "./plugin.js",
   "exports": {

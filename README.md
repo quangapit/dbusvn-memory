@@ -9,9 +9,10 @@ Nothing listens on a port, nothing leaves the machine, and the whole history sta
 readable with `cat`.
 
 It works with OpenCode, Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Pi,
-Devin, Grok Build, Hermes, Qoder, Antigravity, OpenClaw and the deepseek harness.
-Eleven of them install a native plugin. The other two use the installer that ships
-in this repo.
+Devin, Grok Build, Hermes, Qoder, Antigravity, Kimi Code, OpenClaw, Cursor,
+Windsurf, Cline, Kiro, Goose, Aider, Zed, CodeWhale and the deepseek harness. Most
+install a native plugin or extension. The rest read a rules file, and the repo
+ships that file too.
 
 ## Install
 
@@ -28,12 +29,14 @@ in this repo.
 | Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN` then `qodercli plugins install ./DBUSVN` |
 | Grok Build | `grok plugin install quangapit/dbusvn-memory --trust` then enable `dbusvn` in `/plugins` |
+| Kimi Code | `/plugins install https://github.com/quangapit/dbusvn-memory` then `/reload` |
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
+| Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed, CodeWhale | copy the matching rules file: `.cursor/rules/dbusvn.mdc`, `.windsurf/rules/dbusvn.md`, `.clinerules/dbusvn.md`, `.kiro/steering/dbusvn.md`, `.agents/rules/dbusvn.md`, or `AGENTS.md` |
 | Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` then point the agent at `AGENTS.md` |
 
-OpenCode is covered in its own section below. The other ten plugin hosts carry
-the protocol as a skill, so the host knows how memory works without a rules file.
+OpenCode is covered in its own section below. The other plugin hosts carry the
+protocol as a skill, so the host knows how memory works without a rules file.
 Records belong to the project, and the agent creates them on first use:
 
 ```bash
@@ -45,10 +48,20 @@ The host id is the same one the installer takes: `claude-code`, `codex`,
 `antigravity`, `grok-build`. The command copies scripts and blank records into
 `./DBUSVN` and leaves every rules file alone.
 
+Kimi Code installs the plugin and reads `AGENT.md` as its system prompt, so it
+needs no data-only run of its own.
+
 OpenClaw and the deepseek harness have no native plugin command yet. For them the
 installer does the whole job: it copies the data folder and writes the protocol
 where the host reads it, a rules file or the OpenClaw skill. Records already on
 disk stay as they are, so running it again is an update.
+
+Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed and CodeWhale read a rules file
+instead of a plugin. The repo ships one for each: `.cursor/rules/dbusvn.mdc`,
+`.windsurf/rules/dbusvn.md`, `.clinerules/dbusvn.md`, `.kiro/steering/dbusvn.md`,
+`.agents/rules/dbusvn.md`, and `AGENTS.md` for the rest. Copy it into the project
+and the agent follows the same protocol. [install/rules-only.md](install/rules-only.md)
+has the paths.
 
 ### OpenCode
 
@@ -203,8 +216,10 @@ Templates are copied once. After that an update refreshes `AGENT.md` and
 `scripts/`, and leaves the records alone.
 
 The repo also carries the native plugin manifests (`.claude-plugin/`,
-`.codex-plugin/`, `.github/plugin/`, `.qoder-plugin/`, `gemini-extension.json`,
-`plugin.yaml` and the rest) and `skills/dbusvn/SKILL.md`, which
+`.codex-plugin/`, `.github/plugin/`, `.qoder-plugin/`, `.kimi-plugin/`,
+`gemini-extension.json`, `plugin.yaml` and the rest) and the protocol payloads
+`skills/dbusvn/SKILL.md` and the per-host rules files (`.cursor/`, `.windsurf/`,
+`.clinerules/`, `.kiro/`, `.agents/`, `.qoder/rules/`), which
 `scripts/build-skill.js` generates from `AGENT.md`. `scripts/check-manifests.js`
 keeps their versions, paths and payload in sync.
 
@@ -251,10 +266,11 @@ cached package and any old files left in the OpenCode config folder.
 
 ### Other hosts
 
-Remove the plugin with the host's own command, or delete the section you appended
-from the rules file, then the `DBUSVN/` folder. That covers `CLAUDE.md`,
-`AGENTS.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md` and the OpenClaw skill folder
-among others.
+Remove the plugin with the host's own command, or delete the rules file you copied,
+then the `DBUSVN/` folder. That covers `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`,
+`.cursor/rules/dbusvn.mdc`, `.windsurf/rules/dbusvn.md`, `.clinerules/dbusvn.md`,
+`.kiro/steering/dbusvn.md`, `.agents/rules/dbusvn.md`, `.qoder/rules/dbusvn.md`
+and the OpenClaw skill folder among others.
 
 Records live in `DBUSVN/memory` and go with the folder. Copy it somewhere else
 first if you want to keep them.
