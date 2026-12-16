@@ -10,7 +10,7 @@ readable with `cat`.
 
 It works with OpenCode, Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Pi,
 Devin, Grok Build, Hermes, Qoder, Antigravity, OpenClaw and the deepseek harness.
-Ten of them install a native plugin. The other three use the installer that ships
+Eleven of them install a native plugin. The other two use the installer that ships
 in this repo.
 
 ## Install
@@ -21,18 +21,18 @@ in this repo.
 | Claude Code | `/plugin marketplace add quangapit/dbusvn-memory` then `/plugin install dbusvn@dbusvn` |
 | Codex (CLI, IDE extension, desktop) | `codex plugin marketplace add quangapit/dbusvn-memory` then `codex plugin add dbusvn@dbusvn` |
 | GitHub Copilot CLI | `copilot plugin marketplace add quangapit/dbusvn-memory` then `copilot plugin install dbusvn@dbusvn` |
-| Gemini CLI | `gemini extensions install github.com/quangapit/dbusvn-memory` |
+| Gemini CLI | `gemini extensions install https://github.com/quangapit/dbusvn-memory` |
 | Pi agent | `pi install git:github.com/quangapit/dbusvn-memory` |
 | Devin CLI | `devin plugins install quangapit/dbusvn-memory` |
 | Hermes Agent | `hermes plugins install quangapit/dbusvn-memory --enable` |
 | Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN` then `qodercli plugins install ./DBUSVN` |
-| Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
+| Grok Build | `grok plugin install quangapit/dbusvn-memory --trust` then enable `dbusvn` in `/plugins` |
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` then point the agent at `AGENTS.md` |
 
-OpenCode is covered in its own section below. The other nine plugin hosts carry
+OpenCode is covered in its own section below. The other ten plugin hosts carry
 the protocol as a skill, so the host knows how memory works without a rules file.
 Records belong to the project, and the agent creates them on first use:
 
@@ -42,13 +42,13 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 
 The host id is the same one the installer takes: `claude-code`, `codex`,
 `copilot-cli`, `gemini-cli`, `pi`, `devin-cli`, `hermes`, `qoder`,
-`antigravity`. The command copies scripts and blank records into `./DBUSVN` and
-leaves every rules file alone.
+`antigravity`, `grok-build`. The command copies scripts and blank records into
+`./DBUSVN` and leaves every rules file alone.
 
-Grok Build, OpenClaw and the deepseek harness have no native plugin command yet.
-For them the installer does the whole job: it copies the data folder and writes
-the protocol where the host reads it, a rules file or the OpenClaw skill. Records
-already on disk stay as they are, so running it again is an update.
+OpenClaw and the deepseek harness have no native plugin command yet. For them the
+installer does the whole job: it copies the data folder and writes the protocol
+where the host reads it, a rules file or the OpenClaw skill. Records already on
+disk stay as they are, so running it again is an update.
 
 ### OpenCode
 

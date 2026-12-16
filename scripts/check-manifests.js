@@ -71,12 +71,21 @@ assert.ok(!existsSync(join(ROOT, "plugin.json")), "no root plugin.json alongside
 
 assert.equal(json(".codex-plugin/plugin.json").skills, "./skills/", "codex skills path");
 assert.deepEqual(json(".codex-plugin/plugin.json").hooks, {}, "codex declares no hooks");
+const codexInterface = json(".codex-plugin/plugin.json").interface;
+for (const field of ["displayName", "shortDescription", "longDescription", "developerName", "category", "brandColor", "composerIcon", "logo"]) {
+  assert.ok(codexInterface[field], `codex interface ${field}`);
+}
+assert.ok(existsSync(join(ROOT, codexInterface.composerIcon)), "codex composer icon exists");
+assert.ok(existsSync(join(ROOT, codexInterface.logo)), "codex logo exists");
 assert.equal(json(".github/plugin/plugin.json").skills, "skills/", "copilot skills path");
 assert.equal(json(".qoder-plugin/plugin.json").rules, "./.qoder/rules/", "qoder rules path");
 assert.ok(existsSync(join(ROOT, "skills/dbusvn/SKILL.md")), "skill exists");
 assert.ok(existsSync(join(ROOT, ".qoder/rules/dbusvn.md")), "qoder rules exist");
 assert.ok(existsSync(join(ROOT, json("gemini-extension.json").contextFileName)), "gemini context file exists");
 assert.equal(json(".grok-plugin/marketplace.json").plugins[0].source, "./skills", "grok source is a subdirectory");
+/* plugin.json takes precedence over the marketplace entry version, so the only
+   copy lives in plugin.json and claude plugin validate stays quiet. */
+assert.ok(!json(".claude-plugin/marketplace.json").plugins[0].version, "no version in the Claude marketplace entry");
 
 for (const file of ["plugin.yaml", ".hermes-plugin/plugin.yaml"]) {
   const yaml = read(file);

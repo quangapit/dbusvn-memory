@@ -1,25 +1,38 @@
 # Grok Build
 
-Install: `npx -y github:quangapit/dbusvn-memory#main grok-build`.
+Native install: `grok plugin install quangapit/dbusvn-memory --trust`. Fallback: `npx -y github:quangapit/dbusvn-memory#main grok-build`.
 
-Grok Build reads `AGENTS.md` from the project. The repo carries a
-`.grok-plugin/marketplace.json` for a future marketplace listing, but DBUSVN does
-not ship the runtime plugin that `grok plugin install` expects. The installer is
-the supported path.
+The repo ships `.grok-plugin/marketplace.json` and the protocol as
+`skills/dbusvn/SKILL.md`, so `grok plugin install` loads the skill and records
+stay in the project.
 
 ## Install
 
-1. From the project root, run:
+1. Install the plugin:
 
    ```bash
-   npx -y github:quangapit/dbusvn-memory#main grok-build
+   grok plugin install quangapit/dbusvn-memory --trust
    ```
 
-   That copies the protocol and scripts into `./DBUSVN` and appends the protocol
-   to `AGENTS.md`. Existing records are left alone.
+2. Grok leaves plugins off by default. Enable it in `/plugins`, or in
+   `~/.grok/config.toml`:
 
-2. Start a new session, or reload plugins, then say: "Check DBUSVN memory before
+   ```toml
+   [plugins]
+   enabled = ["dbusvn"]
+   ```
+
+3. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main grok-build --data-only
+   ```
+
+4. Start a new session or reload plugins, then say: "Check DBUSVN memory before
    starting."
+
+If the plugin install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `AGENTS.md` instead.
 
 ## Use
 
@@ -27,10 +40,14 @@ the supported path.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent follows `AGENTS.md`, edits `DBUSVN/memory/*.md` directly, and can run the
-CLI with its shell tool.
+The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
+CLI when it has shell access. There are no DBUSVN slash commands in Grok Build.
 
 ## Uninstall
 
-Delete the DBUSVN section from `AGENTS.md`, then delete the `DBUSVN/` folder.
-Records live in `DBUSVN/memory`, so copy it first if you want to keep them.
+```bash
+grok plugin uninstall dbusvn
+```
+
+Then delete the `DBUSVN/` folder. Records live in `DBUSVN/memory`, so copy it
+first if you want to keep them.

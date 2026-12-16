@@ -1,6 +1,6 @@
 # Gemini CLI
 
-Native install: `gemini extensions install github.com/quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`.
+Native install: `gemini extensions install https://github.com/quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`.
 
 The repo ships `gemini-extension.json` with `contextFileName: "AGENT.md"` and the
 protocol as `skills/dbusvn/SKILL.md`. Gemini CLI loads the extension and its skills
@@ -11,7 +11,7 @@ directly. Records stay in the project.
 1. Install the extension:
 
    ```bash
-   gemini extensions install github.com/quangapit/dbusvn-memory
+   gemini extensions install https://github.com/quangapit/dbusvn-memory
    ```
 
 2. In a project that has no `DBUSVN/` folder yet, create one:

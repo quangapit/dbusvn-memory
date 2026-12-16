@@ -10,13 +10,13 @@ rules file and the CLI prints the reports.
 | [Claude Code](claude-code.md) | `/plugin marketplace add quangapit/dbusvn-memory`, then `/plugin install dbusvn@dbusvn` |
 | [Codex](codex.md) (CLI, IDE extension, desktop) | `codex plugin marketplace add quangapit/dbusvn-memory`, then `codex plugin add dbusvn@dbusvn` |
 | [GitHub Copilot CLI](copilot-cli.md) | `copilot plugin marketplace add quangapit/dbusvn-memory`, then `copilot plugin install dbusvn@dbusvn` |
-| [Gemini CLI](gemini-cli.md) | `gemini extensions install github.com/quangapit/dbusvn-memory` |
+| [Gemini CLI](gemini-cli.md) | `gemini extensions install https://github.com/quangapit/dbusvn-memory` |
 | [Pi agent](pi.md) | `pi install git:github.com/quangapit/dbusvn-memory` |
 | [Devin CLI](devin-cli.md) | `devin plugins install quangapit/dbusvn-memory` |
 | [Hermes Agent](hermes.md) | `hermes plugins install quangapit/dbusvn-memory --enable` |
 | [Qoder](qoder.md) | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
 | [Antigravity CLI](antigravity.md) | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
-| [Grok Build](grok-build.md) | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
+| [Grok Build](grok-build.md) | `grok plugin install quangapit/dbusvn-memory --trust`, then enable `dbusvn` in `/plugins` |
 | [OpenClaw](openclaw.md) | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
@@ -31,11 +31,11 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 The id is the one in the URL of each page, for example `codex` or `qoder`. That
 copies scripts and blank records into `./DBUSVN` and touches no rules file.
 
-For Grok Build, OpenClaw and the deepseek harness, the installer does everything:
-it copies the protocol and the scripts into `./DBUSVN` and writes the protocol
-wherever the host reads it. Records already on disk are not touched, so running it
-again is an update. `#main` follows the branch, which means a later run also picks
-up newer commits.
+For OpenClaw and the deepseek harness, the installer does everything: it copies
+the protocol and the scripts into `./DBUSVN` and writes the protocol wherever the
+host reads it. Records already on disk are not touched, so running it again is an
+update. `#main` follows the branch, which means a later run also picks up newer
+commits.
 
 Each host has its own bin too, for when the id is annoying to type:
 `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. Inside a checkout,
@@ -76,8 +76,8 @@ directly by following the protocol, and runs the CLI when a report is needed.
 | Agent | Remove |
 |---|---|
 | OpenCode | `node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes` (use `~/.config/dbusvn` on macOS or Linux) |
-| Claude Code, Codex, Copilot CLI, Gemini CLI, Pi, Devin, Hermes, Antigravity, Qoder | remove the plugin with the host's own command |
-| Grok Build, deepseek harness | the DBUSVN section of `AGENTS.md` |
+| Claude Code, Codex, Copilot CLI, Gemini CLI, Pi, Devin, Hermes, Antigravity, Qoder, Grok Build | remove the plugin with the host's own command |
+| deepseek harness | the DBUSVN section of `AGENTS.md` |
 | OpenClaw | `~/.openclaw/skills/dbusvn/` and the DBUSVN section of `AGENTS.md` |
 
 Then delete the `DBUSVN` folder. Records live in `DBUSVN/memory`, so copy it

@@ -30,6 +30,10 @@
       "Check DBUSVN memory before starting this task.",
       "Record what you learned in DBUSVN memory.",
       "Search DBUSVN memory for this error."
-    ]
+    ],
+    "brandColor": "#0F172A",
+    "composerIcon": "./assets/dbusvn.png",
+    "logo": "./assets/dbusvn.png",
+    "screenshots": []
   }
 }

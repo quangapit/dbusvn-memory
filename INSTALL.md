@@ -27,7 +27,7 @@ folder when you want a newer version.
 
 ## 2. Native plugin hosts
 
-Nine more hosts install DBUSVN with their own plugin system. The plugin carries
+Ten more hosts install DBUSVN with their own plugin system. The plugin carries
 the protocol as `skills/dbusvn/SKILL.md`, so the host applies it without a rules
 file.
 
@@ -36,12 +36,13 @@ file.
 | Claude Code | `/plugin marketplace add quangapit/dbusvn-memory`, then `/plugin install dbusvn@dbusvn` |
 | Codex (CLI, IDE, desktop) | `codex plugin marketplace add quangapit/dbusvn-memory`, then `codex plugin add dbusvn@dbusvn` |
 | GitHub Copilot CLI | `copilot plugin marketplace add quangapit/dbusvn-memory`, then `copilot plugin install dbusvn@dbusvn` |
-| Gemini CLI | `gemini extensions install github.com/quangapit/dbusvn-memory` |
+| Gemini CLI | `gemini extensions install https://github.com/quangapit/dbusvn-memory` |
 | Pi agent | `pi install git:github.com/quangapit/dbusvn-memory` |
 | Devin CLI | `devin plugins install quangapit/dbusvn-memory` |
 | Hermes Agent | `hermes plugins install quangapit/dbusvn-memory --enable` |
 | Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
+| Grok Build | `grok plugin install quangapit/dbusvn-memory --trust`, then enable `dbusvn` in `/plugins` |
 
 Records belong to the project. If the project has no `DBUSVN/` folder yet, create
 it once with the plugin's data-only command:
@@ -51,19 +52,18 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 ```
 
 The ids are `claude-code`, `codex`, `copilot-cli`, `gemini-cli`, `pi`,
-`devin-cli`, `hermes`, `qoder` and `antigravity`. The command copies the scripts
-and blank records into `./DBUSVN` and leaves every rules file alone. Running it
-again refreshes the scripts and keeps the records.
+`devin-cli`, `hermes`, `qoder`, `antigravity` and `grok-build`. The command
+copies the scripts and blank records into `./DBUSVN` and leaves every rules file
+alone. Running it again refreshes the scripts and keeps the records.
 
 ## 3. Installer-only hosts
 
-Grok Build, OpenClaw and the deepseek harness have no native plugin command yet.
-The installer does the whole job for them: it copies the data folder and writes
-the protocol where the host reads it.
+OpenClaw and the deepseek harness have no native plugin command yet. The
+installer does the whole job for them: it copies the data folder and writes the
+protocol where the host reads it.
 
 | Agent | Install |
 |---|---|
-| Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 
