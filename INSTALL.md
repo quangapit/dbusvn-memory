@@ -1,0 +1,79 @@
+# Install DBUSVN Memory
+
+DBUSVN is an [OpenCode](https://opencode.ai) plugin. OpenCode installs it in one
+command; other agents can still use the memory protocol by copying its files.
+
+> Send each command on its own line. Do not paste two commands at once.
+
+## 1. OpenCode (one command)
+
+```bash
+opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
+```
+
+Restart OpenCode and start a new session. The first start creates
+`~/.config/opencode/DBUSVN`, installs the five slash commands and loads
+`AGENT.md` into every session. `#main` keeps it current: OpenCode checks the
+branch at startup and every 24 hours, installs a newer commit and reloads the
+plugin.
+
+### OpenCode from a clone
+
+```powershell
+git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.config\opencode\DBUSVN"
+```
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["./DBUSVN"],
+  "instructions": ["~/.config/opencode/DBUSVN/AGENT.md"]
+}
+```
+
+The plugin copies its commands into `~/.config/opencode/commands` on start. A
+clone does not update itself; run `git pull` inside the folder.
+
+## 2. Agents without plugin support (Claude Code, Codex, Copilot CLI, Pi, Goose, Cursor, Windsurf, Cline, Kiro)
+
+These agents cannot load an OpenCode plugin. The memory protocol still works:
+
+1. Clone the repository and rename the folder to `DBUSVN` in your project root.
+2. Point the agent at `DBUSVN/AGENT.md` (or paste its rules into `AGENTS.md` /
+   `CLAUDE.md`).
+3. The agent edits the Markdown records directly, or runs the CLI:
+
+```bash
+node DBUSVN/scripts/dbusvn-commands.js memory
+node DBUSVN/scripts/dbusvn-commands.js cleanr
+node DBUSVN/scripts/dbusvn-commands.js cleanr yes
+```
+
+There are no `/train` or `/compaction` helpers outside OpenCode; the same files
+are still written by following `AGENT.md`.
+
+## Important
+
+- Install only from **`quangapit/dbusvn-memory` on GitHub**. There is no npm
+  package version to trust.
+- No `.exe`, `.dll` or installer ships with this project. Every file is Markdown,
+  JavaScript or JSON you can read.
+- The plugin never sends memory anywhere. Everything stays in plain files on
+  your disk.
+
+## Uninstall
+
+| Agent | Remove |
+|---|---|
+| **OpenCode (package install)** | Delete the `dbusvn@git+...` entry from `plugins`, then remove `~/.config/opencode/DBUSVN`, `~/.config/opencode/commands/{memory,train,cleanr,clearmemory,compact}.md` and the `dbusvn` folder in `~/.cache/opencode/packages` |
+| **OpenCode (clone install)** | Delete the `./DBUSVN` entry, then remove the clone and the copied command files |
+| **Claude Code / Codex / Copilot / Pi / Goose** | Delete the copied `DBUSVN` folder, its rules entry, and the copied `AGENTS.md` lines |
+| **Cursor / Windsurf / Cline / Kiro** | Delete the copied rules block and the `DBUSVN` folder |
+
+Memory records are inside `DBUSVN/memory` and disappear with the folder. To keep
+them, copy that folder somewhere else first.
+
+## Data location
+
+Package installs keep records in `~/.config/opencode/DBUSVN`. The package cache
+under `~/.cache/opencode/packages` is code only and is replaced on every update.

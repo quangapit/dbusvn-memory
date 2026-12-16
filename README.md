@@ -7,6 +7,8 @@ and stops debugging the same error twice.
 Everything is plain Markdown on your disk. No database, no network calls, no
 credentials.
 
+**Quick install:** [one command for OpenCode, plus other agents](INSTALL.md).
+
 ## What you get
 
 | Command | What it does |
