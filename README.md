@@ -159,6 +159,39 @@ Code, or any host above, for the real report.
 Four of these also exist as tools, which lets the agent check its own memory
 without being asked.
 
+### What `/memory` shows
+
+```
+╭────────────────────────────────────────────────────────────────╮
+│  DBUSVN – AI MEMORY                                   ACTIVE   │
+├────────────────────────────────────────────────────────────────┤
+│                                                                │
+│  ┌───────────────────────────┐  ┌───────────────────────────┐  │
+│  │ 24                        │  │ 24%                       │  │
+│  │ Total Records             │  │ Memory Progress           │  │
+│  └───────────────────────────┘  └───────────────────────────┘  │
+│                                                                │
+├────────────────────────────────────────────────────────────────┤
+│  Category                               Records  Status        │
+├────────────────────────────────────────────────────────────────┤
+│  Knowledge                                   12   Active       │
+│  Rules                                        6   Active       │
+│  Preferences                                  1   Active       │
+│  Experience                                   0   Active       │
+│  Work History                                 5   Stored       │
+├────────────────────────────────────────────────────────────────┤
+│                                                                │
+│  Last Updated: 16/12/2026 – 21:34:38 (UTC+7)                   │
+╰────────────────────────────────────────────────────────────────╯
+```
+
+`Total Records` counts every `###` entry in `memory/`, `knowledge/` and
+`learning/` that is not archived or a format template. The categories follow each
+entry's `category:` field: Knowledge is technical, practice, workflow and fact;
+Rules is rule and decision; Preferences is preference and profile; Experience is
+feedback and improvement; Work History is task-history. 100 active records show
+100% memory progress.
+
 ### Learning mode
 
 `/train yes` puts every message through a filter before the model replies. Things
