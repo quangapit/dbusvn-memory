@@ -6,5 +6,8 @@
   "main": "./plugin.js",
   "exports": {
     ".": "./plugin.js"
+  },
+  "bin": {
+    "dbusvn": "./scripts/install-agent.js"
   }
 }
