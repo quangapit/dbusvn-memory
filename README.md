@@ -88,61 +88,34 @@ every fix, so a known error is re-fixed in seconds instead of being re-investiga
 
 ## Install
 
-### 1. Clone into your OpenCode config directory
+One command, then OpenCode keeps it up to date.
 
-Windows (PowerShell):
-
-```powershell
-git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.config\opencode\DBUSVN"
-```
-
-macOS / Linux:
+### 1. Install the plugin
 
 ```bash
-git clone https://github.com/quangapit/dbusvn-memory.git ~/.config/opencode/DBUSVN
+opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
 ```
 
-The folder must be named `DBUSVN` unless you also change the config path in
-step 2.
-
-### 2. Register the plugin and its instructions
-
-Edit `~/.config/opencode/opencode.jsonc`:
+Or add the entry to `~/.config/opencode/opencode.jsonc` yourself:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["./DBUSVN"],
-  "instructions": ["~/.config/opencode/DBUSVN/AGENT.md"]
+  "plugins": ["dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main"]
 }
 ```
 
-- `plugins` entries that are local paths **must start with `./`, `../` or be
-  absolute**. A bare name such as `"DBUSVN"` is treated as an npm package and
-  fails with a 404.
-- If you already have `plugins` or `instructions` arrays, add the entries
-  instead of replacing them.
+`#main` is what makes updates automatic: OpenCode checks the branch at startup
+and every 24 hours, installs a newer commit and reloads the plugin. A bare
+package name or a tag stays pinned until you update it yourself.
 
-### 3. Install the slash commands
+On first start the plugin creates `~/.config/opencode/DBUSVN` from the bundled
+templates, copies the slash commands into `~/.config/opencode/commands`, and
+adds `AGENT.md` to each request when your config does not already load it. A
+git clone into `~/.config/opencode/DBUSVN` with `"plugins": ["./DBUSVN"]` still
+works and uses the same data folder.
 
-The `/memory`, `/cleanr` and `/clearmemory` entries in the command palette come
-from OpenCode's `commands/` folder, not from the plugin.
-
-Windows:
-
-```powershell
-New-Item -ItemType Directory "$env:USERPROFILE\.config\opencode\commands" -Force
-Copy-Item "$env:USERPROFILE\.config\opencode\DBUSVN\commands\*.md" "$env:USERPROFILE\.config\opencode\commands\"
-```
-
-macOS / Linux:
-
-```bash
-mkdir -p ~/.config/opencode/commands
-cp ~/.config/opencode/DBUSVN/commands/*.md ~/.config/opencode/commands/
-```
-
-### 4. Restart OpenCode
+### 2. Restart OpenCode
 
 ```bash
 opencode service restart
@@ -152,9 +125,10 @@ Or type `/reload` inside a running session.
 
 ## Verify the install
 
-1. `opencode debug config` lists `memory`, `cleanr` and `clearmemory` under
-   `"command"`.
-2. The log contains a `loading plugin` line for `DBUSVN` and no
+1. `~/.config/opencode/DBUSVN/memory/INDEX.md` exists after the first start.
+2. `~/.config/opencode/commands/` holds `memory.md`, `train.md`, `cleanr.md`,
+   `clearmemory.md` and `compact.md`.
+3. The log contains a `loading plugin` line for `dbusvn` and no
    `failed to load plugin` after it:
 
    ```powershell
@@ -162,7 +136,7 @@ Or type `/reload` inside a running session.
      Select-String "DBUSVN" | Select-Object -Last 5
    ```
 
-3. `/memory` prints a report. A fresh install starts with the seeded
+4. `/memory` prints a report. A fresh install starts with the seeded
    `FIX-###` / `HOW-###` entries from `memory/FIX_PLAYBOOK.md`. Run
    `/clearmemory yes` if you want to start empty (they are deleted for good).
 
@@ -179,12 +153,13 @@ Or type `/reload` inside a running session.
 
 ```
 DBUSVN/
-├── plugin.js                     OpenCode plugin entry (tools)
+├── plugin.js                     OpenCode plugin entry: tools, auto-compact, setup
 ├── package.json                  "." export -> plugin.js
 ├── AGENT.md                      memory protocol, loaded into every session
-├── commands/                     slash command prompts (copy to ~/.config/opencode/commands)
+├── commands/                     slash command prompts (installed on first start)
 ├── scripts/
 │   ├── dbusvn-commands.js        /memory, /cleanr, /clearmemory logic
+│   ├── self-check.js             package-install smoke test
 │   └── memory-management/memory.js   add/update/search/delete/merge/archive/review
 ├── memory/
 │   ├── FIX_PLAYBOOK.md           symptom -> shortest fix, plus repeated operations
@@ -217,20 +192,22 @@ node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 
 | Symptom in `~/.local/share/opencode/log/opencode.log` | Cause | Fix |
 |---|---|---|
-| `NpmInstallFailedError ... GET https://registry.npmjs.org/DBUSVN` | plugin entry has no path prefix | use `"./DBUSVN"` in `plugins` |
+| `NpmInstallFailedError ... GET https://registry.npmjs.org/DBUSVN` | legacy bare-name plugin entry | use `"./DBUSVN"` (local clone) or the `dbusvn@git+...#main` package entry |
 | `Plugin must export a default definition with an id and an effect or setup function` | plugin file not resolved, or wrong OpenCode version | check `package.json` `exports` points at `plugin.js`; use OpenCode 1.19.x |
-| Slash commands missing from the palette | `commands/*.md` not copied | repeat install step 3 |
-| `ENOENT` when writing `MEMORY_STATE.json` | plugin folder is read-only | move the clone somewhere writable |
+| Slash commands missing from the palette | plugin has not run yet | restart OpenCode; the plugin copies them into `~/.config/opencode/commands` on setup |
+| `ENOENT` when writing `MEMORY_STATE.json` | data folder is read-only | make `~/.config/opencode/DBUSVN` writable |
 
 ## Uninstall
 
 ```powershell
-# 1. remove "./DBUSVN" from plugins and the AGENT.md path from instructions
-# 2. delete the files
+# 1. remove the "dbusvn@git+...#main" entry (or "./DBUSVN") from plugins
+# 2. delete the data and the copied commands
 Remove-Item "$env:USERPROFILE\.config\opencode\DBUSVN" -Recurse -Force
 Remove-Item "$env:USERPROFILE\.config\opencode\commands\memory.md",
+            "$env:USERPROFILE\.config\opencode\commands\train.md",
             "$env:USERPROFILE\.config\opencode\commands\cleanr.md",
-            "$env:USERPROFILE\.config\opencode\commands\clearmemory.md" -Force
+            "$env:USERPROFILE\.config\opencode\commands\clearmemory.md",
+            "$env:USERPROFILE\.config\opencode\commands\compact.md" -Force
 ```
 
 ## Status

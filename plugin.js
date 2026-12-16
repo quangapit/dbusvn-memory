@@ -1,12 +1,14 @@
-// DBUSVN plugin — OpenCode V2 server plugin exposing /memory, /clearmemory
-// and /cleanr tools.
+// DBUSVN plugin — OpenCode V2 server plugin with the /memory, /train, /cleanr,
+// /clearmemory and /compact commands.
 //
-// Registered in opencode.jsonc under `plugins` as "./DBUSVN"; DBUSVN/package.json
-// points the "." export at this file. OpenCode 1.19.6 requires a default export
-// with an `id` and a `setup(ctx)` function (named `server` exports are rejected),
-// so tools are registered through ctx.tool.transform.
+// Install as a package (`plugins: ["dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main"]`,
+// auto-updates) or as a local clone (`plugins: ["./DBUSVN"]`). OpenCode 1.19.6
+// requires a default export with an `id` and a `setup(ctx)` function (named
+// `server` exports are rejected), so tools are registered through
+// ctx.tool.transform.
 
-import { existsSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cmdMemory, cmdClearMemory, cmdCleanr, cmdTrain } from "./scripts/dbusvn-commands.js";
@@ -19,7 +21,33 @@ const plain = (output) => output.replace(ANSI, "");
 /* Memory lives beside this plugin, so the tools keep working when the session
    runs in another project directory. */
 const pluginRoot = dirname(fileURLToPath(import.meta.url));
-const configRoot = dirname(pluginRoot);
+
+/* A package install (git/npm) runs from a cache folder that updates replace, so
+   data and commands live in the OpenCode config directory instead. */
+const configRoot = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode");
+const dataRoot = join(configRoot, "DBUSVN");
+const PROTOCOL_MARKER = "# AGENT.md — AI Memory & Self-Learning Instructions";
+
+const seedData = () => {
+  for (const item of ["memory", "knowledge", "learning"]) {
+    const from = join(pluginRoot, item);
+    if (existsSync(from) && !existsSync(join(dataRoot, item))) cpSync(from, join(dataRoot, item), { recursive: true });
+  }
+};
+
+/* Commands ship inside the package; copy them where OpenCode reads them. */
+const syncCommands = () => {
+  const from = join(pluginRoot, "commands");
+  if (!existsSync(from)) return;
+  const to = join(configRoot, "commands");
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from).filter((file) => file.endsWith(".md"))) {
+    const content = readFileSync(join(from, name));
+    const target = join(to, name);
+    if (!existsSync(target) || !readFileSync(target).equals(content)) writeFileSync(target, content);
+  }
+};
+
 const memoryRoot = (ctx) => {
   const directory = ctx?.location?.directory;
   return directory && existsSync(join(directory, "DBUSVN")) ? directory : configRoot;
@@ -90,6 +118,20 @@ export default {
 
   async setup(ctx) {
     const root = memoryRoot(ctx);
+    seedData();
+    syncCommands();
+
+    /* The memory protocol is a config `instructions` entry for git-clone installs;
+       add it to the request for package installs that do not have one. */
+    const agentFile = join(pluginRoot, "AGENT.md");
+    if (existsSync(agentFile)) {
+      const protocol = readFileSync(agentFile, "utf8");
+      await ctx.session.hook("context", (event) => {
+        if (!Array.isArray(event?.system)) return;
+        const present = event.system.some((part) => part?.type === "text" && String(part.text ?? "").includes(PROTOCOL_MARKER));
+        if (!present) event.system.push({ type: "text", text: protocol });
+      });
+    }
 
     /* setup runs again on every plugin reload; one watcher per process is enough. */
     const autoCompact = Number(process.env.DBUSVN_AUTO_COMPACT ?? 80);
