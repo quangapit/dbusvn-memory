@@ -2,20 +2,28 @@
 
 Native install: `pi install git:github.com/quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main pi`.
 
-Pi builds that read project rules pick up `AGENTS.md` from the working directory.
-If yours doesn't, paste the protocol into whatever rules or system-prompt setting
-it offers. `pi install` expects a Pi extension and DBUSVN doesn't ship one.
+The repo declares `pi.skills` in `package.json` and ships the protocol as
+`skills/dbusvn/SKILL.md`. Pi loads the skill with the package and keeps records in
+the project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to `AGENTS.md`:
+1. Install the package:
 
    ```bash
-   cat DBUSVN/AGENT.md >> AGENTS.md
+   pi install git:github.com/quangapit/dbusvn-memory
+   ```
+
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main pi --data-only
    ```
 
 3. Start a session and say: "Check DBUSVN memory before starting."
+
+If the package install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `AGENTS.md` instead.
 
 ## Use
 
@@ -23,9 +31,10 @@ it offers. `pi install` expects a Pi extension and DBUSVN doesn't ship one.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent edits `DBUSVN/memory/*.md` directly. No slash commands outside the rules
-file.
+The agent follows the skill and edits `DBUSVN/memory/*.md` directly. It can run the
+CLI when it has shell access. There are no DBUSVN slash commands in Pi.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.
+Remove the package with Pi, then delete the `DBUSVN/` folder. Records live in
+`DBUSVN/memory`, so copy it first if you want to keep them.

@@ -2,26 +2,31 @@
 
 Native install: `codex plugin marketplace add quangapit/dbusvn-memory`, then `codex plugin add dbusvn@dbusvn`. Fallback: `npx -y github:quangapit/dbusvn-memory#main codex`.
 
-All three surfaces read `AGENTS.md`. None of them loads DBUSVN as a plugin.
-
-| Surface | Where `AGENTS.md` goes |
-|---|---|
-| CLI | project root, or `~/.codex/AGENTS.md` for every project |
-| VS Code / JetBrains extension | project root |
-| Desktop app | project root; restart the app after adding it |
+The repo ships `.codex-plugin/plugin.json` and the protocol as
+`skills/dbusvn/SKILL.md`. Codex applies the skill natively, and records stay in the
+project. The same plugin serves the CLI, the IDE extension and the desktop app.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Copy the protocol into `AGENTS.md`:
+1. Register the marketplace and install the plugin:
 
    ```bash
-   cat DBUSVN/AGENT.md >> AGENTS.md
+   codex plugin marketplace add quangapit/dbusvn-memory
+   codex plugin add dbusvn@dbusvn
    ```
 
-   Keep whatever `AGENTS.md` already says. Append, don't replace.
-3. Start a new thread, and restart the desktop app if that's what you use. Then
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main codex --data-only
+   ```
+
+3. Start a new thread, and restart the desktop app if that is what you use. Then
    say: "Check DBUSVN memory before starting."
+
+If the plugin install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `AGENTS.md` instead. Append, do not replace; keep whatever
+`AGENTS.md` already says.
 
 ## Use
 
@@ -30,8 +35,9 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 Records live in `DBUSVN/memory/*.md`. The agent edits them directly and runs the
-CLI through its shell tool. Codex has no DBUSVN plugin commands.
+CLI through its shell tool. Codex has no DBUSVN slash commands.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.
+Remove the plugin with Codex, then delete the `DBUSVN/` folder. Records live in
+`DBUSVN/memory`, so copy it first if you want to keep them.

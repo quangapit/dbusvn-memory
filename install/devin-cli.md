@@ -2,19 +2,28 @@
 
 Native install: `devin plugins install quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main devin-cli`.
 
-Devin CLI reads `AGENTS.md` from the project. `devin plugins install` expects a
-Devin plugin, so instructions are the supported path for DBUSVN.
+The repo ships `.devin-plugin/plugin.json` and the protocol as
+`skills/dbusvn/SKILL.md`. Devin loads the skill with the plugin and keeps records
+in the project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to `AGENTS.md`:
+1. Install the plugin:
 
    ```bash
-   cat DBUSVN/AGENT.md >> AGENTS.md
+   devin plugins install quangapit/dbusvn-memory
+   ```
+
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main devin-cli --data-only
    ```
 
 3. Start a session and say: "Check DBUSVN memory before starting."
+
+If the plugin install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `AGENTS.md` instead.
 
 ## Use
 
@@ -22,9 +31,10 @@ Devin plugin, so instructions are the supported path for DBUSVN.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent writes records into `DBUSVN/memory` following the protocol and can run
-the CLI through its shell tool.
+The agent follows the skill, writes records into `DBUSVN/memory` and can run the
+CLI through its shell tool. There are no DBUSVN slash commands in Devin CLI.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.
+Remove the plugin with Devin, then delete the `DBUSVN/` folder. Records live in
+`DBUSVN/memory`, so copy it first if you want to keep them.

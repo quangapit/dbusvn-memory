@@ -31,9 +31,9 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 The id is the one in the URL of each page, for example `codex` or `qoder`. That
 copies scripts and blank records into `./DBUSVN` and touches no rules file.
 
-For the hosts in the bottom of the table, the installer does everything: it copies
-the protocol and the scripts into `./DBUSVN` and appends the protocol to whichever
-rules file the host reads. Records already on disk are not touched, so running it
+For Grok Build, OpenClaw and the deepseek harness, the installer does everything:
+it copies the protocol and the scripts into `./DBUSVN` and writes the protocol
+wherever the host reads it. Records already on disk are not touched, so running it
 again is an update. `#main` follows the branch, which means a later run also picks
 up newer commits.
 
@@ -75,11 +75,10 @@ directly by following the protocol, and runs the CLI when a report is needed.
 
 | Agent | Remove |
 |---|---|
-| Claude Code | the copied section of `CLAUDE.md` |
-| Codex, Copilot CLI, Gemini CLI, Pi, Devin, Grok, Hermes, deepseek harness, others | the copied rules file or section |
 | OpenCode | `node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes` (use `~/.config/dbusvn` on macOS or Linux) |
-| Qoder | `.qoder/rules/dbusvn.md` |
-| OpenClaw | `~/.openclaw/skills/dbusvn/` |
+| Claude Code, Codex, Copilot CLI, Gemini CLI, Pi, Devin, Hermes, Antigravity, Qoder | remove the plugin with the host's own command |
+| Grok Build, deepseek harness | the DBUSVN section of `AGENTS.md` |
+| OpenClaw | `~/.openclaw/skills/dbusvn/` and the DBUSVN section of `AGENTS.md` |
 
 Then delete the `DBUSVN` folder. Records live in `DBUSVN/memory`, so copy it
 first if you want to keep them.

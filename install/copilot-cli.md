@@ -2,22 +2,30 @@
 
 Native install: `copilot plugin marketplace add quangapit/dbusvn-memory`, then `copilot plugin install dbusvn@dbusvn`. Fallback: `npx -y github:quangapit/dbusvn-memory#main copilot-cli`.
 
-Copilot CLI reads instructions from `AGENTS.md` or
-`.github/copilot-instructions.md` in the project. `~/.copilot/copilot-instructions.md`
-applies to every project. Its plugins use their own format, which DBUSVN doesn't
-ship.
+The repo ships the Copilot plugin under `.github/plugin/` and the protocol as
+`skills/dbusvn/SKILL.md`. Copilot loads the skill natively, and records stay in the
+project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to the rules file you already use:
+1. Register the marketplace and install the plugin:
 
    ```bash
-   cat DBUSVN/AGENT.md >> .github/copilot-instructions.md
+   copilot plugin marketplace add quangapit/dbusvn-memory
+   copilot plugin install dbusvn@dbusvn
    ```
 
-   `AGENTS.md` works just as well, since Copilot CLI reads both.
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main copilot-cli --data-only
+   ```
+
 3. Start a session and say: "Check DBUSVN memory before starting."
+
+If the plugin install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `AGENTS.md` or `.github/copilot-instructions.md` instead.
+Copilot CLI reads both.
 
 ## Use
 
@@ -25,9 +33,10 @@ ship.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-There are no DBUSVN slash commands, only the instructions. Ask in words for a
-memory check, or run the line above yourself.
+The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
+CLI when it has shell access. There are no DBUSVN slash commands in Copilot CLI.
 
 ## Uninstall
 
-Delete the copied section from the instructions file, then the `DBUSVN/` folder.
+Remove the plugin with Copilot, then delete the `DBUSVN/` folder. Records live in
+`DBUSVN/memory`, so copy it first if you want to keep them.

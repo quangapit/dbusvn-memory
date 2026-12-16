@@ -2,19 +2,21 @@
 
 Install: `npx -y github:quangapit/dbusvn-memory#main deepseek-harness`.
 
-The harness reads `AGENTS.md` from the project. If your build looks at a different
-rules file, put the protocol there instead. DBUSVN has no plugin for it.
+The harness reads `AGENTS.md` from the project. DBUSVN does not ship a plugin for
+it, so the installer copies the data folder and appends the protocol.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to the rules file:
+1. From the project root, run:
 
    ```bash
-   cat DBUSVN/AGENT.md >> AGENTS.md
+   npx -y github:quangapit/dbusvn-memory#main deepseek-harness
    ```
 
-3. Start a session and say: "Check DBUSVN memory before starting."
+   That copies the protocol and scripts into `./DBUSVN` and appends the protocol
+   to `AGENTS.md`. Existing records are left alone.
+
+2. Start a session and say: "Check DBUSVN memory before starting."
 
 ## Use
 
@@ -22,9 +24,10 @@ rules file, put the protocol there instead. DBUSVN has no plugin for it.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent writes records into `DBUSVN/memory` following the protocol and can run
-the CLI through its shell tool.
+The agent follows `AGENTS.md`, writes records into `DBUSVN/memory` and can run the
+CLI through its shell tool.
 
 ## Uninstall
 
-Delete the copied section from the rules file, then the `DBUSVN/` folder.
+Delete the DBUSVN section from `AGENTS.md`, then delete the `DBUSVN/` folder.
+Records live in `DBUSVN/memory`, so copy it first if you want to keep them.

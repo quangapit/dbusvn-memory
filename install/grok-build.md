@@ -1,21 +1,24 @@
 # Grok Build
 
-Install: `npx -y github:quangapit/dbusvn-memory#main grok-build`. A `.grok-plugin/marketplace.json` ships in the repo for when the plugin is listed in a Grok marketplace.
+Install: `npx -y github:quangapit/dbusvn-memory#main grok-build`.
 
-Grok Build reads `AGENTS.md` as instructions, so running from a checkout of this
-repository works with no setup at all. `grok plugin install` expects a Grok plugin,
-which DBUSVN doesn't ship.
+Grok Build reads `AGENTS.md` from the project. The repo carries a
+`.grok-plugin/marketplace.json` for a future marketplace listing, but DBUSVN does
+not ship the runtime plugin that `grok plugin install` expects. The installer is
+the supported path.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to `AGENTS.md`:
+1. From the project root, run:
 
    ```bash
-   cat DBUSVN/AGENT.md >> AGENTS.md
+   npx -y github:quangapit/dbusvn-memory#main grok-build
    ```
 
-3. Start a new session, or reload plugins, then say: "Check DBUSVN memory before
+   That copies the protocol and scripts into `./DBUSVN` and appends the protocol
+   to `AGENTS.md`. Existing records are left alone.
+
+2. Start a new session, or reload plugins, then say: "Check DBUSVN memory before
    starting."
 
 ## Use
@@ -24,8 +27,10 @@ which DBUSVN doesn't ship.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent follows `AGENTS.md` and edits `DBUSVN/memory/*.md` directly.
+The agent follows `AGENTS.md`, edits `DBUSVN/memory/*.md` directly, and can run the
+CLI with its shell tool.
 
 ## Uninstall
 
-Delete the copied section from `AGENTS.md`, then the `DBUSVN/` folder.
+Delete the DBUSVN section from `AGENTS.md`, then delete the `DBUSVN/` folder.
+Records live in `DBUSVN/memory`, so copy it first if you want to keep them.

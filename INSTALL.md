@@ -1,8 +1,8 @@
 # Install DBUSVN Memory
 
-DBUSVN is an OpenCode plugin, and OpenCode installs it with one command. Agents
-without plugin support can still use the memory protocol; they copy a rules file
-and call the CLI for reports.
+DBUSVN gives a coding agent a memory of Markdown files that survives between
+sessions. The repo ships a native plugin for ten hosts and a small installer for
+the rest.
 
 > One command per line. Pasting two at once tends to go wrong.
 
@@ -22,13 +22,14 @@ at startup and once a day, and picks up newer commits by itself.
 ### From a clone
 
 Point `plugins` at the checkout. No `instructions` entry is needed because the
-plugin injects the protocol. A clone doesn't update itself, so `git pull` in the
+plugin injects the protocol. A clone does not update itself, so `git pull` in the
 folder when you want a newer version.
 
-## 2. Agents without plugin support
+## 2. Native plugin hosts
 
-Most of them have their own plugin systems, and DBUSVN ships a manifest for each
-one. Nine install straight from this repo:
+Nine more hosts install DBUSVN with their own plugin system. The plugin carries
+the protocol as `skills/dbusvn/SKILL.md`, so the host applies it without a rules
+file.
 
 | Agent | Install |
 |---|---|
@@ -42,20 +43,23 @@ one. Nine install straight from this repo:
 | Antigravity CLI | `agy plugin install https://github.com/quangapit/dbusvn-memory` |
 | Qoder | `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`, then `qodercli plugins install ./DBUSVN` |
 
-The plugin carries the protocol as a skill. Records still belong to the project,
-so the agent creates them on first use:
+Records belong to the project. If the project has no `DBUSVN/` folder yet, create
+it once with the plugin's data-only command:
 
 ```bash
 npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 ```
 
-Host ids: `claude-code`, `codex`, `copilot-cli`, `gemini-cli`, `pi`,
-`devin-cli`, `hermes`, `qoder`, `antigravity`, `grok-build`, `openclaw`,
-`deepseek-harness`. It copies scripts and blank records into `./DBUSVN` and leaves
-every rules file alone.
+The ids are `claude-code`, `codex`, `copilot-cli`, `gemini-cli`, `pi`,
+`devin-cli`, `hermes`, `qoder` and `antigravity`. The command copies the scripts
+and blank records into `./DBUSVN` and leaves every rules file alone. Running it
+again refreshes the scripts and keeps the records.
 
-Grok Build has no listing yet, and OpenClaw needs a ClawHub publish. Those two, and
-any host that reads `AGENTS.md`, use the installer instead:
+## 3. Installer-only hosts
+
+Grok Build, OpenClaw and the deepseek harness have no native plugin command yet.
+The installer does the whole job for them: it copies the data folder and writes
+the protocol where the host reads it.
 
 | Agent | Install |
 |---|---|
@@ -63,17 +67,15 @@ any host that reads `AGENTS.md`, use the installer instead:
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 
-The installer copies the protocol and scripts into `./DBUSVN` and appends the
-protocol to the file that host reads, `CLAUDE.md` or `.qoder/rules/dbusvn.md`
-among others. Records already on disk are left as they are, which makes a second
-run an update rather than a reset.
+The installer appends the protocol to the host's rules file, or writes the skill
+file OpenClaw reads. Records already on disk are left as they are, which makes a
+second run an update rather than a reset.
 
 Every host also has a bin, so the id can be left out:
-`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex` is the codex row
-above. The name is `dbusvn-` plus the id, and a checkout can use
-`node bin/<id>.js` instead.
+`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. The name is
+`dbusvn-` plus the id, and a checkout can use `node bin/<id>.js` instead.
 
-Prefer to copy files yourself:
+## By hand
 
 1. Clone the repository as `DBUSVN/` in your project root.
 2. Append `DBUSVN/AGENT.md` to the rules file your agent reads.
@@ -94,8 +96,8 @@ want one.
 - Install from **`quangapit/dbusvn-memory` on GitHub**. There is no npm package
   under a similar name that you should trust.
 - The project is Markdown, JavaScript and JSON you can read. No `.exe`, no
-  `.dll`, and no installer; records stay on your disk and are never sent
-  anywhere.
+  `.dll`, and no separate installer service; records stay on your disk and are
+  never sent anywhere.
 
 ## Uninstall
 
@@ -111,12 +113,10 @@ Without `--yes` it only prints what it would remove. With it, the script takes t
 `plugin` / `plugins` / `instructions` entries, the data folder, the cached package
 and any old files left in the OpenCode config folder.
 
-### Other agents
+### Other hosts
 
-| Agent | Remove |
-|---|---|
-| **Claude Code / Codex / Copilot / Pi / Goose** | Delete the copied `DBUSVN` folder, its rules entry, and the copied `AGENTS.md` lines |
-| **Cursor / Windsurf / Cline / Kiro** | Delete the copied rules block and the `DBUSVN` folder |
+Remove the plugin with the host's own command, or delete the section you appended
+from its rules file, then delete the `DBUSVN/` folder.
 
 Memory records are inside `DBUSVN/memory` and go with the folder. Copy that folder
 somewhere else first if you want to keep them.
@@ -128,3 +128,5 @@ OpenCode keeps records and scripts outside its config folder, in
 `$XDG_CONFIG_HOME/dbusvn`). If the current project has a `DBUSVN/` folder, the
 plugin uses that one instead. The package cache holds code only and gets replaced
 on every update.
+
+All other hosts keep records in the project's `DBUSVN/` folder.

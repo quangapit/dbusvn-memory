@@ -2,21 +2,28 @@
 
 Native install: `gemini extensions install github.com/quangapit/dbusvn-memory`. Fallback: `npx -y github:quangapit/dbusvn-memory#main gemini-cli`.
 
-The rules file is `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` for every
-project. DBUSVN is not a Gemini CLI extension, so the tools and slash commands
-aren't available here.
+The repo ships `gemini-extension.json` with `contextFileName: "AGENT.md"` and the
+protocol as `skills/dbusvn/SKILL.md`. Gemini CLI loads the extension and its skills
+directly. Records stay in the project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to `GEMINI.md`:
+1. Install the extension:
 
    ```bash
-   cat DBUSVN/AGENT.md >> GEMINI.md
+   gemini extensions install github.com/quangapit/dbusvn-memory
    ```
 
-3. Start a session and say: "Follow GEMINI.md. Check DBUSVN memory before
-   starting."
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main gemini-cli --data-only
+   ```
+
+3. Start a session and say: "Check DBUSVN memory before starting."
+
+If the extension install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `GEMINI.md` instead.
 
 ## Use
 
@@ -24,9 +31,10 @@ aren't available here.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent edits `DBUSVN/memory/*.md` by following the protocol, and can run the CLI
-with its shell tool. Gemini CLI has no `/memory` or `/train`.
+The agent follows the skill and edits `DBUSVN/memory/*.md` directly. It can run the
+CLI with its shell tool. Gemini CLI has no DBUSVN `/memory` or `/train`.
 
 ## Uninstall
 
-Delete the copied section from `GEMINI.md`, then the `DBUSVN/` folder.
+Remove the extension with Gemini CLI, then delete the `DBUSVN/` folder. Records
+live in `DBUSVN/memory`, so copy it first if you want to keep them.

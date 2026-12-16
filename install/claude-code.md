@@ -2,23 +2,30 @@
 
 Native install: `/plugin marketplace add quangapit/dbusvn-memory`, then `/plugin install dbusvn@dbusvn`. Fallback: `npx -y github:quangapit/dbusvn-memory#main claude-code`.
 
-Claude Code reads `CLAUDE.md` from the project, or `~/.claude/CLAUDE.md` when you
-want the rules in every project. There is no DBUSVN plugin for it, so the slash
-commands and auto-compaction don't come along.
+The repo ships `.claude-plugin/plugin.json`, the marketplace entry and the protocol
+as `skills/dbusvn/SKILL.md`. Claude Code loads the skill without a `CLAUDE.md`
+entry, and records stay in the project.
 
 ## Install
 
-1. Clone the repository into the project as `DBUSVN/`.
-2. Append the protocol to `CLAUDE.md`:
+1. Register the marketplace and install the plugin:
 
-   ```bash
-   cat DBUSVN/AGENT.md >> CLAUDE.md
+   ```text
+   /plugin marketplace add quangapit/dbusvn-memory
+   /plugin install dbusvn@dbusvn
    ```
 
-   Appending is enough when the file already exists. The protocol is a section of
-   its own, so don't paste it twice.
-3. Start a session and say: "Follow CLAUDE.md. Check DBUSVN memory before starting
-   and record fixed bugs afterwards."
+2. In a project that has no `DBUSVN/` folder yet, create one:
+
+   ```bash
+   npx -y github:quangapit/dbusvn-memory#main claude-code --data-only
+   ```
+
+3. Start a session and say: "Check DBUSVN memory before starting."
+
+If the plugin install is not available, run the fallback command and append
+`DBUSVN/AGENT.md` to `CLAUDE.md` instead. Appending is enough when the file
+already exists; the protocol becomes one more section.
 
 ## Use
 
@@ -26,10 +33,10 @@ commands and auto-compaction don't come along.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent writes records into `DBUSVN/memory` by following the protocol. There are
-no native slash commands; ask for the report in words, or run the line above in a
-terminal.
+The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
+CLI when it has shell access. There are no DBUSVN slash commands in Claude Code.
 
 ## Uninstall
 
-Delete the copied section from `CLAUDE.md`, then the `DBUSVN/` folder.
+Remove the plugin with Claude Code, then delete the `DBUSVN/` folder. Records live
+in `DBUSVN/memory`, so copy it first if you want to keep them.
