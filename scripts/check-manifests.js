@@ -32,6 +32,20 @@ for (const file of manifests) {
   if (data.version) assert.equal(data.version, pkg.version, `${file}: version matches package.json`);
 }
 
+assert.equal(pkg.license, "MIT", "package license");
+assert.ok(pkg.description && pkg.repository?.url && pkg.author?.name, "package metadata");
+for (const file of [
+  ".codex-plugin/plugin.json",
+  ".github/plugin/plugin.json",
+  ".devin-plugin/plugin.json",
+  ".qoder-plugin/plugin.json",
+]) {
+  assert.equal(json(file).license, "MIT", `${file}: license`);
+}
+for (const dir of ["commands/", "skills/", "scripts/", "memory/"]) {
+  assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
+}
+
 assert.equal(json(".codex-plugin/plugin.json").skills, "./skills/", "codex skills path");
 assert.equal(json(".github/plugin/plugin.json").skills, "skills/", "copilot skills path");
 assert.equal(json(".qoder-plugin/plugin.json").rules, "./.qoder/rules/", "qoder rules path");

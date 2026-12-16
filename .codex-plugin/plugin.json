@@ -8,6 +8,7 @@
   },
   "homepage": "https://github.com/quangapit/dbusvn-memory",
   "repository": "https://github.com/quangapit/dbusvn-memory",
+  "license": "MIT",
   "keywords": [
     "memory",
     "agents",

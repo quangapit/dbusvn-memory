@@ -1,8 +1,58 @@
 {
   "name": "dbusvn",
   "version": "1.2.0",
+  "description": "Persistent memory for coding agents: rules, decisions, preferences and fixed bugs in Markdown.",
   "private": true,
   "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "quangapit",
+    "url": "https://github.com/quangapit"
+  },
+  "homepage": "https://github.com/quangapit/dbusvn-memory",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quangapit/dbusvn-memory.git"
+  },
+  "bugs": {
+    "url": "https://github.com/quangapit/dbusvn-memory/issues"
+  },
+  "keywords": [
+    "memory",
+    "agents",
+    "markdown",
+    "opencode-plugin",
+    "plugin",
+    "skills"
+  ],
+  "files": [
+    "AGENT.md",
+    "AGENTS.md",
+    "LICENSE",
+    "README.md",
+    "INSTALL.md",
+    "plugin.js",
+    "plugin.json",
+    "plugin.yaml",
+    "gemini-extension.json",
+    "commands/",
+    "skills/",
+    "memory/",
+    "knowledge/",
+    "learning/",
+    "scripts/",
+    "bin/",
+    "install/",
+    ".agents/",
+    ".claude-plugin/",
+    ".codex-plugin/",
+    ".devin-plugin/",
+    ".github/",
+    ".grok-plugin/",
+    ".openclaw/",
+    ".qoder-plugin/",
+    ".qoder/"
+  ],
   "main": "./plugin.js",
   "exports": {
     ".": "./plugin.js"
