@@ -150,7 +150,6 @@ Code, or any host above, for the real report.
 | `/train save` | Store everything not in memory yet, then stop and print the report |
 | `/train` | Show whether learning mode is on and the current counters |
 | `/cleanr` | Scan for duplicates, outdated or low-value records (report only) |
-| `/cleanr yes` | Merge, remove and archive what the scan found |
 | `/clearmemory` | Show what would be deleted (report only) |
 | `/clearmemory yes` | Delete every record for good and reset usage to 0% |
 | `/compact` | Write `SESSION_CHECKPOINT.md` for a cheap fresh start |
