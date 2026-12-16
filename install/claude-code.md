@@ -1,5 +1,7 @@
 # Claude Code
 
+Quick install: `npx -y github:quangapit/dbusvn-memory claude-code`. The steps below are the manual equivalent.
+
 - **Rules file:** `CLAUDE.md` in the project, or `~/.claude/CLAUDE.md` for every
   project.
 - **Plugin:** none. DBUSVN ships no Claude Code marketplace or hooks, so the

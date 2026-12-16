@@ -1,5 +1,7 @@
 # GitHub Copilot CLI
 
+Quick install: `npx -y github:quangapit/dbusvn-memory copilot-cli`. The steps below are the manual equivalent.
+
 - **Rules files:** `AGENTS.md` or `.github/copilot-instructions.md` in the
   project; `~/.copilot/copilot-instructions.md` applies to every project.
 - **Plugin:** none. Copilot CLI plugins use their own format, so DBUSVN ships

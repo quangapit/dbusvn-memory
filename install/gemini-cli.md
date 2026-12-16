@@ -1,5 +1,7 @@
 # Gemini CLI
 
+Quick install: `npx -y github:quangapit/dbusvn-memory gemini-cli`. The steps below are the manual equivalent.
+
 - **Rules file:** `GEMINI.md` in the project, or `~/.gemini/GEMINI.md` for every
   project.
 - **Plugin:** none. DBUSVN is not a Gemini CLI extension, so the tools and slash

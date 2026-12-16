@@ -1,5 +1,7 @@
 # Qoder
 
+Quick install: `npx -y github:quangapit/dbusvn-memory qoder`. The steps below are the manual equivalent.
+
 - **Rules file:** `.qoder/rules/dbusvn.md` in the project. Qoder also reads
   `AGENTS.md` from the repository root.
 - **Plugin:** none. Qoder plugins use `.qoder-plugin/plugin.json`; DBUSVN does

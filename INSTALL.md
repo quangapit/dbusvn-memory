@@ -37,26 +37,30 @@ clone does not update itself; run `git pull` inside the folder.
 ## 2. Agents without plugin support
 
 These agents cannot load an OpenCode plugin. The memory protocol still works as a
-rules file plus the CLI. Each host has one page with its rules path:
+rules file plus the CLI. One command installs both:
 
-[**install/ — per-agent instructions**](install/README.md)
-
-| Agent | Rules file |
+| Agent | Quick install |
 |---|---|
-| Claude Code | `CLAUDE.md` |
-| Codex (CLI, IDE, desktop) | `AGENTS.md` |
-| GitHub Copilot CLI | `AGENTS.md` / `.github/copilot-instructions.md` |
-| Gemini CLI | `GEMINI.md` |
-| Pi agent | `AGENTS.md` |
-| Devin CLI | `AGENTS.md` |
-| Grok Build | `AGENTS.md` |
-| Hermes Agent | `AGENTS.md` or its prompt setting |
-| Qoder | `.qoder/rules/dbusvn.md` |
-| Antigravity CLI | `AGENTS.md` |
-| OpenClaw | `~/.openclaw/skills/dbusvn/SKILL.md` |
-| deepseek harness | `AGENTS.md` |
+| Claude Code | `npx -y github:quangapit/dbusvn-memory claude-code` |
+| Codex (CLI, IDE, desktop) | `npx -y github:quangapit/dbusvn-memory codex` |
+| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory copilot-cli` |
+| Gemini CLI | `npx -y github:quangapit/dbusvn-memory gemini-cli` |
+| Pi agent | `npx -y github:quangapit/dbusvn-memory pi` |
+| Devin CLI | `npx -y github:quangapit/dbusvn-memory devin-cli` |
+| Grok Build | `npx -y github:quangapit/dbusvn-memory grok-build` |
+| Hermes Agent | `npx -y github:quangapit/dbusvn-memory hermes` |
+| Qoder | `npx -y github:quangapit/dbusvn-memory qoder` |
+| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory antigravity` |
+| OpenClaw | `npx -y github:quangapit/dbusvn-memory openclaw` |
+| deepseek harness | `npx -y github:quangapit/dbusvn-memory deepseek-harness` |
 
-Common steps:
+The installer copies the protocol and CLI into `./DBUSVN`, writes the protocol
+into the host's rules file (`CLAUDE.md`, `AGENTS.md`,
+`.github/copilot-instructions.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md`, or the
+OpenClaw skill) and never overwrites records. Run it again to refresh the rules
+file and `scripts/`.
+
+By hand:
 
 1. Clone the repository as `DBUSVN/` in your project root.
 2. Append `DBUSVN/AGENT.md` to the rules file for your agent.

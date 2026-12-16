@@ -45,38 +45,44 @@ A clone works too: put the repository at `~/.config/opencode/DBUSVN`, then
 
 A clone does not update itself; run `git pull` inside the folder.
 
-### Other agents (rules file)
+### Other agents (one command)
 
 Other hosts cannot load an OpenCode plugin, so they get the protocol as a rules
-file and the CLI. Set up once:
+file and the CLI. One command per agent does the copy:
+
+| Agent / CLI | Quick install |
+|---|---|
+| Claude Code | `npx -y github:quangapit/dbusvn-memory claude-code` |
+| Codex (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory codex` |
+| GitHub Copilot CLI | `npx -y github:quangapit/dbusvn-memory copilot-cli` |
+| Gemini CLI | `npx -y github:quangapit/dbusvn-memory gemini-cli` |
+| Pi agent | `npx -y github:quangapit/dbusvn-memory pi` |
+| Devin CLI | `npx -y github:quangapit/dbusvn-memory devin-cli` |
+| Grok Build | `npx -y github:quangapit/dbusvn-memory grok-build` |
+| Hermes Agent | `npx -y github:quangapit/dbusvn-memory hermes` |
+| Qoder | `npx -y github:quangapit/dbusvn-memory qoder` |
+| Antigravity CLI | `npx -y github:quangapit/dbusvn-memory antigravity` |
+| OpenClaw | `npx -y github:quangapit/dbusvn-memory openclaw` |
+| deepseek harness | `npx -y github:quangapit/dbusvn-memory deepseek-harness` |
+| Anything else | `npx -y github:quangapit/dbusvn-memory codex` (then edit `AGENTS.md`) |
+
+It copies the protocol and CLI into `./DBUSVN`, writes the protocol into the
+host's rules file (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`,
+`GEMINI.md`, `.qoder/rules/dbusvn.md`, or the OpenClaw skill), and never
+overwrites records. Run it again to refresh `AGENTS.md` and `scripts/`.
+
+The installer is [`scripts/install-agent.js`](scripts/install-agent.js) in this
+repository: plain Node.js, no dependencies, no compiled binary. Offline or
+without npm? Do the same steps by hand:
 
 ```bash
 git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN
+cat DBUSVN/AGENT.md >> CLAUDE.md                          # your rules file
 ```
-
-| Agent / CLI | Install command |
-|---|---|
-| Claude Code | `cat DBUSVN/AGENT.md >> CLAUDE.md` |
-| Codex (CLI, IDE extension, desktop) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| GitHub Copilot CLI | `cat DBUSVN/AGENT.md >> .github/copilot-instructions.md` |
-| Gemini CLI | `cat DBUSVN/AGENT.md >> GEMINI.md` |
-| Pi agent | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| Devin CLI | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| Grok Build | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| Hermes Agent | paste `DBUSVN/AGENT.md` into its prompt/rules setting |
-| Qoder | `mkdir -p .qoder/rules && cp DBUSVN/AGENT.md .qoder/rules/dbusvn.md` |
-| Antigravity CLI | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| OpenClaw | build `~/.openclaw/skills/dbusvn/SKILL.md`, see [details](install/openclaw.md) |
-| deepseek harness | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| Anything else | `cat DBUSVN/AGENT.md >> AGENTS.md` |
 
 On Windows, replace `cat A >> B` with `Get-Content A | Add-Content B`. Append,
 never replace; if the rules file already exists, the protocol becomes one more
 section of it.
-
-The other hosts' plugin marketplaces install their own plugin format. DBUSVN
-does not ship one, so commands such as `codex plugin add` or
-`/plugin install` are not used here; the rules file is the supported path.
 
 What you lose outside OpenCode: the slash commands, the four tools and automatic
 compaction. The agent still follows the protocol, edits `DBUSVN/memory/*.md`

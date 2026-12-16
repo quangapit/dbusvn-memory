@@ -1,5 +1,7 @@
 # Hermes Agent
 
+Quick install: `npx -y github:quangapit/dbusvn-memory hermes`. The steps below are the manual equivalent.
+
 - **Rules file:** `AGENTS.md` if your Hermes build reads it; otherwise paste the
   protocol into the system-prompt or rules setting it provides.
 - **Plugin:** none. `hermes plugins install` expects a `plugin.yaml` plugin;

@@ -1,5 +1,7 @@
 # OpenClaw
 
+Quick install: `npx -y github:quangapit/dbusvn-memory openclaw`. The steps below are the manual equivalent.
+
 OpenClaw loads skills from `~/.openclaw/skills/<name>/SKILL.md`. The protocol fits
 in one skill: no native code, no OpenCode tools.
 

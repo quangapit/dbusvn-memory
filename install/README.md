@@ -6,36 +6,33 @@ file plus the CLI, because their plugin formats are not OpenCode plugins.
 
 ## Pick your agent
 
-Setup once: `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`
-
-| Agent / CLI | Install command |
+| Agent / CLI | Quick install |
 |---|---|
-| [Claude Code](claude-code.md) | `cat DBUSVN/AGENT.md >> CLAUDE.md` |
-| [Codex](codex.md) (CLI, IDE extension, desktop) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| [GitHub Copilot CLI](copilot-cli.md) | `cat DBUSVN/AGENT.md >> .github/copilot-instructions.md` |
-| [Gemini CLI](gemini-cli.md) | `cat DBUSVN/AGENT.md >> GEMINI.md` |
-| [Pi agent](pi.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| [Devin CLI](devin-cli.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| [Grok Build](grok-build.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| [Hermes Agent](hermes.md) | paste `DBUSVN/AGENT.md` into its prompt/rules setting |
-| [Qoder](qoder.md) | `mkdir -p .qoder/rules && cp DBUSVN/AGENT.md .qoder/rules/dbusvn.md` |
-| [Antigravity CLI](antigravity.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
-| [OpenClaw](openclaw.md) | build `~/.openclaw/skills/dbusvn/SKILL.md`, see the page |
-| [deepseek harness](deepseek-harness.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [Claude Code](claude-code.md) | `npx -y github:quangapit/dbusvn-memory claude-code` |
+| [Codex](codex.md) (CLI, IDE extension, desktop) | `npx -y github:quangapit/dbusvn-memory codex` |
+| [GitHub Copilot CLI](copilot-cli.md) | `npx -y github:quangapit/dbusvn-memory copilot-cli` |
+| [Gemini CLI](gemini-cli.md) | `npx -y github:quangapit/dbusvn-memory gemini-cli` |
+| [Pi agent](pi.md) | `npx -y github:quangapit/dbusvn-memory pi` |
+| [Devin CLI](devin-cli.md) | `npx -y github:quangapit/dbusvn-memory devin-cli` |
+| [Grok Build](grok-build.md) | `npx -y github:quangapit/dbusvn-memory grok-build` |
+| [Hermes Agent](hermes.md) | `npx -y github:quangapit/dbusvn-memory hermes` |
+| [Qoder](qoder.md) | `npx -y github:quangapit/dbusvn-memory qoder` |
+| [Antigravity CLI](antigravity.md) | `npx -y github:quangapit/dbusvn-memory antigravity` |
+| [OpenClaw](openclaw.md) | `npx -y github:quangapit/dbusvn-memory openclaw` |
+| [deepseek harness](deepseek-harness.md) | `npx -y github:quangapit/dbusvn-memory deepseek-harness` |
 | [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
 
-The table is honest about the mechanism: OpenCode has a real plugin command and
-gets tools plus slash commands; the other hosts read the protocol as a rules
-file, then the agent edits the Markdown records or runs the CLI. Their own plugin
-marketplaces install their own plugin format, which DBUSVN does not ship.
+The one-command installer copies the protocol and CLI into `./DBUSVN`, appends
+the protocol to the host's rules file, and never overwrites records. It is
+[`scripts/install-agent.js`](../scripts/install-agent.js): plain Node.js, no
+dependencies. OpenCode is the only host with a real plugin command and gets
+tools plus slash commands; the others read the protocol and use the CLI.
 
-On Windows, replace `cat A >> B` with
-`Get-Content A | Add-Content B`.
+Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
-Not listed? Copy `AGENT.md` to `AGENTS.md` in the project root; most harnesses
-read that file.
+## Common setup (manual)
 
-## Common setup
+If you prefer to copy files yourself:
 
 1. Put the repository in the project as `DBUSVN/`:
 
