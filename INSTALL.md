@@ -12,28 +12,18 @@ and call the CLI for reports.
 opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
 ```
 
-Restart OpenCode, then start a new session. The first start creates
-`~/.config/opencode/DBUSVN`, puts the five slash commands into
-`~/.config/opencode/commands`, and adds `AGENT.md` to every session. With `#main`
-at the end, OpenCode re-checks the branch at startup and once a day, and picks up
-newer commits by itself.
+Restart OpenCode, then start a new session. The plugin registers the five slash
+commands and the `dbusvn` skill itself and adds `AGENT.md` to every session, so
+nothing lands in `~/.config/opencode/commands`. Its data lives in its own folder:
+`%APPDATA%\dbusvn` on Windows, `~/.config/dbusvn` elsewhere (or
+`$XDG_CONFIG_HOME/dbusvn`). With `#main` at the end, OpenCode re-checks the branch
+at startup and once a day, and picks up newer commits by itself.
 
 ### From a clone
 
-```powershell
-git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.config\opencode\DBUSVN"
-```
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugins": ["./DBUSVN"],
-  "instructions": ["~/.config/opencode/DBUSVN/AGENT.md"]
-}
-```
-
-The commands land in `~/.config/opencode/commands` the same way. A clone doesn't
-update itself, so `git pull` in the folder when you want a newer version.
+Point `plugins` at the checkout. No `instructions` entry is needed because the
+plugin injects the protocol. A clone doesn't update itself, so `git pull` in the
+folder when you want a newer version.
 
 ## 2. Agents without plugin support
 
@@ -112,12 +102,14 @@ want one.
 ### OpenCode
 
 ```powershell
-node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
+node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes
 ```
 
+On macOS or Linux use
+`node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`.
 Without `--yes` it only prints what it would remove. With it, the script takes the
-`plugin` / `plugins` / `instructions` entries, the five copied commands, the data
-folder and the cached package. Clone installs use the same command.
+`plugin` / `plugins` / `instructions` entries, the data folder, the cached package
+and any old files left in the OpenCode config folder.
 
 ### Other agents
 
@@ -131,6 +123,8 @@ somewhere else first if you want to keep them.
 
 ## Data location
 
-Package installs keep records in `~/.config/opencode/DBUSVN`. The package cache
-under `~/.cache/opencode/packages` holds code only and gets replaced on every
-update.
+OpenCode keeps records and scripts outside its config folder, in
+`%APPDATA%\dbusvn` on Windows and `~/.config/dbusvn` elsewhere (or
+`$XDG_CONFIG_HOME/dbusvn`). If the current project has a `DBUSVN/` folder, the
+plugin uses that one instead. The package cache holds code only and gets replaced
+on every update.

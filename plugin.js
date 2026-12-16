@@ -9,7 +9,7 @@
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cmdMemory, cmdClearMemory, cmdCleanr, cmdTrain } from "./scripts/dbusvn-commands.js";
 
@@ -18,40 +18,32 @@ const ANSI = /\x1b\[[0-9;]*m/g;
 /* Reports are colored for the CLI; tool results are model-visible text. */
 const plain = (output) => output.replace(ANSI, "");
 
-/* Memory lives beside this plugin, so the tools keep working when the session
-   runs in another project directory. */
+/* A package install runs from a cache folder that updates replace, so memory
+   lives in its own folder, like ~/.config/ponytail:
+   $XDG_CONFIG_HOME/dbusvn, %APPDATA%\dbusvn on Windows, ~/.config/dbusvn otherwise. */
 const pluginRoot = dirname(fileURLToPath(import.meta.url));
-
-/* A package install (git/npm) runs from a cache folder that updates replace, so
-   data and commands live in the OpenCode config directory instead. */
-const configRoot = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode");
-const dataRoot = join(configRoot, "DBUSVN");
+const globalDataRoot = join(
+  process.env.XDG_CONFIG_HOME ||
+    (process.platform === "win32"
+      ? process.env.APPDATA || join(homedir(), "AppData", "Roaming")
+      : join(homedir(), ".config")),
+  "dbusvn"
+);
 const PROTOCOL_MARKER = "# AGENT.md — AI Memory & Self-Learning Instructions";
 
 const seedData = () => {
   for (const item of ["memory", "knowledge", "learning"]) {
     const from = join(pluginRoot, item);
-    if (existsSync(from) && !existsSync(join(dataRoot, item))) cpSync(from, join(dataRoot, item), { recursive: true });
-  }
-};
-
-/* Commands ship inside the package; copy them where OpenCode reads them. */
-const syncCommands = () => {
-  const from = join(pluginRoot, "commands");
-  if (!existsSync(from)) return;
-  const to = join(configRoot, "commands");
-  mkdirSync(to, { recursive: true });
-  for (const name of readdirSync(from).filter((file) => file.endsWith(".md"))) {
-    const content = readFileSync(join(from, name));
-    const target = join(to, name);
-    if (!existsSync(target) || !readFileSync(target).equals(content)) writeFileSync(target, content);
+    if (existsSync(from) && !existsSync(join(globalDataRoot, item))) {
+      cpSync(from, join(globalDataRoot, item), { recursive: true });
+    }
   }
 };
 
 /* The protocol runs scripts from the data folder, so a package install copies
    them (and AGENT.md) there and refreshes them when a version changes. */
 const syncCode = () => {
-  if (dataRoot === pluginRoot) return; // clone install: the data folder is the package
+  if (globalDataRoot === pluginRoot) return; // clone install: the data folder is the package
   const copyTree = (from, to) => {
     mkdirSync(to, { recursive: true });
     for (const name of readdirSync(from, { withFileTypes: true })) {
@@ -62,19 +54,47 @@ const syncCode = () => {
     }
   };
   const scripts = join(pluginRoot, "scripts");
-  if (existsSync(scripts)) copyTree(scripts, join(dataRoot, "scripts"));
-  const pkgFile = join(dataRoot, "package.json");
+  if (existsSync(scripts)) copyTree(scripts, join(globalDataRoot, "scripts"));
+  const pkgFile = join(globalDataRoot, "package.json");
   if (!existsSync(pkgFile)) writeFileSync(pkgFile, '{\n  "type": "module"\n}\n');
   const protocol = join(pluginRoot, "AGENT.md");
-  const target = join(dataRoot, "AGENT.md");
+  const target = join(globalDataRoot, "AGENT.md");
   if (existsSync(protocol) && (!existsSync(target) || !readFileSync(target).equals(readFileSync(protocol)))) {
     cpSync(protocol, target);
   }
 };
 
+/* Use the project's own DBUSVN/ folder when it has one, otherwise the global one. */
 const memoryRoot = (ctx) => {
   const directory = ctx?.location?.directory;
-  return directory && existsSync(join(directory, "DBUSVN")) ? directory : configRoot;
+  if (directory && existsSync(join(directory, "DBUSVN"))) return join(directory, "DBUSVN");
+  return globalDataRoot;
+};
+
+/* Command files are Markdown with flat frontmatter; parse them like OpenCode. */
+const parseFrontmatter = (text) => {
+  const match = text.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  if (!match) return null;
+  const description = match[1].match(/^description:\s*(.+)$/m)?.[1]?.trim();
+  return { description, template: match[2].trim() };
+};
+
+const readCommands = () => {
+  const dir = join(pluginRoot, "commands");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => {
+      const parsed = parseFrontmatter(readFileSync(join(dir, file), "utf8"));
+      return parsed && { name: basename(file, ".md"), ...parsed };
+    })
+    .filter(Boolean);
+};
+
+const withArguments = (template, input) => {
+  const text = String(input ?? "");
+  if (template.includes("$ARGUMENTS")) return template.replaceAll("$ARGUMENTS", text);
+  return text.trim() ? `${template}\n\n${text.trim()}` : template;
 };
 
 /* OpenCode compacts near the hard limit; this watcher requests the same
@@ -141,22 +161,59 @@ export default {
   id: "dbusvn",
 
   async setup(ctx) {
-    const root = memoryRoot(ctx);
+    const dataDir = memoryRoot(ctx);
     seedData();
-    syncCommands();
     syncCode();
 
-    /* The memory protocol is a config `instructions` entry for git-clone installs;
-       add it to the request for package installs that do not have one. */
     const agentFile = join(pluginRoot, "AGENT.md");
-    if (existsSync(agentFile)) {
-      const protocol = readFileSync(agentFile, "utf8");
+    const protocol = existsSync(agentFile) ? readFileSync(agentFile, "utf8") : "";
+    const text =
+      dataDir === globalDataRoot
+        ? protocol.replace(
+            PROTOCOL_MARKER,
+            `${PROTOCOL_MARKER}\n\nData folder: ${globalDataRoot}. Paths written as \`DBUSVN/...\` below refer to it.`
+          )
+        : protocol;
+
+    if (protocol) {
       await ctx.session.hook("context", (event) => {
         if (!Array.isArray(event?.system)) return;
         const present = event.system.some((part) => part?.type === "text" && String(part.text ?? "").includes(PROTOCOL_MARKER));
-        if (!present) event.system.push({ type: "text", text: protocol });
+        if (!present) event.system.push({ type: "text", text });
+      });
+
+      await ctx.skill.transform((editor) => {
+        editor.add({
+          id: "dbusvn",
+          name: "dbusvn",
+          description:
+            'Persistent file-based memory for coding agents. Use before starting a task to check stored rules, decisions and known fixes, and after finishing to record what was learned. Also use when the user says "dbusvn", "memory", "check memory", "remember this", or "what did we fix".',
+          path: join(pluginRoot, "skills", "dbusvn", "SKILL.md"),
+          content: text,
+        });
       });
     }
+
+    await ctx.command.transform((editor) => {
+      for (const command of readCommands()) {
+        editor.add({
+          name: command.name,
+          description: command.description,
+          execute: async ({ sessionID, prompt, delivery }) => {
+            const withoutMentions = (items) => items?.map(({ mention, ...item }) => item);
+            await ctx.session.prompt({
+              ...prompt,
+              sessionID,
+              text: withArguments(command.template, prompt?.text),
+              files: withoutMentions(prompt?.files),
+              agents: withoutMentions(prompt?.agents),
+              skills: withoutMentions(prompt?.skills),
+              delivery,
+            });
+          },
+        });
+      }
+    });
 
     /* setup runs again on every plugin reload; one watcher per process is enough. */
     const autoCompact = Number(process.env.DBUSVN_AUTO_COMPACT ?? 80);
@@ -172,7 +229,7 @@ export default {
           "Show DBUSVN memory: usage percentage, total records, per-category stats, status and last update. Call it before starting work to see what is already stored.",
         input: { type: "object", properties: {}, additionalProperties: false },
         execute: async () => {
-          const { output, metadata } = await cmdMemory(root);
+          const { output, metadata } = await cmdMemory(dataDir);
           return { content: plain(output), metadata };
         },
       });
@@ -186,14 +243,14 @@ export default {
         ),
         execute: async ({ confirm }) => {
           if (!confirm) {
-            const { output } = await cmdClearMemory(false, root);
+            const { output } = await cmdClearMemory(false, dataDir);
             return {
               content:
                 plain(output) +
                 "\n\nTo proceed, call the clearmemory tool again with confirm=true.",
             };
           }
-          const { output } = await cmdClearMemory(true, root);
+          const { output } = await cmdClearMemory(true, dataDir);
           return { content: plain(output) };
         },
       });
@@ -206,7 +263,7 @@ export default {
           "Confirm cleanup. Set true only after reviewing the scan report."
         ),
         execute: async ({ confirm }) => {
-          const { output } = await cmdCleanr(confirm === true, root);
+          const { output } = await cmdCleanr(confirm === true, dataDir);
           return {
             content:
               plain(output) +
@@ -244,7 +301,7 @@ export default {
           additionalProperties: false,
         },
         execute: async ({ action, learned, skipped }) => {
-          const { output, metadata } = await cmdTrain(action, { learned, skipped }, root);
+          const { output, metadata } = await cmdTrain(action, { learned, skipped }, dataDir);
           return { content: plain(output), metadata };
         },
       });

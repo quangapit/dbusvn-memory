@@ -1,5 +1,5 @@
-// Self-check for a package install: seeds data, copies commands, injects the
-// memory protocol once. Run with `node scripts/self-check.js`.
+// Self-check for a package install: seeds data, registers commands and skill,
+// injects the memory protocol once. Run with `node scripts/self-check.js`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,15 +16,25 @@ rmSync(tmp, { recursive: true, force: true });
 mkdirSync(project, { recursive: true });
 process.env.USERPROFILE = home;
 process.env.HOME = home;
+process.env.APPDATA = join(home, "AppData", "Roaming");
 delete process.env.XDG_CONFIG_HOME;
 
 const configRoot = join(home, ".config", "opencode");
+const dataRoot = join(process.env.APPDATA, "dbusvn");
 const tools = new Map();
+const skills = new Map();
+const commands = new Map();
 const hooks = new Map();
+const prompts = [];
 const ctx = {
   location: { directory: project },
   tool: { transform: (edit) => edit({ add: (tool) => tools.set(tool.name, tool) }) },
-  session: { hook: (name, callback) => hooks.set(name, callback) },
+  skill: { transform: (edit) => edit({ add: (skill) => skills.set(skill.id, skill) }) },
+  command: { transform: (edit) => edit({ add: (command) => commands.set(command.name, command) }) },
+  session: {
+    hook: (name, callback) => hooks.set(name, callback),
+    prompt: async (input) => prompts.push(input),
+  },
   model: { list: async () => ({ data: [] }) },
   event: { subscribe: () => ({ [Symbol.asyncIterator]: async function* () {} }) },
 };
@@ -32,26 +42,42 @@ const ctx = {
 const plugin = (await import(pathToFileURL(join(pkg, "plugin.js")).href)).default;
 await plugin.setup(ctx);
 
-assert.ok(existsSync(join(configRoot, "DBUSVN", "memory", "INDEX.md")), "memory templates seeded");
-assert.ok(existsSync(join(configRoot, "DBUSVN", "scripts", "memory-management", "memory.js")), "scripts seeded");
-assert.ok(existsSync(join(configRoot, "DBUSVN", "AGENT.md")), "protocol copied");
-assert.match(readFileSync(join(configRoot, "DBUSVN", "package.json"), "utf8"), /"module"/, "data folder is ESM");
-assert.ok(existsSync(join(configRoot, "commands", "memory.md")), "commands copied");
+assert.ok(existsSync(join(dataRoot, "memory", "INDEX.md")), "memory templates seeded");
+assert.ok(existsSync(join(dataRoot, "scripts", "memory-management", "memory.js")), "scripts seeded");
+assert.ok(existsSync(join(dataRoot, "AGENT.md")), "protocol copied");
+assert.match(readFileSync(join(dataRoot, "package.json"), "utf8"), /"module"/, "data folder is ESM");
+assert.ok(!existsSync(join(configRoot, "DBUSVN")), "no data in the OpenCode config folder");
+assert.ok(!existsSync(join(configRoot, "commands")), "commands are registered, not copied");
 assert.ok(tools.has("memory") && tools.has("train"), "tools registered");
+assert.deepEqual(
+  [...commands.keys()].sort(),
+  ["cleanr", "clearmemory", "compact", "memory", "train"],
+  "commands registered"
+);
+assert.equal(skills.get("dbusvn")?.id, "dbusvn", "skill registered");
+assert.equal(skills.get("dbusvn")?.name, "dbusvn", "skill name");
+assert.match(skills.get("dbusvn")?.content ?? "", /Data folder: .*dbusvn/, "skill names the global data folder");
 
 const event = { system: [] };
 hooks.get("context")(event);
 hooks.get("context")(event);
 assert.equal(event.system.length, 1, "protocol injected once");
+assert.match(event.system[0].text, /Data folder: .*dbusvn/, "protocol names the global data folder");
+
+await commands.get("memory").execute({ sessionID: "s", prompt: { text: "" }, delivery: "steer" });
+await commands.get("train").execute({ sessionID: "s", prompt: { text: "yes" }, delivery: "steer" });
+assert.equal(prompts.length, 2, "commands send a prompt");
+assert.match(prompts[0].text, /Call the `memory` tool/, "command template used");
+assert.match(prompts[1].text, /arguments: yes/, "command arguments substituted");
 
 const report = await tools.get("memory").execute({});
 assert.match(String(report.content), /Total Records/, "memory tool runs");
 assert.equal(report.metadata?.totalRecords, 0, "templates start with no records");
 
 /* A new package version must refresh the copied scripts, not the records. */
-writeFileSync(join(configRoot, "DBUSVN", "scripts", "dbusvn-commands.js"), "stale");
+writeFileSync(join(dataRoot, "scripts", "dbusvn-commands.js"), "stale");
 await plugin.setup(ctx);
-assert.match(readFileSync(join(configRoot, "DBUSVN", "scripts", "dbusvn-commands.js"), "utf8"), /cmdMemory/, "scripts refreshed");
+assert.match(readFileSync(join(dataRoot, "scripts", "dbusvn-commands.js"), "utf8"), /cmdMemory/, "scripts refreshed");
 
 /* Uninstall must clean any array position without leaving broken JSON. */
 const config = `{

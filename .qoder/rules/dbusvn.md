@@ -144,6 +144,6 @@ description, confidence level, and relevant project/category.
 ## How learning persists across sessions
 
 Memory files are plain Markdown on disk. They are read at the start of each
-session (via the before-task steps) and appended to after each task. Because
-they live in the project directory, they survive across sessions and are
-discoverable by OpenCode (see `opencode.jsonc` `instructions` array).
+session (via the before-task steps) and appended to after each task. They live
+on disk, so they survive across sessions and are loaded by whichever host
+installed DBUSVN.

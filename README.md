@@ -55,9 +55,16 @@ Records already on disk stay as they are, so running it again is an update.
 ### OpenCode
 
 OpenCode is the one host that sets itself up. Restart it after installing the
-plugin and open a new session. The first start creates
-`~/.config/opencode/DBUSVN`, copies the five commands into
-`~/.config/opencode/commands` and adds `AGENT.md` to every request.
+plugin and open a new session. The plugin registers the five slash commands and
+the `dbusvn` skill itself, so nothing is copied into `~/.config/opencode/commands`.
+It adds `AGENT.md` to every request and keeps its data in a separate folder, the
+same idea as `~/.config/ponytail`:
+
+- Windows: `%APPDATA%\dbusvn`
+- macOS and Linux: `~/.config/dbusvn` (or `$XDG_CONFIG_HOME/dbusvn`)
+
+The folder is created on first start with empty templates. If a project has its
+own `DBUSVN/` folder, that one is used instead.
 
 The `#main` at the end is what keeps it fresh. OpenCode checks that branch at
 startup and then once a day, and reloads after a newer commit lands. Pin a tag
@@ -66,18 +73,9 @@ instead if you want it to change only when you say so.
 Older builds record the entry under `plugin` rather than `plugins`. If `/memory`
 doesn't appear after a restart, move the string across.
 
-A checkout at `~/.config/opencode/DBUSVN` works too:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugins": ["./DBUSVN"],
-  "instructions": ["~/.config/opencode/DBUSVN/AGENT.md"]
-}
-```
-
-Clones don't update themselves. Run `git pull` in that folder when you want a
-newer version.
+A clone works too: point `plugins` at the checkout, skip any `instructions`
+entry because the plugin injects the protocol, and run `git pull` there when you
+want a newer version.
 
 ### Native plugin hosts
 
@@ -174,9 +172,9 @@ For a native plugin or the installer, `DBUSVN/memory/INDEX.md` should exist in
 the project after the data-only command runs. Ask the agent to check DBUSVN
 memory before starting work and it should read that folder.
 
-In OpenCode, also look for `~/.config/opencode/DBUSVN/memory/INDEX.md` and the
-five command files in `~/.config/opencode/commands`. Type `/memory`: a card with
-counts means everything loaded.
+In OpenCode, also look for `memory/INDEX.md` in `%APPDATA%\dbusvn` on Windows or
+`~/.config/dbusvn` elsewhere. Type `/memory`: a card with counts means everything
+loaded.
 
 A fresh install starts with empty templates, so the first `/memory` report shows
 zero records. The agent fills them as it works. `/clearmemory yes` empties the
@@ -199,11 +197,12 @@ DBUSVN/
 ```
 
 An OpenCode package install runs from a cache folder that updates replace, so its
-records live in `~/.config/opencode/DBUSVN` instead. A clone install keeps them
-in the clone folder.
+records live outside OpenCode in `%APPDATA%\dbusvn` on Windows and
+`~/.config/dbusvn` elsewhere. If the project has a `DBUSVN/` folder, the plugin
+uses that one instead.
 
-Templates are copied once. After that an update refreshes `AGENT.md`, `scripts/`
-and the commands, and leaves the records alone.
+Templates are copied once. After that an update refreshes `AGENT.md` and
+`scripts/`, and leaves the records alone.
 
 The repo itself also carries the native plugin manifests (`.claude-plugin/`,
 `.codex-plugin/`, `.github/plugin/`, `.qoder-plugin/`, `gemini-extension.json`,
@@ -222,8 +221,8 @@ node DBUSVN/scripts/dbusvn-commands.js clearmemory
 node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
 ```
 
-For an OpenCode package install, `DBUSVN` above means
-`~/.config/opencode/DBUSVN`.
+For an OpenCode package install, `DBUSVN` above is
+`%APPDATA%\dbusvn` on Windows or `~/.config/dbusvn` elsewhere.
 
 ## Troubleshooting
 
@@ -231,9 +230,9 @@ For an OpenCode package install, `DBUSVN` above means
 |---|---|---|
 | `opencode plugin` prints `Expected one of: exports["./tui"], exports["./server"], package.json main` | package has no server entry | use the current repo; `package.json` ships `main` and `exports` |
 | Entry written but `/memory` never appears | OpenCode recorded the legacy `plugin` key | move the string into `plugins` and restart |
-| Slash commands missing from the palette | plugin has not run yet | restart OpenCode; commands are copied on setup |
-| `ENOENT` writing `MEMORY_STATE.json` | data folder is read-only | make `~/.config/opencode/DBUSVN` writable |
-| `NpmInstallFailedError ... GET https://registry.npmjs.org/DBUSVN` | legacy bare-name entry | use `"./DBUSVN"` or the `dbusvn@git+...#main` entry |
+| Slash commands missing from the palette | plugin has not loaded | restart OpenCode; commands are registered during setup |
+| `ENOENT` writing `MEMORY_STATE.json` | data folder is read-only | make `%APPDATA%\dbusvn` or `~/.config/dbusvn` writable |
+| `NpmInstallFailedError ... GET https://registry.npmjs.org/DBUSVN` | legacy bare-name entry | use the `dbusvn@git+...#main` entry |
 | Native plugin installed but the agent never mentions memory | skill not loaded, or the project has no `DBUSVN/` folder | restart the host, run the data-only command, then ask it to check DBUSVN memory |
 | Installer wrote `AGENTS.md` in the wrong folder | it appends to the current directory | run it from the project root; use `--data-only` when the host already has the plugin |
 
@@ -242,13 +241,13 @@ For an OpenCode package install, `DBUSVN` above means
 ### OpenCode
 
 ```powershell
-node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
+node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes
 ```
 
+On macOS or Linux use `node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`.
 Without `--yes` it prints what it would remove and stops there. With it, the
-script takes the `plugin` / `plugins` / `instructions` entries, the five command
-files, the data folder and the cached package. A clone install uses the same
-command.
+script takes the `plugin` / `plugins` / `instructions` entries, the data folder,
+the cached package and any old files left in the OpenCode config folder.
 
 ### Other hosts
 

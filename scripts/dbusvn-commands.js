@@ -8,7 +8,7 @@
  *   node DBUSVN/scripts/dbusvn-commands.js cleanr
  *   node DBUSVN/scripts/dbusvn-commands.js cleanr yes
  *
- * Imported by DBUSVN/plugin.js and skills/DBUSVN/index.mjs as OpenCode tools.
+ * Imported by plugin.js as OpenCode tools.
  * Reports are rendered directly to the terminal (ANSI color; disable with NO_COLOR=1).
  */
 
@@ -19,7 +19,7 @@ import {
   readdirSync,
   statSync,
 } from "node:fs";
-import { join, basename, extname, relative, dirname } from "node:path";
+import { join, basename, extname, relative, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SOFT_CAP = 100; // active entries that equal 100% usage
@@ -30,12 +30,12 @@ const W = 64; // inner width of report box
    `\r` on metadata values, so all Markdown is parsed as LF. */
 const readText = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 
-/* CLI default: the folder that contains DBUSVN/, so the commands run from
-   either the config root or from inside DBUSVN/. */
+/* CLI default: the project's DBUSVN/ folder when there is one, otherwise the
+   folder this script lives in (the global data folder for a package install). */
 const defaultRoot = () => {
-  const cwd = process.cwd();
-  if (existsSync(join(cwd, "DBUSVN"))) return cwd;
-  return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const cwdData = join(process.cwd(), "DBUSVN");
+  if (existsSync(cwdData)) return cwdData;
+  return resolve(dirname(fileURLToPath(import.meta.url)), "..");
 };
 
 /* ================================================================== */
@@ -164,11 +164,10 @@ function splitSections(text, filePath) {
 }
 
 function listEntryFiles(root) {
-  const DBUSVN = join(root, "DBUSVN");
   return [
-    join(DBUSVN, "memory"),
-    join(DBUSVN, "knowledge"),
-    join(DBUSVN, "learning"),
+    join(root, "memory"),
+    join(root, "knowledge"),
+    join(root, "learning"),
   ];
 }
 
@@ -254,7 +253,7 @@ function usagePercent(active) {
 }
 
 function stateFile(root) {
-  return join(root, "DBUSVN", "MEMORY_STATE.json");
+  return join(root, "MEMORY_STATE.json");
 }
 
 function loadState(root) {
@@ -432,10 +431,9 @@ export async function cmdMemory(root = defaultRoot()) {
 /* ================================================================== */
 
 export async function cmdClearMemory(confirmed, root = defaultRoot()) {
-  const DBUSVN = join(root, "DBUSVN");
-  const MEMORY_DIR = join(DBUSVN, "memory");
-  const KNOWLEDGE_DIR = join(DBUSVN, "knowledge");
-  const LEARNING_DIR = join(DBUSVN, "learning");
+  const MEMORY_DIR = join(root, "memory");
+  const KNOWLEDGE_DIR = join(root, "knowledge");
+  const LEARNING_DIR = join(root, "learning");
   const STATE = stateFile(root);
 
   const entries = readAllEntries(root);
@@ -597,16 +595,14 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
   }
 
   /* Execute cleanup */
-  const DBUSVN = join(root, "DBUSVN");
-  const MEMORY_DIR = join(DBUSVN, "memory");
-  const KNOWLEDGE_DIR = join(DBUSVN, "knowledge");
-  const LEARNING_DIR = join(DBUSVN, "learning");
+  const MEMORY_DIR = join(root, "memory");
+  const KNOWLEDGE_DIR = join(root, "knowledge");
+  const LEARNING_DIR = join(root, "learning");
   const ARCHIVE = join(MEMORY_DIR, "ARCHIVE.md");
   const STATE = stateFile(root);
 
   /* 1. Walk files in the same order as scanMemory and apply decisions */
   const now = today();
-  const dbusvn = join(root, "DBUSVN");
   let archiveText = existsSync(ARCHIVE) ? readText(ARCHIVE) : "";
   if (!archiveText.includes("## Archived entries")) {
     archiveText = archiveText.replace(/## Archived entries[\s\S]*/, "") + "\n## Archived entries\n";

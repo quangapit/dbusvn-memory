@@ -1,6 +1,6 @@
-// Remove DBUSVN from OpenCode: config entries, copied commands, data and package
-// caches. Records are deleted with the folder; there is no backup.
-// Usage: node DBUSVN/scripts/uninstall.js --yes
+// Remove DBUSVN from OpenCode: config entries, data and package caches.
+// Records are deleted with the folder; there is no backup.
+// Usage: node <data folder>/scripts/uninstall.js --yes
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -75,25 +75,34 @@ const removeMatching = (dir) => {
 
 const main = () => {
   const configRoot = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode");
-  const dataRoot = join(configRoot, "DBUSVN");
+  const base =
+    process.env.XDG_CONFIG_HOME ||
+    (process.platform === "win32"
+      ? process.env.APPDATA || join(homedir(), "AppData", "Roaming")
+      : join(homedir(), ".config"));
+  const dataRoot = join(base, "dbusvn");
+  const legacyData = join(configRoot, "DBUSVN");
   const cacheRoot = join(homedir(), ".cache", "opencode");
 
   const config = ["opencode.jsonc", "opencode.json"].find((name) => existsSync(join(configRoot, name)));
-  console.log(`Config:  ${config ? join(configRoot, config) : "(no config file)"}`);
-  console.log(`Data:    ${dataRoot}`);
-  console.log(`Commands: ${join(configRoot, "commands", "{memory,train,cleanr,clearmemory,compact}.md")}`);
+  console.log(`Config: ${config ? join(configRoot, config) : "(no config file)"}`);
+  console.log(`Data:   ${dataRoot}`);
+  console.log("Commands: registered by the plugin, not copied");
 
   if (!process.argv.includes("--yes")) {
-    console.log("\nNothing removed. Re-run with --yes to delete the entries, commands and records.");
+    console.log("\nNothing removed. Re-run with --yes to delete the entries and records.");
     return;
   }
 
   console.log(`Removed config entry: ${removeEntries(configRoot) ?? "none found"}`);
+  /* Clean up files written by older versions that copied commands and data into the config folder. */
   for (const name of COMMANDS) rmSync(join(configRoot, "commands", name), { force: true });
+  removeMatching(join(configRoot, "skills"));
+  rmSync(legacyData, { recursive: true, force: true });
   rmSync(dataRoot, { recursive: true, force: true });
   removeMatching(join(cacheRoot, "packages"));
   removeMatching(join(cacheRoot, "npm"));
-  console.log("Removed commands, data and cached package. Restart OpenCode.");
+  console.log("Removed data and cached package. Restart OpenCode.");
 };
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) main();

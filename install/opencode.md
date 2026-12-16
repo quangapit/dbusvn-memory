@@ -11,22 +11,15 @@ commands, the protocol injection and the automatic compaction all come from it.
 opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
 ```
 
-Restart OpenCode, then start a new session. The plugin creates
-`~/.config/opencode/DBUSVN`, copies the commands into
-`~/.config/opencode/commands`, and loads `AGENT.md` into every request. With
-`#main` it re-checks the branch at startup and once a day.
+Restart OpenCode, then start a new session. The plugin registers the slash
+commands and the `dbusvn` skill itself, loads `AGENT.md` into every request, and
+stores its data in `%APPDATA%\dbusvn` on Windows or `~/.config/dbusvn` elsewhere
+(or `$XDG_CONFIG_HOME/dbusvn`). Nothing is copied into
+`~/.config/opencode/commands`. With `#main` it re-checks the branch at startup
+and once a day.
 
-A clone also works: keep it at `~/.config/opencode/DBUSVN`, then set
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugins": ["./DBUSVN"],
-  "instructions": ["~/.config/opencode/DBUSVN/AGENT.md"]
-}
-```
-
-and `git pull` in the folder when you want a newer version.
+A clone also works: point `plugins` at the checkout and skip any `instructions`
+entry. Run `git pull` there when you want a newer version.
 
 ## Use
 
@@ -41,7 +34,10 @@ and `git pull` in the folder when you want a newer version.
 ## Uninstall
 
 ```powershell
-node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
+node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes
 ```
+
+On macOS or Linux:
+`node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`
 
 Full details: [INSTALL.md](../INSTALL.md).
