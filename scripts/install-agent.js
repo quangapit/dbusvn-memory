@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Quick install for agents that read a rules file instead of OpenCode plugins.
-// Usage: npx -y github:quangapit/dbusvn-memory <agent>
+// Usage: npx -y github:quangapit/dbusvn-memory#main <agent>
 // Copies the protocol and CLI into ./DBUSVN, then appends the protocol to the
 // host's rules file. Records are never overwritten.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -72,7 +72,7 @@ const appendRules = (file) => {
 const agent = process.argv[2];
 
 if (!agent || agent === "--help" || agent === "-h") {
-  console.log(`Usage: npx -y github:quangapit/dbusvn-memory <agent>
+  console.log(`Usage: npx -y github:quangapit/dbusvn-memory#main <agent>
 
 Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
   process.exit(agent ? 0 : 1);
