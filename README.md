@@ -114,7 +114,7 @@ can run the CLI if it has shell access.
 Each host has a page with its exact paths and removal steps under
 [install/](install/README.md).
 
-## Commands in OpenCode
+## Commands in AI
 
 | Command | What it does |
 |---|---|
