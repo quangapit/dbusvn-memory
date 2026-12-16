@@ -67,7 +67,7 @@ assert.match(event.system[0].text, /Data folder: .*dbusvn/, "protocol names the 
 await commands.get("memory").execute({ sessionID: "s", prompt: { text: "" }, delivery: "steer" });
 await commands.get("train").execute({ sessionID: "s", prompt: { text: "yes" }, delivery: "steer" });
 assert.equal(prompts.length, 2, "commands send a prompt");
-assert.match(prompts[0].text, /Call the `memory` tool/, "command template used");
+assert.match(prompts[0].text, /dbusvn-commands\.js memory/, "command template used");
 assert.match(prompts[1].text, /arguments: yes/, "command arguments substituted");
 
 const report = await tools.get("memory").execute({});

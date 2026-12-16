@@ -32,7 +32,8 @@ If the plugin install is not an option, run the fallback command and append
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-Records live in `DBUSVN/memory/*.md`. Hermes has no DBUSVN slash commands.
+Records live in `DBUSVN/memory/*.md`. Hermes lists the bundled skill as `/dbusvn`;
+it has no `/memory` or `/train` of its own.
 
 ## Uninstall
 

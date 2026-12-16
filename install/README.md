@@ -68,9 +68,11 @@ Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
 ## What OpenCode adds
 
-The plugin is where the palette commands, the four tools and the automatic
-compaction come from. Outside OpenCode the agent edits `DBUSVN/memory/*.md`
-directly by following the protocol, and runs the CLI when a report is needed.
+OpenCode, Claude Code, Codex, Copilot CLI, Gemini CLI and Antigravity all read the
+five `commands/*.md` entries. What only OpenCode adds is the four tools, the
+protocol injection on every request and the automatic compaction. Elsewhere the
+agent edits `DBUSVN/memory/*.md` by following the protocol or skill, and runs the
+CLI when a report is needed.
 
 ## Uninstall
 

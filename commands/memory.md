@@ -1,0 +1,13 @@
+---
+description: Memory records, usage percentage and categories
+---
+
+Show the DBUSVN memory report.
+
+- If a `memory` tool exists, call it with no arguments.
+- Otherwise run `node DBUSVN/scripts/dbusvn-commands.js memory`. An OpenCode install
+  keeps its data outside the project, in `%APPDATA%\dbusvn` on Windows or
+  `~/.config/dbusvn` elsewhere; use that path instead of `DBUSVN`.
+
+Show the output verbatim. Do not summarize or add commentary unless the user asks
+for it.

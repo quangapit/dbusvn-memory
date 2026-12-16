@@ -123,10 +123,17 @@ run the CLI when it has shell access.
 Each host has a page with its exact paths and removal steps under
 [install/](install/README.md).
 
-## Commands in OpenCode
+## Commands
 
-These exist only in OpenCode. Other hosts ask for the same work in plain words, or
-use the standalone CLI.
+The five commands ship as `commands/*.md` at the plugin root, so every host that
+reads plugin commands picks them up: OpenCode, Claude Code, Codex, GitHub Copilot
+CLI, Gemini CLI and Antigravity. Call them as `/memory`, or namespaced as
+`/dbusvn:memory`, depending on the host.
+
+Kimi Code, Devin, Grok Build, Pi, Hermes, Qoder and OpenClaw load the `dbusvn`
+skill instead, so you get one `/dbusvn` command there and ask in words for the
+rest. Rules-file hosts (Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed,
+CodeWhale) have no commands; ask in words or run the CLI.
 
 | Command | What it does |
 |---|---|

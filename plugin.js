@@ -80,7 +80,7 @@ const parseFrontmatter = (text) => {
 };
 
 const readCommands = () => {
-  const dir = join(pluginRoot, "scripts", "commands");
+  const dir = join(pluginRoot, "commands");
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((file) => file.endsWith(".md"))

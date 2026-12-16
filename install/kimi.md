@@ -31,8 +31,8 @@ and at `AGENT.md` as the system prompt. Records stay in the project.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent follows the skill and edits `DBUSVN/memory/*.md` directly. There are no
-DBUSVN slash commands in Kimi Code.
+The agent follows the skill and edits `DBUSVN/memory/*.md` directly. Kimi lists the
+skill as `/dbusvn`.
 
 ## Uninstall
 

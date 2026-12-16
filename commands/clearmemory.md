@@ -1,0 +1,19 @@
+---
+description: Permanently delete all memory (no backup). Add yes to confirm
+---
+
+The user invoked /clearmemory with arguments: $ARGUMENTS
+
+- If the arguments contain `yes`: delete and report the result.
+- Otherwise: show the warning only, then tell the user to run `/clearmemory yes` to
+  confirm. Never clear without an explicit yes.
+
+Use the `clearmemory` tool when it exists (OpenCode). Otherwise run one of these
+and show the output verbatim:
+
+```bash
+node DBUSVN/scripts/dbusvn-commands.js clearmemory
+node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
+```
+
+`/clearmemory yes` deletes every record: nothing is archived, copied or backed up.

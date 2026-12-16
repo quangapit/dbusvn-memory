@@ -32,7 +32,8 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill, writes records into `DBUSVN/memory` and can run the
-CLI through its shell tool. There are no DBUSVN slash commands in Devin CLI.
+CLI through its shell tool. Devin exposes the skill as `/dbusvn`; ask there for the
+memory report and the rest.
 
 ## Uninstall
 

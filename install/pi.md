@@ -32,7 +32,7 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill and edits `DBUSVN/memory/*.md` directly. It can run the
-CLI when it has shell access. There are no DBUSVN slash commands in Pi.
+CLI when it has shell access. Pi lists the skill as `/dbusvn`.
 
 ## Uninstall
 

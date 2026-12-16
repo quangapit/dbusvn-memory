@@ -43,11 +43,11 @@ for (const file of [
 ]) {
   assert.equal(json(file).license, "MIT", `${file}: license`);
 }
-for (const dir of ["skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/", ".kimi-plugin/", ".cursor/", ".windsurf/", ".clinerules/", ".kiro/", ".agents/"]) {
+for (const dir of ["commands/", "skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/", ".kimi-plugin/", ".cursor/", ".windsurf/", ".clinerules/", ".kiro/", ".agents/"]) {
   assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
 }
-assert.ok(existsSync(join(ROOT, "scripts/commands/memory.md")), "OpenCode commands live under scripts/");
-assert.ok(!existsSync(join(ROOT, "commands")), "no top-level commands/ that Claude would auto-load");
+assert.ok(existsSync(join(ROOT, "commands/memory.md")), "commands/ ships the slash commands");
+assert.ok(!existsSync(join(ROOT, "scripts/commands")), "commands live at the plugin root, where hosts scan for them");
 
 const claude = json(".claude-plugin/plugin.json");
 assert.equal(claude.license, "MIT", "claude license");

@@ -32,7 +32,8 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
-CLI when it has shell access.
+CLI when it has shell access. Antigravity also turns `commands/*.md` into skills,
+so `/dbusvn:memory` and the rest work as slash commands.
 
 ## Uninstall
 

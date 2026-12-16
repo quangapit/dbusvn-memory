@@ -37,6 +37,7 @@
     "plugin.yaml",
     "gemini-extension.json",
     "assets/",
+    "commands/",
     "skills/",
     "memory/",
     "knowledge/",

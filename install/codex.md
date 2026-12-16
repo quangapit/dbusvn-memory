@@ -35,7 +35,9 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 Records live in `DBUSVN/memory/*.md`. The agent edits them directly and runs the
-CLI through its shell tool. Codex has no DBUSVN slash commands.
+CLI through its shell tool. The plugin also ships `commands/*.md`, which Codex
+exposes as `/dbusvn:memory`, `/dbusvn:train`, `/dbusvn:cleanr`,
+`/dbusvn:clearmemory` and `/dbusvn:compact`.
 
 ## Uninstall
 

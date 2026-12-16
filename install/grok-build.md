@@ -41,7 +41,7 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
-CLI when it has shell access. There are no DBUSVN slash commands in Grok Build.
+CLI when it has shell access. Grok shows the skill as `/dbusvn`.
 
 ## Uninstall
 

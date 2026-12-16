@@ -108,9 +108,10 @@ node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 ```
 
-Outside OpenCode there is no `/memory`, `/train` or `/compact`. The agent follows
-`AGENT.md` and writes the same files, and the CLI gives you the report when you
-want one.
+The five commands live in `commands/` at the repo root, so Claude Code, Codex,
+Copilot CLI, Gemini CLI and Antigravity read them straight from the plugin. On the
+other hosts the agent follows `AGENT.md` and writes the same files, and the CLI
+gives you the report when you want one.
 
 ## Important
 

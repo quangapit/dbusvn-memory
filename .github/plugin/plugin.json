@@ -14,5 +14,6 @@
     "agents",
     "markdown"
   ],
+  "commands": "commands/",
   "skills": "skills/"
 }

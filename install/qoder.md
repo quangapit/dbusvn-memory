@@ -34,8 +34,8 @@ append it to `AGENTS.md`.
 node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
-The agent edits `DBUSVN/memory/*.md` following the skill or rule file. There are
-no DBUSVN slash commands in Qoder.
+The agent edits `DBUSVN/memory/*.md` following the skill or rule file. Qoder lists
+the skill as `/dbusvn`; there is no `/memory` or `/train` of its own.
 
 ## Uninstall
 

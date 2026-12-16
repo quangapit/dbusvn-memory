@@ -34,7 +34,9 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
-CLI when it has shell access. There are no DBUSVN slash commands in Claude Code.
+CLI when it has shell access. The plugin also ships `commands/*.md`, so Claude Code
+gives you `/dbusvn:memory`, `/dbusvn:train`, `/dbusvn:cleanr`,
+`/dbusvn:clearmemory` and `/dbusvn:compact`.
 
 ## Uninstall
 

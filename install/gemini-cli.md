@@ -32,7 +32,9 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill and edits `DBUSVN/memory/*.md` directly. It can run the
-CLI with its shell tool. Gemini CLI has no DBUSVN `/memory` or `/train`.
+CLI with its shell tool. The extension also registers the five `commands/*.md`
+entries, so `/memory`, `/train`, `/cleanr`, `/clearmemory` and `/compact` show up
+in Gemini CLI.
 
 ## Uninstall
 
