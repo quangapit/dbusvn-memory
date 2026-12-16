@@ -1,6 +1,6 @@
 # Codex (CLI, IDE extension, desktop)
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main codex`. The steps below are the manual equivalent.
+Quick install: `npx -y github:quangapit/dbusvn-memory#main codex`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. The steps below are the manual equivalent.
 
 All three surfaces read `AGENTS.md`; none loads DBUSVN as a plugin.
 

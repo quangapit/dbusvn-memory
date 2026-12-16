@@ -29,6 +29,10 @@ dependencies. `#main` follows the branch, so a later run also picks up newer
 commits. OpenCode is the only host with a real plugin command and gets tools
 plus slash commands; the others read the protocol and use the CLI.
 
+Each host also has its own bin, with no argument:
+`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex` (name is `dbusvn-`
+plus the id above). Inside a checkout, `node bin/<id>.js` does the same.
+
 Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
 ## Common setup (manual)

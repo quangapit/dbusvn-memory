@@ -6,7 +6,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SOURCE = dirname(dirname(fileURLToPath(import.meta.url)));
 const MARKER = "# AGENT.md — AI Memory & Self-Learning Instructions";
@@ -69,44 +69,51 @@ const appendRules = (file) => {
   return target;
 };
 
-const agent = process.argv[2];
-
-if (!agent || agent === "--help" || agent === "-h") {
-  console.log(`Usage: npx -y github:quangapit/dbusvn-memory#main <agent>
+/* Run one host install and return the process exit code. */
+export const install = (agent) => {
+  if (!agent || agent === "--help" || agent === "-h") {
+    console.log(`Usage: npx -y github:quangapit/dbusvn-memory#main <agent>
+Host bin: npx -y -p github:quangapit/dbusvn-memory#main dbusvn-<agent>
 
 Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
-  process.exit(agent ? 0 : 1);
-}
+    return agent ? 0 : 1;
+  }
 
-if (agent === "opencode") {
-  console.log('OpenCode uses the plugin, not a rules file:\n');
-  console.log('  opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g');
-  console.log("\nRestart OpenCode afterwards.");
-  process.exit(0);
-}
+  if (agent === "opencode") {
+    console.log("OpenCode uses the plugin, not a rules file:\n");
+    console.log('  opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g');
+    console.log("\nRestart OpenCode afterwards.");
+    return 0;
+  }
 
-if (agent === "openclaw") {
-  const target = join(homedir(), ".openclaw", "skills", "dbusvn", "SKILL.md");
-  const frontmatter =
-    '---\nname: dbusvn\ndescription: Persistent file-based memory. Check DBUSVN memory before work and record decisions, preferences and fixed bugs afterwards.\n---\n\n';
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, frontmatter + protocol);
+  if (agent === "openclaw") {
+    const target = join(homedir(), ".openclaw", "skills", "dbusvn", "SKILL.md");
+    const frontmatter =
+      '---\nname: dbusvn\ndescription: Persistent file-based memory. Check DBUSVN memory before work and record decisions, preferences and fixed bugs afterwards.\n---\n\n';
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, frontmatter + protocol);
+    const dest = installData();
+    console.log(`Installed skill: ${target}`);
+    console.log(`Protocol and CLI: ${dest}`);
+    console.log(`Report: node ${dest}/scripts/dbusvn-commands.js memory`);
+    return 0;
+  }
+
+  if (!TARGETS[agent]) {
+    console.error(`Unknown agent: ${agent}`);
+    console.error(`Known: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
+    return 1;
+  }
+
   const dest = installData();
-  console.log(`Installed skill: ${target}`);
-  console.log(`Protocol and CLI: ${dest}`);
+  const rules = appendRules(TARGETS[agent]);
+  console.log(`Installed protocol: ${rules}`);
+  console.log(`CLI: ${dest}`);
   console.log(`Report: node ${dest}/scripts/dbusvn-commands.js memory`);
-  process.exit(0);
-}
+  console.log("Start a session and say: check DBUSVN memory before starting.");
+  return 0;
+};
 
-if (!TARGETS[agent]) {
-  console.error(`Unknown agent: ${agent}`);
-  console.error(`Known: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
-  process.exit(1);
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  process.exit(install(process.argv[2]));
 }
-
-const dest = installData();
-const rules = appendRules(TARGETS[agent]);
-console.log(`Installed protocol: ${rules}`);
-console.log(`CLI: ${dest}`);
-console.log(`Report: node ${dest}/scripts/dbusvn-commands.js memory`);
-console.log("Start a session and say: check DBUSVN memory before starting.");

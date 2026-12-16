@@ -1,6 +1,6 @@
 # Devin CLI
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main devin-cli`. The steps below are the manual equivalent.
+Quick install: `npx -y github:quangapit/dbusvn-memory#main devin-cli`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-devin-cli`. The steps below are the manual equivalent.
 
 - **Rules file:** `AGENTS.md` in the project.
 - **Plugin:** none. `devin plugins install` expects a Devin plugin; DBUSVN does

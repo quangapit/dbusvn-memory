@@ -8,6 +8,19 @@
     ".": "./plugin.js"
   },
   "bin": {
-    "dbusvn": "./scripts/install-agent.js"
+    "dbusvn": "./scripts/install-agent.js",
+    "dbusvn-claude-code": "./bin/claude-code.js",
+    "dbusvn-codex": "./bin/codex.js",
+    "dbusvn-copilot-cli": "./bin/copilot-cli.js",
+    "dbusvn-gemini-cli": "./bin/gemini-cli.js",
+    "dbusvn-pi": "./bin/pi.js",
+    "dbusvn-devin-cli": "./bin/devin-cli.js",
+    "dbusvn-grok-build": "./bin/grok-build.js",
+    "dbusvn-hermes": "./bin/hermes.js",
+    "dbusvn-qoder": "./bin/qoder.js",
+    "dbusvn-antigravity": "./bin/antigravity.js",
+    "dbusvn-openclaw": "./bin/openclaw.js",
+    "dbusvn-deepseek-harness": "./bin/deepseek-harness.js",
+    "dbusvn-opencode": "./bin/opencode.js"
   }
 }

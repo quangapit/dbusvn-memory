@@ -1,6 +1,6 @@
 # Antigravity CLI
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main antigravity`. The steps below are the manual equivalent.
+Quick install: `npx -y github:quangapit/dbusvn-memory#main antigravity`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-antigravity`. The steps below are the manual equivalent.
 
 - **Rules file:** `AGENTS.md` in the project. Antigravity reads workspace rules
   from it.

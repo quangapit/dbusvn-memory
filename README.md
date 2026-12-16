@@ -72,6 +72,16 @@ host's rules file (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`,
 overwrites records. Run it again to refresh `AGENTS.md` and `scripts/`;
 `#main` follows the branch, so a later run also picks up newer commits.
 
+Every host also has its own bin, which needs no argument:
+
+```bash
+npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex
+```
+
+The bin name is `dbusvn-` plus the id in the table above
+(`dbusvn-claude-code`, `dbusvn-copilot-cli`, `dbusvn-deepseek-harness`, ...,
+`dbusvn-opencode`). Inside a checkout, `node bin/<id>.js` does the same.
+
 The installer is [`scripts/install-agent.js`](scripts/install-agent.js) in this
 repository: plain Node.js, no dependencies, no compiled binary. Offline or
 without npm? Do the same steps by hand:

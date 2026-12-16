@@ -100,5 +100,17 @@ assert.ok(existsSync(join(home, ".openclaw", "skills", "dbusvn", "SKILL.md")), "
 assert.match(run(["opencode"], claw), /opencode plugin "dbusvn@/, "opencode prints the plugin command");
 assert.throws(() => run(["nope"], claw), (error) => error.status === 1, "unknown id fails");
 
+/* Host-specific bins must exist and do the same install. */
+const binDir = join(pkg, "bin");
+if (existsSync(binDir)) {
+  for (const agent of [...Object.keys(agents), "openclaw", "opencode"]) {
+    assert.ok(existsSync(join(binDir, `${agent}.js`)), `${agent}: bin exists`);
+  }
+  const binCwd = join(tmp, "bin");
+  mkdirSync(binCwd, { recursive: true });
+  execFileSync(process.execPath, [join(binDir, "qoder.js")], { cwd: binCwd, stdio: "ignore" });
+  assert.ok(existsSync(join(binCwd, ".qoder", "rules", "dbusvn.md")), "host bin installs");
+}
+
 rmSync(tmp, { recursive: true, force: true });
 console.log("self-check ok");

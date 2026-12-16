@@ -60,6 +60,12 @@ into the host's rules file (`CLAUDE.md`, `AGENTS.md`,
 OpenClaw skill) and never overwrites records. Run it again to refresh the rules
 file and `scripts/`.
 
+Each host also has its own bin, with no argument:
+`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. The name is
+`dbusvn-` plus the agent id in the table (`dbusvn-claude-code`,
+`dbusvn-copilot-cli`, `dbusvn-deepseek-harness`, `dbusvn-opencode`, ...). Inside
+a checkout, `node bin/<id>.js` does the same.
+
 By hand:
 
 1. Clone the repository as `DBUSVN/` in your project root.

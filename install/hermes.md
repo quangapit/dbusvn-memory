@@ -1,6 +1,6 @@
 # Hermes Agent
 
-Quick install: `npx -y github:quangapit/dbusvn-memory#main hermes`. The steps below are the manual equivalent.
+Quick install: `npx -y github:quangapit/dbusvn-memory#main hermes`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-hermes`. The steps below are the manual equivalent.
 
 - **Rules file:** `AGENTS.md` if your Hermes build reads it; otherwise paste the
   protocol into the system-prompt or rules setting it provides.
