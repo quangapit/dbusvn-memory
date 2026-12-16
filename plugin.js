@@ -307,4 +307,37 @@ export default {
       });
     });
   },
+
+  /* OpenCode 1.19.x calls server() instead of setup(). Same three jobs through
+     the V1 hook names: commands and the skill path go into the config hook, and
+     the protocol is appended to the system prompt. */
+  async server() {
+    return {
+      config: async (config) => {
+        config.command ??= {};
+        for (const { name, description, template } of readCommands()) {
+          config.command[name] = { description, template };
+        }
+        config.skills ??= {};
+        config.skills.paths ??= [];
+        const dir = join(pluginRoot, "skills");
+        if (!config.skills.paths.includes(dir)) config.skills.paths.push(dir);
+      },
+
+      "experimental.chat.system.transform": async (_input, output) => {
+        if (!Array.isArray(output?.system)) return;
+        const agentFile = join(pluginRoot, "AGENT.md");
+        if (!existsSync(agentFile)) return;
+        const protocol = readFileSync(agentFile, "utf8");
+        const text = existsSync(join(process.cwd(), "DBUSVN"))
+          ? protocol
+          : protocol.replace(
+              PROTOCOL_MARKER,
+              `${PROTOCOL_MARKER}\n\nData folder: ${globalDataRoot}. Paths written as \`DBUSVN/...\` below refer to it.`
+            );
+        if (output.system.some((part) => String(part ?? "").includes(PROTOCOL_MARKER))) return;
+        output.system.push(text);
+      },
+    };
+  },
 };

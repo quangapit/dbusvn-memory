@@ -74,6 +74,22 @@ const report = await tools.get("memory").execute({});
 assert.match(String(report.content), /Total Records/, "memory tool runs");
 assert.equal(report.metadata?.totalRecords, 0, "templates start with no records");
 
+/* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
+const legacy = await plugin.server();
+const legacyConfig = { command: {}, skills: {} };
+await legacy.config(legacyConfig);
+assert.deepEqual(
+  Object.keys(legacyConfig.command).sort(),
+  ["cleanr", "clearmemory", "compact", "memory", "train"],
+  "V1 commands registered in the config hook"
+);
+assert.match(legacyConfig.command.memory.template, /dbusvn-commands\.js memory/, "V1 command template used");
+assert.ok(legacyConfig.skills.paths.some((dir) => dir.endsWith("skills")), "V1 skill path registered");
+const legacyOutput = { system: [] };
+await legacy["experimental.chat.system.transform"]({}, legacyOutput);
+assert.equal(legacyOutput.system.length, 1, "V1 protocol injected");
+assert.match(legacyOutput.system[0], /Data folder: .*dbusvn/, "V1 protocol names the data folder");
+
 /* A new package version must refresh the copied scripts, not the records. */
 writeFileSync(join(dataRoot, "scripts", "dbusvn-commands.js"), "stale");
 await plugin.setup(ctx);
