@@ -10,11 +10,14 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const json = (file) => JSON.parse(read(file));
 const pkg = json("package.json");
+/* Codex keeps its manifest inside the plugin folder it uploads, so the root
+   has no .codex-plugin/ of its own: two would look like two plugins. */
+const CODEX = "plugins/dbusvn/.codex-plugin/plugin.json";
 
 const manifests = [
   ".claude-plugin/marketplace.json",
   ".claude-plugin/plugin.json",
-  ".codex-plugin/plugin.json",
+  CODEX,
   ".agents/plugins/marketplace.json",
   ".github/plugin/marketplace.json",
   ".github/plugin/plugin.json",
@@ -36,14 +39,14 @@ for (const file of manifests) {
 assert.equal(pkg.license, "MIT", "package license");
 assert.ok(pkg.description && pkg.repository?.url && pkg.author?.name, "package metadata");
 for (const file of [
-  ".codex-plugin/plugin.json",
+  CODEX,
   ".github/plugin/plugin.json",
   ".devin-plugin/plugin.json",
   ".qoder-plugin/plugin.json",
 ]) {
   assert.equal(json(file).license, "MIT", `${file}: license`);
 }
-for (const dir of ["commands/", "skills/", "scripts/", "memory/", "assets/", ".antigravity-plugin/", ".hermes-plugin/", ".kimi-plugin/", ".cursor/", ".windsurf/", ".clinerules/", ".kiro/", ".agents/"]) {
+for (const dir of ["commands/", "skills/", "scripts/", "memory/", "assets/", "plugins/", ".antigravity-plugin/", ".hermes-plugin/", ".kimi-plugin/", ".cursor/", ".windsurf/", ".clinerules/", ".kiro/", ".agents/"]) {
   assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
 }
 assert.ok(existsSync(join(ROOT, "commands/memory.md")), "commands/ ships the slash commands");
@@ -70,14 +73,19 @@ assert.ok(existsSync(join(ROOT, antigravity.logo)), "antigravity logo exists");
 /* agy reads a root plugin.json instead of .antigravity-plugin/ when both exist. */
 assert.ok(!existsSync(join(ROOT, "plugin.json")), "no root plugin.json alongside the Antigravity manifest");
 
-assert.equal(json(".codex-plugin/plugin.json").skills, "./skills/", "codex skills path");
-assert.deepEqual(json(".codex-plugin/plugin.json").hooks, {}, "codex declares no hooks");
-const codexInterface = json(".codex-plugin/plugin.json").interface;
+assert.equal(json(CODEX).skills, "./skills/", "codex skills path");
+assert.deepEqual(json(CODEX).hooks, {}, "codex declares no hooks");
+const codexInterface = json(CODEX).interface;
 for (const field of ["displayName", "shortDescription", "longDescription", "developerName", "category", "brandColor", "composerIcon", "logo", "websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
   assert.ok(codexInterface[field], `codex interface ${field}`);
 }
-assert.ok(existsSync(join(ROOT, codexInterface.composerIcon)), "codex composer icon exists");
-assert.ok(existsSync(join(ROOT, codexInterface.logo)), "codex logo exists");
+/* Icon paths resolve against the Codex plugin folder, not the repo root. */
+const codexDir = CODEX.replace(/\/\.codex-plugin\/plugin\.json$/, "");
+assert.ok(existsSync(join(ROOT, codexDir, codexInterface.composerIcon)), "codex composer icon exists");
+assert.ok(existsSync(join(ROOT, codexDir, codexInterface.logo)), "codex logo exists");
+/* Only one .codex-plugin/ may exist in the archive, or the uploader sees two
+   plugins and answers "Expected a single plugin archive". */
+assert.ok(!existsSync(join(ROOT, ".codex-plugin")), "no root .codex-plugin alongside plugins/dbusvn");
 /* A marketplace archive upload only accepts plugins stored inside the archive,
    so the .agents entry must be `source: local` with a path that holds a
    .codex-plugin/plugin.json. */

@@ -103,8 +103,6 @@ const codexPlugin = () => {
     cpSync(join(ROOT, from), join(ROOT, to));
   };
   const files = [];
-  copy(".codex-plugin/plugin.json", `${PLUGIN}/.codex-plugin/plugin.json`);
-  files.push(`${PLUGIN}/.codex-plugin/plugin.json`);
   for (const asset of readdirSync(join(ROOT, "assets"))) {
     copy(`assets/${asset}`, `${PLUGIN}/assets/${asset}`);
     files.push(`${PLUGIN}/assets/${asset}`);

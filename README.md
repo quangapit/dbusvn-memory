@@ -230,10 +230,11 @@ Templates are copied once. After that an update refreshes `AGENT.md` and
 `scripts/`, and leaves the records alone.
 
 The repo also carries the native plugin manifests (`.claude-plugin/`,
-`.codex-plugin/`, `.github/plugin/`, `.qoder-plugin/`, `.kimi-plugin/`,
-`gemini-extension.json`, `plugin.yaml` and the rest) and the protocol payloads
-`skills/dbusvn/SKILL.md` and the per-host rules files (`.cursor/`, `.windsurf/`,
-`.clinerules/`, `.kiro/`, `.agents/`, `.qoder/rules/`), which
+`.github/plugin/`, `.qoder-plugin/`, `.kimi-plugin/`,
+`gemini-extension.json`, `plugin.yaml` and the rest), the Codex plugin folder
+`.agents/plugins/marketplace.json` points at (`plugins/dbusvn/`), and the protocol
+payloads `skills/dbusvn/SKILL.md` and the per-host rules files (`.cursor/`,
+`.windsurf/`, `.clinerules/`, `.kiro/`, `.agents/`, `.qoder/rules/`), which
 `scripts/build-skill.js` generates from `AGENT.md`. `scripts/check-manifests.js`
 keeps their versions, paths and payload in sync.
 

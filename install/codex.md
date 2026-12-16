@@ -2,7 +2,7 @@
 
 Native install: `codex plugin marketplace add quangapit/dbusvn-memory`, then `codex plugin add dbusvn@dbusvn`. Fallback: `npx -y github:quangapit/dbusvn-memory#main codex`.
 
-The repo ships `.codex-plugin/plugin.json` and the protocol as
+The repo ships `plugins/dbusvn/` with its own `.codex-plugin/plugin.json` and the protocol as
 `skills/dbusvn/SKILL.md`. Codex applies the skill natively, and records stay in the
 project. The same plugin serves the CLI, the IDE extension and the desktop app.
 
