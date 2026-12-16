@@ -258,11 +258,3 @@ among others.
 
 Records live in `DBUSVN/memory` and go with the folder. Copy it somewhere else
 first if you want to keep them.
-
-## Requirements
-
-OpenCode 1.19.x for the plugin. The installer and the CLI need Node.js 18 or
-newer and nothing else. There are no runtime dependencies.
-
-Tested on OpenCode 1.19.6 under Windows. Reports are terminal text, and tool
-results come back without ANSI codes.
