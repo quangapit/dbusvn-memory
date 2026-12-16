@@ -1,18 +1,17 @@
 # DBUSVN Memory
 
-DBUSVN gives a coding agent a memory that survives between sessions. Rules,
-decisions, preferences, bugs that got fixed: the agent reads them before it
-starts work and adds to them when it's done, so the same problem doesn't get
-debugged twice.
+DBUSVN gives a coding agent a memory that outlives the session. Decisions, rules,
+preferences, finished tasks and solved bugs live in Markdown files on disk. The
+agent reads them before starting work and adds to them when it is done, so the same
+problem does not get debugged twice.
 
-Records are Markdown files on disk. Nothing runs on a port, nothing is uploaded,
-and the agent can read the whole history with `cat` if it wants to.
+Nothing listens on a port, nothing leaves the machine, and the whole history stays
+readable with `cat`.
 
 It works with OpenCode, Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Pi,
 Devin, Grok Build, Hermes, Qoder, Antigravity, OpenClaw and the deepseek harness.
-Most of them install DBUSVN as a native plugin. The rest use the small installer
-in this repo. OpenCode is the only host that also gets the slash commands and
-the built-in tools.
+Ten of them install a native plugin. The other three use the installer that ships
+in this repo.
 
 ## Install
 
@@ -31,12 +30,11 @@ the built-in tools.
 | Grok Build | `npx -y github:quangapit/dbusvn-memory#main grok-build` |
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
-| Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` (then edit `AGENTS.md`) |
+| Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` then point the agent at `AGENTS.md` |
 
-OpenCode sets itself up and is covered below. The other nine hosts install a
-native plugin. It carries the protocol as a skill, so the host knows how memory
-works without an extra rules file. Records belong to the project, and the agent
-creates them on first use:
+OpenCode is covered in its own section below. The other nine plugin hosts carry
+the protocol as a skill, so the host knows how memory works without a rules file.
+Records belong to the project, and the agent creates them on first use:
 
 ```bash
 npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
@@ -47,23 +45,23 @@ The host id is the same one the installer takes: `claude-code`, `codex`,
 `antigravity`. The command copies scripts and blank records into `./DBUSVN` and
 leaves every rules file alone.
 
-Grok Build, OpenClaw and the deepseek harness have no native install command
-yet. For those, the installer does the whole job: it copies the data folder and
-writes the protocol where the host reads it, a rules file or the OpenClaw skill.
-Records already on disk stay as they are, so running it again is an update.
+Grok Build, OpenClaw and the deepseek harness have no native plugin command yet.
+For them the installer does the whole job: it copies the data folder and writes
+the protocol where the host reads it, a rules file or the OpenClaw skill. Records
+already on disk stay as they are, so running it again is an update.
 
 ### OpenCode
 
 OpenCode is the one host that sets itself up. Restart it after installing the
 plugin and open a new session. The plugin registers the five slash commands and
-the `dbusvn` skill itself, so nothing is copied into `~/.config/opencode/commands`.
-It adds `AGENT.md` to every request and keeps its data in a separate folder, the
-same idea as `~/.config/ponytail`:
+the `dbusvn` skill itself, so nothing is copied into
+`~/.config/opencode/commands`. It adds `AGENT.md` to every request and keeps its
+data in its own folder, the same idea as `~/.config/ponytail`:
 
 - Windows: `%APPDATA%\dbusvn`
 - macOS and Linux: `~/.config/dbusvn` (or `$XDG_CONFIG_HOME/dbusvn`)
 
-The folder is created on first start with empty templates. If a project has its
+The folder is created on first start with empty templates. If the project has its
 own `DBUSVN/` folder, that one is used instead.
 
 The `#main` at the end is what keeps it fresh. OpenCode checks that branch at
@@ -71,17 +69,17 @@ startup and then once a day, and reloads after a newer commit lands. Pin a tag
 instead if you want it to change only when you say so.
 
 Older builds record the entry under `plugin` rather than `plugins`. If `/memory`
-doesn't appear after a restart, move the string across.
+does not appear after a restart, move the string across.
 
-A clone works too: point `plugins` at the checkout, skip any `instructions`
-entry because the plugin injects the protocol, and run `git pull` there when you
-want a newer version.
+A clone works too: point `plugins` at the checkout, skip any `instructions` entry
+because the plugin injects the protocol, and run `git pull` there when you want a
+newer version.
 
 ### Native plugin hosts
 
 The plugin skill tells the agent to run the data-only command when a project has
-no `DBUSVN/` folder yet. You can also run it yourself before the first session.
-It is safe to repeat: existing records are left alone.
+no `DBUSVN/` folder yet. You can also run it yourself before the first session. It
+is safe to repeat, because existing records are left alone.
 
 ### Bins and manual install
 
@@ -94,7 +92,7 @@ npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex
 Take `dbusvn-` and add the id. From a checkout, `node bin/<id>.js` does the same.
 
 The installer is one file, [`scripts/install-agent.js`](scripts/install-agent.js),
-with no dependencies. When npm isn't an option, do it by hand:
+with no dependencies. When npm is not an option, do it by hand:
 
 ```bash
 git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN
@@ -106,16 +104,16 @@ CLAUDE.md`. Append rather than replace; a rules file that already has content ca
 carry the protocol as one more section.
 
 Outside OpenCode you lose the slash commands, the tools and the auto-compaction.
-The agent still follows the protocol, edits `DBUSVN/memory/*.md` directly, and
-can run the CLI if it has shell access.
+The agent still follows the protocol, edits `DBUSVN/memory/*.md` directly, and can
+run the CLI when it has shell access.
 
 Each host has a page with its exact paths and removal steps under
 [install/](install/README.md).
 
 ## Commands in OpenCode
 
-These exist only in OpenCode. Other hosts ask for the same work in plain words,
-or use the standalone CLI.
+These exist only in OpenCode. Other hosts ask for the same work in plain words, or
+use the standalone CLI.
 
 | Command | What it does |
 |---|---|
@@ -142,35 +140,35 @@ one-off values and anything secret get dropped, and counted so the report has
 something to say at the end.
 
 `/train confirm` stops the mode and prints the same card style as `/memory`.
-`/train save` stores whatever is still missing first, then stops. Counters live
-in `MEMORY_STATE.json`, which is why the mode carries across messages.
+`/train save` stores whatever is still missing first, then stops. Counters live in
+`MEMORY_STATE.json`, which is why the mode carries across messages.
 
 ### Fix playbook
 
-`memory/FIX_PLAYBOOK.md` holds the bugs that were already solved. Symptom is the
-error text exactly as it appeared, then one line of cause, the fix in order, and a
-command that proves it. Repeated operations get a `HOW-###` entry instead. The
-agent searches the file before debugging and appends an entry after a fix. That
-habit is the part that pays off over months.
+`memory/FIX_PLAYBOOK.md` holds the bugs that were already solved. The symptom is
+the error text exactly as it appeared, followed by one line of cause, the fix in
+order, and a command that proves it. Repeated operations get a `HOW-###` entry
+instead. The agent searches the file before debugging and appends an entry after a
+fix. That habit is the part that pays off over months.
 
 ### Automatic compaction
 
 OpenCode compacts on its own when the context gets close to the limit. The plugin
-steps in earlier. Once a step's prompt crosses `DBUSVN_AUTO_COMPACT` percent of
-the window, 80 by default, it compacts once and then waits ten minutes before
-looking again.
+steps in earlier. Once a step's prompt crosses `DBUSVN_AUTO_COMPACT` percent of the
+window, 80 by default, it compacts once and then waits ten minutes before looking
+again.
 
 ```powershell
 setx DBUSVN_AUTO_COMPACT 70
 ```
 
-Set it to `0` if you'd rather OpenCode handled all of it.
+Set it to `0` if you would rather OpenCode handled all of it.
 
 ## Verify
 
-For a native plugin or the installer, `DBUSVN/memory/INDEX.md` should exist in
-the project after the data-only command runs. Ask the agent to check DBUSVN
-memory before starting work and it should read that folder.
+For a native plugin or the installer, `DBUSVN/memory/INDEX.md` should exist in the
+project after the data-only command runs. Ask the agent to check DBUSVN memory
+before starting work and it should read that folder.
 
 In OpenCode, also look for `memory/INDEX.md` in `%APPDATA%\dbusvn` on Windows or
 `~/.config/dbusvn` elsewhere. Type `/memory`: a card with counts means everything
@@ -189,7 +187,7 @@ DBUSVN/
 ├── AGENT.md                      memory protocol
 ├── scripts/
 │   ├── dbusvn-commands.js        /memory, /train, /cleanr, /clearmemory
-│   ├── uninstall.js              one-command removal for OpenCode
+│   ├── uninstall.js              removal for OpenCode
 │   └── memory-management/memory.js   add/update/search/delete/merge/archive/review
 ├── memory/                       rules, decisions, tasks, profile, fix playbook
 ├── knowledge/                    reusable technical knowledge and workflows
@@ -204,10 +202,11 @@ uses that one instead.
 Templates are copied once. After that an update refreshes `AGENT.md` and
 `scripts/`, and leaves the records alone.
 
-The repo itself also carries the native plugin manifests (`.claude-plugin/`,
+The repo also carries the native plugin manifests (`.claude-plugin/`,
 `.codex-plugin/`, `.github/plugin/`, `.qoder-plugin/`, `gemini-extension.json`,
-`plugin.yaml` and the rest) and `skills/dbusvn/SKILL.md`, which is generated from
-`AGENT.md` by `scripts/build-skill.js`.
+`plugin.yaml` and the rest) and `skills/dbusvn/SKILL.md`, which
+`scripts/build-skill.js` generates from `AGENT.md`. `scripts/check-manifests.js`
+keeps their versions, paths and payload in sync.
 
 ### Standalone CLI
 
@@ -221,8 +220,8 @@ node DBUSVN/scripts/dbusvn-commands.js clearmemory
 node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
 ```
 
-For an OpenCode package install, `DBUSVN` above is
-`%APPDATA%\dbusvn` on Windows or `~/.config/dbusvn` elsewhere.
+For an OpenCode package install, `DBUSVN` above is `%APPDATA%\dbusvn` on Windows
+or `~/.config/dbusvn` elsewhere.
 
 ## Troubleshooting
 
@@ -244,10 +243,11 @@ For an OpenCode package install, `DBUSVN` above is
 node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes
 ```
 
-On macOS or Linux use `node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`.
-Without `--yes` it prints what it would remove and stops there. With it, the
-script takes the `plugin` / `plugins` / `instructions` entries, the data folder,
-the cached package and any old files left in the OpenCode config folder.
+On macOS or Linux use
+`node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`.
+Without `--yes` it prints what it would remove and stops there. With it, the script
+takes the `plugin` / `plugins` / `instructions` entries, the data folder, the
+cached package and any old files left in the OpenCode config folder.
 
 ### Other hosts
 
@@ -258,3 +258,5 @@ among others.
 
 Records live in `DBUSVN/memory` and go with the folder. Copy it somewhere else
 first if you want to keep them.
+
+

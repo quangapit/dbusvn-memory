@@ -77,7 +77,7 @@ directly by following the protocol, and runs the CLI when a report is needed.
 |---|---|
 | Claude Code | the copied section of `CLAUDE.md` |
 | Codex, Copilot CLI, Gemini CLI, Pi, Devin, Grok, Hermes, deepseek harness, others | the copied rules file or section |
-| OpenCode | `node DBUSVN/scripts/uninstall.js --yes` |
+| OpenCode | `node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes` (use `~/.config/dbusvn` on macOS or Linux) |
 | Qoder | `.qoder/rules/dbusvn.md` |
 | OpenClaw | `~/.openclaw/skills/dbusvn/` |
 
