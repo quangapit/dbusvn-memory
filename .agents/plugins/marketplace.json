@@ -8,8 +8,7 @@
       "name": "dbusvn",
       "source": {
         "source": "url",
-        "url": "https://github.com/quangapit/dbusvn-memory.git",
-        "ref": "main"
+        "url": "./"
       },
       "policy": {
         "installation": "AVAILABLE",

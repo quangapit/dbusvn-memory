@@ -73,11 +73,16 @@ assert.ok(!existsSync(join(ROOT, "plugin.json")), "no root plugin.json alongside
 assert.equal(json(".codex-plugin/plugin.json").skills, "./skills/", "codex skills path");
 assert.deepEqual(json(".codex-plugin/plugin.json").hooks, {}, "codex declares no hooks");
 const codexInterface = json(".codex-plugin/plugin.json").interface;
-for (const field of ["displayName", "shortDescription", "longDescription", "developerName", "category", "brandColor", "composerIcon", "logo"]) {
+for (const field of ["displayName", "shortDescription", "longDescription", "developerName", "category", "brandColor", "composerIcon", "logo", "websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
   assert.ok(codexInterface[field], `codex interface ${field}`);
 }
 assert.ok(existsSync(join(ROOT, codexInterface.composerIcon)), "codex composer icon exists");
 assert.ok(existsSync(join(ROOT, codexInterface.logo)), "codex logo exists");
+/* A marketplace archive upload only accepts plugins stored inside the archive,
+   so the .agents entry must point at a local path, never a git URL. */
+const agentsSource = json(".agents/plugins/marketplace.json").plugins[0].source;
+assert.equal(agentsSource.source, "url", "agents marketplace source kind");
+assert.match(agentsSource.url, /^\.\/?$/, "agents marketplace plugin is local to the archive");
 assert.equal(json(".github/plugin/plugin.json").skills, "skills/", "copilot skills path");
 assert.equal(json(".qoder-plugin/plugin.json").rules, "./.qoder/rules/", "qoder rules path");
 assert.ok(existsSync(join(ROOT, "skills/dbusvn/SKILL.md")), "skill exists");

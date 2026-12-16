@@ -26,6 +26,9 @@
       "Instructions"
     ],
     "websiteURL": "https://github.com/quangapit/dbusvn-memory",
+    "supportURL": "https://github.com/quangapit/dbusvn-memory/issues",
+    "privacyPolicyURL": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+    "termsOfServiceURL": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
     "defaultPrompt": [
       "Check DBUSVN memory before starting this task.",
       "Record what you learned in DBUSVN memory.",

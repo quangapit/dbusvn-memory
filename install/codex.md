@@ -39,6 +39,10 @@ CLI through its shell tool. The plugin also ships `commands/*.md`, which Codex
 exposes as `/dbusvn:memory`, `/dbusvn:train`, `/dbusvn:cleanr`,
 `/dbusvn:clearmemory` and `/dbusvn:compact`.
 
+To install it from an archive in ChatGPT or the Codex app, upload the repository
+zip. `.agents/plugins/marketplace.json` points at `./`, so the plugin is stored
+inside the archive rather than fetched from git.
+
 ## Uninstall
 
 Remove the plugin with Codex, then delete the `DBUSVN/` folder. Records live in
