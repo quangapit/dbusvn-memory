@@ -97,6 +97,7 @@ DBUSVN/
 ├── commands/                     slash command prompts
 ├── scripts/
 │   ├── dbusvn-commands.js        /memory, /train, /cleanr, /clearmemory
+│   ├── uninstall.js              one-command removal
 │   └── memory-management/memory.js   add/update/search/delete/merge/archive/review
 ├── memory/                       rules, decisions, tasks, profile, fix playbook
 ├── knowledge/                    reusable technical knowledge and workflows
@@ -133,18 +134,16 @@ For a package install, `DBUSVN` means `~/.config/opencode/DBUSVN`.
 ## Uninstall
 
 ```powershell
-# 1. remove the "dbusvn@git+...#main" entry (or "./DBUSVN") from plugins
-# 2. delete the data and the copied commands
-Remove-Item "$env:USERPROFILE\.config\opencode\DBUSVN" -Recurse -Force
-Remove-Item "$env:USERPROFILE\.config\opencode\commands\memory.md",
-            "$env:USERPROFILE\.config\opencode\commands\train.md",
-            "$env:USERPROFILE\.config\opencode\commands\cleanr.md",
-            "$env:USERPROFILE\.config\opencode\commands\clearmemory.md",
-            "$env:USERPROFILE\.config\opencode\commands\compact.md" -Force
+node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
 ```
 
-Records live inside `DBUSVN/memory`; copy that folder first if you want to keep
-them. The [uninstall table](INSTALL.md#uninstall) covers the other agents.
+Without `--yes` it prints what it would remove. With it, the script removes the
+`plugin` / `plugins` / `instructions` entries, the five command files, the data
+folder and the cached package. Records are deleted with the folder; copy
+`DBUSVN/memory` somewhere first if you want to keep them.
+
+The same command works for a clone install. For the other agents, see the
+[uninstall table](INSTALL.md#uninstall).
 
 ## Requirements
 

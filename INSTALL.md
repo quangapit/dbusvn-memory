@@ -63,10 +63,20 @@ are still written by following `AGENT.md`.
 
 ## Uninstall
 
+### OpenCode (one command)
+
+```powershell
+node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
+```
+
+Without `--yes` it only prints what it would remove. With it, the script deletes
+the `plugin` / `plugins` / `instructions` entries, the five copied commands, the
+data folder and the cached package. The same command works for a clone install.
+
+### Other agents
+
 | Agent | Remove |
 |---|---|
-| **OpenCode (package install)** | Delete the `dbusvn@git+...` entry from `plugins`, then remove `~/.config/opencode/DBUSVN`, `~/.config/opencode/commands/{memory,train,cleanr,clearmemory,compact}.md` and the `dbusvn` folder in `~/.cache/opencode/packages` |
-| **OpenCode (clone install)** | Delete the `./DBUSVN` entry, then remove the clone and the copied command files |
 | **Claude Code / Codex / Copilot / Pi / Goose** | Delete the copied `DBUSVN` folder, its rules entry, and the copied `AGENTS.md` lines |
 | **Cursor / Windsurf / Cline / Kiro** | Delete the copied rules block and the `DBUSVN` folder |
 

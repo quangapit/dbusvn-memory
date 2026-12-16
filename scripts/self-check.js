@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stripDbusvn } from "./uninstall.js";
 
 const pkg = dirname(dirname(fileURLToPath(import.meta.url)));
 const tmp = join(tmpdir(), `dbusvn-selfcheck-${process.pid}`);
@@ -49,6 +50,23 @@ assert.match(String(report.content), /Total Records/, "memory tool runs");
 writeFileSync(join(configRoot, "DBUSVN", "scripts", "dbusvn-commands.js"), "stale");
 await plugin.setup(ctx);
 assert.match(readFileSync(join(configRoot, "DBUSVN", "scripts", "dbusvn-commands.js"), "utf8"), /cmdMemory/, "scripts refreshed");
+
+/* Uninstall must clean any array position without leaving broken JSON. */
+const config = `{
+  "instructions": ["~/.config/opencode/AGENTS.md", "~/.config/opencode/DBUSVN/AGENT.md"],
+  "plugins": [
+    "first",
+    "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main",
+    { "package": "dbusvn@1.1.0", "options": { "beta": true } }
+  ]
+}`;
+const cleaned = stripDbusvn(config);
+assert.doesNotMatch(cleaned, /dbusvn/i, "entries removed");
+assert.deepEqual(JSON.parse(cleaned), {
+  instructions: ["~/.config/opencode/AGENTS.md"],
+  plugins: ["first"],
+}, "JSON stays valid");
+assert.equal(stripDbusvn('{"plugins":["a"]}'), '{"plugins":["a"]}', "unrelated config untouched");
 
 rmSync(tmp, { recursive: true, force: true });
 console.log("self-check ok");
