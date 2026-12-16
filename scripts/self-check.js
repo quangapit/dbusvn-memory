@@ -46,6 +46,7 @@ assert.equal(event.system.length, 1, "protocol injected once");
 
 const report = await tools.get("memory").execute({});
 assert.match(String(report.content), /Total Records/, "memory tool runs");
+assert.equal(report.metadata?.totalRecords, 0, "templates start with no records");
 
 /* A new package version must refresh the copied scripts, not the records. */
 writeFileSync(join(configRoot, "DBUSVN", "scripts", "dbusvn-commands.js"), "stale");
