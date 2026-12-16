@@ -6,20 +6,31 @@ file plus the CLI, because their plugin formats are not OpenCode plugins.
 
 ## Pick your agent
 
-| Agent | Rules file | Native plugin |
-|---|---|---|
-| [Claude Code](claude-code.md) | `CLAUDE.md` | none |
-| [Codex](codex.md) (CLI, IDE extension, desktop) | `AGENTS.md` | none |
-| [GitHub Copilot CLI](copilot-cli.md) | `AGENTS.md` / `.github/copilot-instructions.md` | none |
-| [Gemini CLI](gemini-cli.md) | `GEMINI.md` | none |
-| [Pi agent](pi.md) | `AGENTS.md` | none |
-| [Devin CLI](devin-cli.md) | `AGENTS.md` | none |
-| [OpenCode](opencode.md) | `AGENT.md` (automatic) | yes |
-| [Grok Build](grok-build.md) | `AGENTS.md` | none |
-| [Hermes Agent](hermes.md) | `AGENTS.md` or its prompt setting | none |
-| [Qoder](qoder.md) | `.qoder/rules/dbusvn.md` | none |
-| [OpenClaw](openclaw.md) | `~/.openclaw/skills/dbusvn/SKILL.md` | skill |
-| [deepseek harness](deepseek-harness.md) | `AGENTS.md` | none |
+Setup once: `git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN`
+
+| Agent / CLI | Install command |
+|---|---|
+| [Claude Code](claude-code.md) | `cat DBUSVN/AGENT.md >> CLAUDE.md` |
+| [Codex](codex.md) (CLI, IDE extension, desktop) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [GitHub Copilot CLI](copilot-cli.md) | `cat DBUSVN/AGENT.md >> .github/copilot-instructions.md` |
+| [Gemini CLI](gemini-cli.md) | `cat DBUSVN/AGENT.md >> GEMINI.md` |
+| [Pi agent](pi.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [Devin CLI](devin-cli.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [Grok Build](grok-build.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [Hermes Agent](hermes.md) | paste `DBUSVN/AGENT.md` into its prompt/rules setting |
+| [Qoder](qoder.md) | `mkdir -p .qoder/rules && cp DBUSVN/AGENT.md .qoder/rules/dbusvn.md` |
+| [Antigravity CLI](antigravity.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [OpenClaw](openclaw.md) | build `~/.openclaw/skills/dbusvn/SKILL.md`, see the page |
+| [deepseek harness](deepseek-harness.md) | `cat DBUSVN/AGENT.md >> AGENTS.md` |
+| [OpenCode](opencode.md) | `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g` |
+
+The table is honest about the mechanism: OpenCode has a real plugin command and
+gets tools plus slash commands; the other hosts read the protocol as a rules
+file, then the agent edits the Markdown records or runs the CLI. Their own plugin
+marketplaces install their own plugin format, which DBUSVN does not ship.
+
+On Windows, replace `cat A >> B` with
+`Get-Content A | Add-Content B`.
 
 Not listed? Copy `AGENT.md` to `AGENTS.md` in the project root; most harnesses
 read that file.

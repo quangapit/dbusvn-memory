@@ -52,6 +52,7 @@ rules file plus the CLI. Each host has one page with its rules path:
 | Grok Build | `AGENTS.md` |
 | Hermes Agent | `AGENTS.md` or its prompt setting |
 | Qoder | `.qoder/rules/dbusvn.md` |
+| Antigravity CLI | `AGENTS.md` |
 | OpenClaw | `~/.openclaw/skills/dbusvn/SKILL.md` |
 | deepseek harness | `AGENTS.md` |
 
