@@ -134,8 +134,9 @@ execFileSync(process.execPath, [installer, "codex", "--data-only"], { cwd: dataO
 assert.ok(existsSync(join(dataOnly, "DBUSVN", "scripts", "dbusvn-commands.js")), "data-only installs CLI");
 assert.ok(!existsSync(join(dataOnly, "AGENTS.md")), "data-only leaves rules alone");
 
-/* Host-specific bins must exist and do the same install. */
-const binDir = join(pkg, "bin");
+/* Host-specific bins must exist and do the same install. They live under
+   scripts/ because a top-level bin/ is rejected by claude.ai plugin uploads. */
+const binDir = join(pkg, "scripts", "bin");
 if (existsSync(binDir)) {
   for (const agent of [...Object.keys(agents), "openclaw", "opencode"]) {
     assert.ok(existsSync(join(binDir, `${agent}.js`)), `${agent}: bin exists`);

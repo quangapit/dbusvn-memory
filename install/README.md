@@ -39,7 +39,7 @@ up newer commits.
 
 Each host has its own bin too, for when the id is annoying to type:
 `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. Inside a checkout,
-`node bin/<id>.js` does the same thing.
+`node scripts/bin/<id>.js` does the same thing.
 
 Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 

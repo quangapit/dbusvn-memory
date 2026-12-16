@@ -73,7 +73,7 @@ second run an update rather than a reset.
 
 Every host also has a bin, so the id can be left out:
 `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. The name is
-`dbusvn-` plus the id, and a checkout can use `node bin/<id>.js` instead.
+`dbusvn-` plus the id, and a checkout can use `node scripts/bin/<id>.js` instead.
 
 ## By hand
 

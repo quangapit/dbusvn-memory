@@ -46,6 +46,8 @@ for (const dir of ["commands/", "skills/", "scripts/", "memory/", "assets/", ".a
   assert.ok(pkg.files?.includes(dir), `package files include ${dir}`);
 }
 assert.ok(existsSync(join(ROOT, "index.js")), "OpenCode directory entrypoint exists");
+/* claude.ai-hosted plugin uploads reject a top-level bin/ directory. */
+assert.ok(!existsSync(join(ROOT, "bin")), "no top-level bin/ for claude.ai uploads");
 
 const antigravity = json(".antigravity-plugin/plugin.json");
 for (const field of ["name", "displayName", "version", "description", "logo", "suggestedPrompts", "author"]) {

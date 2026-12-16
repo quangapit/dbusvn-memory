@@ -89,7 +89,7 @@ If typing the host id gets old, each host has its own bin:
 npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex
 ```
 
-Take `dbusvn-` and add the id. From a checkout, `node bin/<id>.js` does the same.
+Take `dbusvn-` and add the id. From a checkout, `node scripts/bin/<id>.js` does the same.
 
 The installer is one file, [`scripts/install-agent.js`](scripts/install-agent.js),
 with no dependencies. When npm is not an option, do it by hand:
