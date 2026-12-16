@@ -273,9 +273,12 @@ or `~/.config/dbusvn` elsewhere.
 ```powershell
 node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes
 ```
-
+```
+Uninstall plugin  dbusvn
+```
 On macOS or Linux use
 `node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`.
+`Uninstall plugin  dbusvn`
 Without `--yes` it prints what it would remove and stops there. With it, the script
 takes the `plugin` / `plugins` / `instructions` entries, the data folder, the
 cached package and any old files left in the OpenCode config folder.
