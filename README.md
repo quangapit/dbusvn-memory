@@ -274,7 +274,7 @@ or `~/.config/dbusvn` elsewhere.
 node "$env:APPDATA\dbusvn\scripts\uninstall.js" --yes
 ```
 ```
-Uninstall plugin  dbusvn
+Uninstall plugin dbusvn
 ```
 On macOS or Linux use
 `node "${XDG_CONFIG_HOME:-$HOME/.config}/dbusvn/scripts/uninstall.js" --yes`.
