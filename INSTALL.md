@@ -1,23 +1,24 @@
 # Install DBUSVN Memory
 
-DBUSVN is an [OpenCode](https://opencode.ai) plugin. OpenCode installs it in one
-command; other agents can still use the memory protocol by copying its files.
+DBUSVN is an OpenCode plugin, and OpenCode installs it with one command. Agents
+without plugin support can still use the memory protocol; they copy a rules file
+and call the CLI for reports.
 
-> Send each command on its own line. Do not paste two commands at once.
+> One command per line. Pasting two at once tends to go wrong.
 
-## 1. OpenCode (one command)
+## 1. OpenCode
 
 ```bash
 opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
 ```
 
-Restart OpenCode and start a new session. The first start creates
-`~/.config/opencode/DBUSVN`, installs the five slash commands and loads
-`AGENT.md` into every session. `#main` keeps it current: OpenCode checks the
-branch at startup and every 24 hours, installs a newer commit and reloads the
-plugin.
+Restart OpenCode, then start a new session. The first start creates
+`~/.config/opencode/DBUSVN`, puts the five slash commands into
+`~/.config/opencode/commands`, and adds `AGENT.md` to every session. With `#main`
+at the end, OpenCode re-checks the branch at startup and once a day, and picks up
+newer commits by itself.
 
-### OpenCode from a clone
+### From a clone
 
 ```powershell
 git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.config\opencode\DBUSVN"
@@ -31,13 +32,13 @@ git clone https://github.com/quangapit/dbusvn-memory.git "$env:USERPROFILE\.conf
 }
 ```
 
-The plugin copies its commands into `~/.config/opencode/commands` on start. A
-clone does not update itself; run `git pull` inside the folder.
+The commands land in `~/.config/opencode/commands` the same way. A clone doesn't
+update itself, so `git pull` in the folder when you want a newer version.
 
 ## 2. Agents without plugin support
 
-These agents cannot load an OpenCode plugin. The memory protocol still works as a
-rules file plus the CLI. One command installs both:
+Their plugin formats are their own, and none of them read an OpenCode plugin. The
+protocol doesn't care about any of that: a rules file and the CLI are enough.
 
 | Agent | Quick install |
 |---|---|
@@ -54,23 +55,21 @@ rules file plus the CLI. One command installs both:
 | OpenClaw | `npx -y github:quangapit/dbusvn-memory#main openclaw` |
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 
-The installer copies the protocol and CLI into `./DBUSVN`, writes the protocol
-into the host's rules file (`CLAUDE.md`, `AGENTS.md`,
-`.github/copilot-instructions.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md`, or the
-OpenClaw skill) and never overwrites records. Run it again to refresh the rules
-file and `scripts/`.
+The installer copies the protocol and scripts into `./DBUSVN` and appends the
+protocol to the file that host reads, `CLAUDE.md` or `.qoder/rules/dbusvn.md`
+among others. Records already on disk are left as they are, which makes a second
+run an update rather than a reset.
 
-Each host also has its own bin, with no argument:
-`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex`. The name is
-`dbusvn-` plus the agent id in the table (`dbusvn-claude-code`,
-`dbusvn-copilot-cli`, `dbusvn-deepseek-harness`, `dbusvn-opencode`, ...). Inside
-a checkout, `node bin/<id>.js` does the same.
+Every host also has a bin, so the id can be left out:
+`npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex` is the codex row
+above. The name is `dbusvn-` plus the id, and a checkout can use
+`node bin/<id>.js` instead.
 
-By hand:
+Prefer to copy files yourself:
 
 1. Clone the repository as `DBUSVN/` in your project root.
-2. Append `DBUSVN/AGENT.md` to the rules file for your agent.
-3. The agent edits the Markdown records directly, or runs the CLI:
+2. Append `DBUSVN/AGENT.md` to the rules file your agent reads.
+3. Let the agent edit the Markdown records, or run the CLI:
 
 ```bash
 node DBUSVN/scripts/dbusvn-commands.js memory
@@ -78,29 +77,29 @@ node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr yes
 ```
 
-There are no `/memory`, `/train` or `/compact` helpers outside OpenCode; the
-same files are still written by following `AGENT.md`.
+Outside OpenCode there is no `/memory`, `/train` or `/compact`. The agent follows
+`AGENT.md` and writes the same files, and the CLI gives you the report when you
+want one.
 
 ## Important
 
-- Install only from **`quangapit/dbusvn-memory` on GitHub**. There is no npm
-  package version to trust.
-- No `.exe`, `.dll` or installer ships with this project. Every file is Markdown,
-  JavaScript or JSON you can read.
-- The plugin never sends memory anywhere. Everything stays in plain files on
-  your disk.
+- Install from **`quangapit/dbusvn-memory` on GitHub**. There is no npm package
+  under a similar name that you should trust.
+- The project is Markdown, JavaScript and JSON you can read. No `.exe`, no
+  `.dll`, and no installer; records stay on your disk and are never sent
+  anywhere.
 
 ## Uninstall
 
-### OpenCode (one command)
+### OpenCode
 
 ```powershell
 node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
 ```
 
-Without `--yes` it only prints what it would remove. With it, the script deletes
-the `plugin` / `plugins` / `instructions` entries, the five copied commands, the
-data folder and the cached package. The same command works for a clone install.
+Without `--yes` it only prints what it would remove. With it, the script takes the
+`plugin` / `plugins` / `instructions` entries, the five copied commands, the data
+folder and the cached package. Clone installs use the same command.
 
 ### Other agents
 
@@ -109,10 +108,11 @@ data folder and the cached package. The same command works for a clone install.
 | **Claude Code / Codex / Copilot / Pi / Goose** | Delete the copied `DBUSVN` folder, its rules entry, and the copied `AGENTS.md` lines |
 | **Cursor / Windsurf / Cline / Kiro** | Delete the copied rules block and the `DBUSVN` folder |
 
-Memory records are inside `DBUSVN/memory` and disappear with the folder. To keep
-them, copy that folder somewhere else first.
+Memory records are inside `DBUSVN/memory` and go with the folder. Copy that folder
+somewhere else first if you want to keep them.
 
 ## Data location
 
 Package installs keep records in `~/.config/opencode/DBUSVN`. The package cache
-under `~/.cache/opencode/packages` is code only and is replaced on every update.
+under `~/.cache/opencode/packages` holds code only and gets replaced on every
+update.

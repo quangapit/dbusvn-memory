@@ -1,39 +1,37 @@
 # DBUSVN Memory
 
-Persistent memory and self-learning for coding agents. The agent keeps rules,
-decisions, preferences and solved bugs in plain Markdown, reads them before a
-task and writes down what it learned afterwards, so the same mistake is not
+DBUSVN gives a coding agent a memory that survives between sessions. Rules,
+decisions, preferences, bugs that got fixed: the agent reads them before it
+starts work and adds to them when it's done, so the same problem doesn't get
 debugged twice.
 
-Everything is files on your disk: no database, no network calls, no credentials.
+Records are Markdown files on disk. Nothing runs on a port, nothing is uploaded,
+and the agent can read the whole history with `cat` if it wants to.
 
-- **OpenCode** gets the full plugin: four tools, five slash commands, protocol
-  injection and automatic compaction.
-- **Every other agent** reads the same protocol as a rules file and drives the
-  records with a small CLI.
-
----
+OpenCode loads DBUSVN as a plugin and gets the slash commands and tools that come
+with it. Other agents read the same protocol from their own rules file and use
+the CLI for reports.
 
 ## Install
 
-### OpenCode (plugin)
+### OpenCode
 
 ```bash
 opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
 ```
 
-Restart OpenCode and start a new session. The first start creates
-`~/.config/opencode/DBUSVN`, copies the slash commands into
-`~/.config/opencode/commands` and loads `AGENT.md` into every request.
+Restart OpenCode and open a new session. The first start creates
+`~/.config/opencode/DBUSVN`, copies the five commands into
+`~/.config/opencode/commands` and adds `AGENT.md` to every request.
 
-`#main` keeps it current: OpenCode checks the branch at startup and every 24
-hours, installs a newer commit and reloads the plugin. A tag or a bare package
-name stays pinned until you update it yourself.
+The `#main` at the end is what keeps it fresh. OpenCode checks that branch at
+startup and then once a day, and reloads after a newer commit lands. Pin a tag
+instead if you want it to change only when you say so.
 
-The CLI records the entry under the legacy `plugin` key. If `/memory` does not
-appear after a restart, move that string into `plugins`.
+Older builds record the entry under `plugin` rather than `plugins`. If `/memory`
+doesn't appear after a restart, move the string across.
 
-A clone works too: put the repository at `~/.config/opencode/DBUSVN`, then
+A checkout at `~/.config/opencode/DBUSVN` works too:
 
 ```jsonc
 {
@@ -43,12 +41,14 @@ A clone works too: put the repository at `~/.config/opencode/DBUSVN`, then
 }
 ```
 
-A clone does not update itself; run `git pull` inside the folder.
+Clones don't update themselves. Run `git pull` in that folder when you want a
+newer version.
 
-### Other agents (one command)
+### Other agents
 
-Other hosts cannot load an OpenCode plugin, so they get the protocol as a rules
-file and the CLI. One command per agent does the copy:
+Their plugin systems install their own kind of plugin, and none of them load an
+OpenCode one. What does travel is the protocol: drop `AGENT.md` where the host
+reads rules, and let the CLI handle the reports.
 
 | Agent / CLI | Quick install |
 |---|---|
@@ -66,44 +66,41 @@ file and the CLI. One command per agent does the copy:
 | deepseek harness | `npx -y github:quangapit/dbusvn-memory#main deepseek-harness` |
 | Anything else | `npx -y github:quangapit/dbusvn-memory#main codex` (then edit `AGENTS.md`) |
 
-It copies the protocol and CLI into `./DBUSVN`, writes the protocol into the
-host's rules file (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`,
-`GEMINI.md`, `.qoder/rules/dbusvn.md`, or the OpenClaw skill), and never
-overwrites records. Run it again to refresh `AGENTS.md` and `scripts/`;
-`#main` follows the branch, so a later run also picks up newer commits.
+That command copies the protocol and scripts into `./DBUSVN` and appends the
+protocol to whichever rules file the host reads: `CLAUDE.md`, `AGENTS.md`,
+`.github/copilot-instructions.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md`, the
+OpenClaw skill. Records stay where they are, so running it again is how you
+update.
 
-Every host also has its own bin, which needs no argument:
+If typing the id gets old, each host has its own bin:
 
 ```bash
 npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex
 ```
 
-The bin name is `dbusvn-` plus the id in the table above
-(`dbusvn-claude-code`, `dbusvn-copilot-cli`, `dbusvn-deepseek-harness`, ...,
-`dbusvn-opencode`). Inside a checkout, `node bin/<id>.js` does the same.
+Take `dbusvn-` and add the id from the table. From a checkout, `node bin/<id>.js`
+does the same.
 
-The installer is [`scripts/install-agent.js`](scripts/install-agent.js) in this
-repository: plain Node.js, no dependencies, no compiled binary. Offline or
-without npm? Do the same steps by hand:
+The installer is one file, [`scripts/install-agent.js`](scripts/install-agent.js),
+with no dependencies. When npm isn't an option, do it by hand:
 
 ```bash
 git clone https://github.com/quangapit/dbusvn-memory.git DBUSVN
-cat DBUSVN/AGENT.md >> CLAUDE.md                          # your rules file
+cat DBUSVN/AGENT.md >> CLAUDE.md
 ```
 
-On Windows, replace `cat A >> B` with `Get-Content A | Add-Content B`. Append,
-never replace; if the rules file already exists, the protocol becomes one more
-section of it.
+On Windows that second line is `Get-Content DBUSVN/AGENT.md | Add-Content
+CLAUDE.md`. Append rather than replace; a rules file that already has content can
+carry the protocol as one more section.
 
-What you lose outside OpenCode: the slash commands, the four tools and automatic
-compaction. The agent still follows the protocol, edits `DBUSVN/memory/*.md`
-directly and can run the CLI through its shell tool.
+Outside OpenCode you lose the slash commands, the tools and the auto-compaction.
+The agent still follows the protocol, edits `DBUSVN/memory/*.md` directly, and
+can run the CLI if it has shell access.
 
-Per-host pages with the exact paths and uninstall steps: [install/](install/README.md).
+Each host has a page with its exact paths and removal steps under
+[install/](install/README.md).
 
----
-
-## Commands (OpenCode)
+## Commands in OpenCode
 
 | Command | What it does |
 |---|---|
@@ -118,58 +115,56 @@ Per-host pages with the exact paths and uninstall steps: [install/](install/READ
 | `/clearmemory yes` | Delete every record for good and reset usage to 0% |
 | `/compact` | Write `SESSION_CHECKPOINT.md` for a cheap fresh start |
 
-The plugin also exposes four tools (`memory`, `train`, `cleanr`, `clearmemory`)
-so the agent can check its own memory without being asked.
+Four of these also exist as tools, which lets the agent check its own memory
+without being asked.
 
 ### Learning mode
 
-`/train yes` classifies every message before the reply. Durable facts,
-preferences, corrections, decisions, workflows and solved errors are stored;
-greetings, small talk, duplicates, transient values, scratch output and secrets
-are dropped and only counted.
+`/train yes` puts every message through a filter before the model replies. Things
+that will still matter next week get written down: preferences, corrections,
+decisions, workflows, errors that were solved. Greetings, small talk, duplicates,
+one-off values and anything secret get dropped, and counted so the report has
+something to say at the end.
 
-`/train confirm` stops the mode and prints a report card: records kept, records
-rejected, learning efficiency and the net line. `/train save` stores the rest
-first, so nothing from the session is lost. Counters live in
-`MEMORY_STATE.json`, so the mode survives across messages.
+`/train confirm` stops the mode and prints the same card style as `/memory`.
+`/train save` stores whatever is still missing first, then stops. Counters live
+in `MEMORY_STATE.json`, which is why the mode carries across messages.
 
 ### Fix playbook
 
-`memory/FIX_PLAYBOOK.md` keeps one entry per bug that was already fixed: the
-literal error text as the symptom, the root cause in one line, the ordered fix
-and a command that proves it. Repeated operations get `HOW-###` entries. The
-agent searches this file before debugging and appends an entry after every fix.
+`memory/FIX_PLAYBOOK.md` holds the bugs that were already solved. Symptom is the
+error text exactly as it appeared, then one line of cause, the fix in order, and a
+command that proves it. Repeated operations get a `HOW-###` entry instead. The
+agent searches the file before debugging and appends an entry after a fix. That
+habit is the part that pays off over months.
 
 ### Automatic compaction
 
-OpenCode compacts a session near the model's context limit. The plugin asks for
-the same compaction earlier: when a step's prompt passes `DBUSVN_AUTO_COMPACT`
-percent of the model's context window (default `80`), the session is compacted
-once, then not again for ten minutes. Set it to `0` and restart to leave
-compaction entirely to OpenCode.
+OpenCode compacts on its own when the context gets close to the limit. The plugin
+steps in earlier. Once a step's prompt crosses `DBUSVN_AUTO_COMPACT` percent of
+the window, 80 by default, it compacts once and then waits ten minutes before
+looking again.
 
 ```powershell
 setx DBUSVN_AUTO_COMPACT 70
 ```
 
----
+Set it to `0` if you'd rather OpenCode handled all of it.
 
 ## Verify
 
-1. `~/.config/opencode/DBUSVN/memory/INDEX.md` exists.
-2. `~/.config/opencode/commands/` holds `memory.md`, `train.md`, `cleanr.md`,
-   `clearmemory.md` and `compact.md`.
-3. `/memory` prints the report card.
+After a restart, `~/.config/opencode/DBUSVN/memory/INDEX.md` should exist, and
+`~/.config/opencode/commands/` should hold `memory.md`, `train.md`, `cleanr.md`,
+`clearmemory.md` and `compact.md`. Type `/memory`: a card with counts means
+everything loaded.
 
-A fresh install starts with the seeded `FIX-###` / `HOW-###` entries. Run
-`/clearmemory yes` to start empty; they are deleted for good.
+A fresh install ships with whatever the template contains. `/clearmemory yes`
+empties it permanently, with no backup.
 
----
+## Where things live
 
-## Where the memory lives
-
-A package install runs from a cache folder that updates replace, so records are
-kept in `~/.config/opencode/DBUSVN`:
+A package install runs from a cache folder that updates replace, so records live
+in `~/.config/opencode/DBUSVN` instead:
 
 ```
 DBUSVN/
@@ -185,9 +180,8 @@ DBUSVN/
 └── learning/                     learning protocol, feedback and improvement logs
 ```
 
-On first start the plugin copies the templates once, then refreshes `AGENT.md`,
-`scripts/` and the commands when the package version changes. Records are never
-touched by an update.
+Templates are copied once. After that an update refreshes `AGENT.md`, `scripts/`
+and the commands, and leaves the records alone.
 
 ### Standalone CLI
 
@@ -201,9 +195,7 @@ node DBUSVN/scripts/dbusvn-commands.js clearmemory
 node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
 ```
 
-For a package install, `DBUSVN` means `~/.config/opencode/DBUSVN`.
-
----
+For a package install, `DBUSVN` above means `~/.config/opencode/DBUSVN`.
 
 ## Troubleshooting
 
@@ -223,26 +215,24 @@ For a package install, `DBUSVN` means `~/.config/opencode/DBUSVN`.
 node "$env:USERPROFILE\.config\opencode\DBUSVN\scripts\uninstall.js" --yes
 ```
 
-Without `--yes` it prints what it would remove. With it, the script deletes the
-`plugin` / `plugins` / `instructions` entries, the five command files, the data
-folder and the cached package. The same command works for a clone install.
+Without `--yes` it prints what it would remove and stops there. With it, the
+script takes the `plugin` / `plugins` / `instructions` entries, the five command
+files, the data folder and the cached package. A clone install uses the same
+command.
 
 ### Other agents
 
-Delete the copied section from the rules file you edited (`CLAUDE.md`,
-`AGENTS.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md`, the OpenClaw skill folder)
-and then the `DBUSVN/` folder.
+Delete the section you appended from the rules file, then the `DBUSVN/` folder.
+That covers `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.qoder/rules/dbusvn.md` and
+the OpenClaw skill folder among others.
 
-Records are inside `DBUSVN/memory` and disappear with the folder. Copy that
-folder somewhere else first if you want to keep them.
-
----
+Records live in `DBUSVN/memory` and go with the folder. Copy it somewhere else
+first if you want to keep them.
 
 ## Requirements
 
-- OpenCode **1.19.x** for the plugin; other hosts need only Node.js 18+
-- Node.js 18 or newer (the one bundled with OpenCode is fine)
-- No runtime dependencies
+OpenCode 1.19.x for the plugin. Other hosts need Node.js 18 or newer and nothing
+else. There are no runtime dependencies.
 
-Tested against OpenCode 1.19.6 on Windows. Reports render as terminal text; tool
-results are returned without ANSI escape codes.
+Tested on OpenCode 1.19.6 under Windows. Reports are terminal text, and tool
+results come back without ANSI codes.
