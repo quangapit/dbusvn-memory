@@ -1,6 +1,7 @@
 # UPGRADE_PROGRESS
 
-Branch: `upgrade/v2-hybrid` (cut from `v1.3.0`, commit `ba658e0`).
+Branch: `main`; `upgrade/v2-hybrid` (cut from `v1.3.0`, commit `ba658e0`) is kept in
+sync with it.
 
 ## Done
 
@@ -39,6 +40,22 @@ drops an empty template stub. `/cleanr scan` keeps the report-only path, and
 `self-check.js` asserts a low-value record ends up in `ARCHIVE.md` rather than
 being deleted.
 
+**Five memory features** (`v1.6.0`), shipped on `main`:
+
+- Smart Recall: one ranked matcher (`cmdSearch`) behind `memory.js search`, an
+  OpenCode `search` tool and `/search` on every host. Multi-word queries, tags
+  and a `maxChars` cap, all tested.
+- Self-Improving: `- verified-on:` on a record, `memory.js verify` to stamp it,
+  and `/cleanr` lists fixes not verified in 90 days. Verified entries are kept.
+- Reliable Memory: `- depends-on: react@18`, `memory.js stale react@18` marks the
+  affected records `status: review` and names them. Nothing is concluded for the
+  user.
+- Automatic Learning: `/learn` reviews the current session and stores what has
+  lasting value, on any host. No end-of-session hook, because this OpenCode
+  version exposes none that can be trusted.
+- Unified Memory: every record carries `- agent:`, stamped from `AGENT_ID` at
+  startup, so one store can be written by several hosts.
+
 ## Blocked
 
 Phase 1 storage still needs one answer: does Markdown stay the source of truth
@@ -59,7 +76,7 @@ a break from the plain-Markdown design.
 
 ```
 cd C:\Users\Asus\dbusvn-memory
-git branch --show-current        # upgrade/v2-hybrid
+git branch --show-current        # main
 node scripts/check-manifests.js
 node scripts/self-check.js
 ```
