@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { commandSkill, commandSkills as commandSkillsForge, cursorRule, kiroRule, rules, skill } from "./build-skill.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const read = (file) => readFileSync(join(ROOT, file), "utf8");
+const read = (file) => readFileSync(join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
 const json = (file) => JSON.parse(read(file));
 const pkg = json("package.json");
 /* Codex keeps its manifest inside the plugin folder it uploads, so the root
