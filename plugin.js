@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cmdMemory, cmdClearMemory, cmdRestore, cmdCleanr, cmdTrain } from "./scripts/dbusvn-commands.js";
+import { cmdMemory, cmdClearMemory, cmdRestore, cmdCleanr, cmdTrain, cmdSearch } from "./scripts/dbusvn-commands.js";
 
 const ANSI = /\x1b\[[0-9;]*m/g;
 
@@ -223,6 +223,26 @@ export default {
     }
 
     await ctx.tool.transform((editor) => {
+      editor.add({
+        name: "search",
+        description:
+          "Search DBUSVN memory and get the most relevant records first. Matches words, title and tags, ranks exact titles highest and prefers recent records. Call it when the user asks about past work, a fixed bug or a project rule.",
+        input: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "What to look for." },
+            limit: { type: "number", description: "Maximum records to return. Default 8." },
+            maxChars: { type: "number", description: "Maximum output characters. Default 4000." },
+          },
+          required: ["query"],
+          additionalProperties: false,
+        },
+        execute: async ({ query, limit, maxChars }) => {
+          const { output, metadata } = cmdSearch(dataDir, String(query ?? ""), limit ?? 8, maxChars ?? 4000);
+          return { content: plain(output), metadata };
+        },
+      });
+
       editor.add({
         name: "memory",
         description:

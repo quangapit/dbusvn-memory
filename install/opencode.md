@@ -2,8 +2,7 @@
 
 Quick install: `opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g`. Host bin: `npx -y -p github:quangapit/dbusvn-memory#main dbusvn-opencode` only prints that command.
 
-OpenCode is the one host where DBUSVN runs as an in-process plugin. The four
-tools, the five slash commands, the protocol injection and the automatic
+OpenCode is the one host where DBUSVN runs as an in-process plugin. The tools, the slash commands, the protocol injection and the automatic
 compaction all come from it.
 
 ## Install
@@ -27,6 +26,7 @@ entry. Run `git pull` there when you want a newer version.
 | Command | What it does |
 |---|---|
 | `/memory` | Report card: records, usage, last update |
+| `/search <query>` | Best matching records first |
 | `/train yes` / `/train confirm` / `/train save` | Learning mode and its report |
 | `/cleanr` | Archive duplicates, outdated and low-value records |
 | `/cleanr scan` | Analysis only, changes nothing |

@@ -66,7 +66,7 @@ has the paths.
 ### OpenCode
 
 OpenCode is the one host that sets itself up. Restart it after installing the
-plugin and open a new session. The plugin registers the five slash commands and
+plugin and open a new session. The plugin registers the slash commands and
 the `dbusvn` skill itself, so nothing is copied into
 `~/.config/opencode/commands`. It adds `AGENT.md` to every request and keeps its
 data in its own folder, the same idea as `~/.config/ponytail`:
@@ -125,15 +125,15 @@ Each host has a page with its exact paths and removal steps under
 
 ## Commands
 
-The five commands ship twice. As `commands/*.md` at the plugin root, every host
+The commands ship twice. As `commands/*.md` at the plugin root, every host
 that reads plugin commands picks them up: OpenCode, Claude Code, Codex, GitHub
 Copilot CLI, Gemini CLI and Antigravity. Call them as `/memory`, or namespaced as
 `/dbusvn:memory`, depending on the host.
 
-As skills named `dbusvn-memory`, `dbusvn-train`, `dbusvn-cleanr`,
-`dbusvn-clearmemory` and `dbusvn-compact`, the same five reach Kimi Code, Devin,
-Grok Build, Pi, Hermes, Qoder and OpenClaw, which list one command per skill. The
-`dbusvn` skill itself is the protocol, not a report.
+As skills named `dbusvn-memory`, `dbusvn-search`, `dbusvn-train`, `dbusvn-cleanr`,
+`dbusvn-clearmemory`, `dbusvn-restore` and `dbusvn-compact`, the same set reaches
+Kimi Code, Devin, Grok Build, Pi, Hermes, Qoder and OpenClaw, which list one
+command per skill. The `dbusvn` skill itself is the protocol, not a report.
 
 Rules-file hosts (Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed, CodeWhale) have
 no commands; ask in words or run the CLI.
@@ -145,6 +145,7 @@ Code, or any host above, for the real report.
 | Command | What it does |
 |---|---|
 | `/memory` | Record count, usage percentage, per-category stats, last update |
+| `/search <query>` | Best matching records first, with score and a short snippet |
 | `/train yes` | Start learning mode: keep durable knowledge, count the rest as skipped |
 | `/train confirm` | Stop learning mode and print the report |
 | `/train save` | Store everything not in memory yet, then stop and print the report |
@@ -157,7 +158,7 @@ Code, or any host above, for the real report.
 | `/restore yes` | Put the backup back, replacing current records |
 | `/compact` | Write `SESSION_CHECKPOINT.md` for a cheap fresh start |
 
-Four of these also exist as tools, which lets the agent check its own memory
+Six of these also exist as tools, which lets the agent check its own memory
 without being asked.
 
 ### What `/memory` shows
@@ -290,6 +291,7 @@ The same logic runs without OpenCode:
 
 ```bash
 node DBUSVN/scripts/dbusvn-commands.js memory
+node DBUSVN/scripts/dbusvn-commands.js search "database connection"
 node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr scan
 node DBUSVN/scripts/dbusvn-commands.js clearmemory

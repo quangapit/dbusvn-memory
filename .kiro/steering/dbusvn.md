@@ -58,8 +58,12 @@ under `DBUSVN/memory/`, `knowledge/`, and `DBUSVN/learning/`.
    - a matching `FIX-###` entry gives the shortest known fix — apply it first.
    - a matching `HOW-###` entry gives the established way to do a repeated task.
 4. Search memory for relevant prior knowledge:
-   - `node scripts/memory-management/memory.js search <query>`
-   - or grep the `DBUSVN/memory/` directory directly.
+   - use the `search` tool or `/search <query>` when the host has them
+   - otherwise `node scripts/dbusvn-commands.js search "<query>"` (or
+     `memory.js search <query>`)
+   - or grep the `DBUSVN/memory/` directory directly
+   - matching is word based and reads `- tags:`, so tag a record with the words
+     you would search for later
 5. Check `DBUSVN/memory/LEARNED_RULES.md` and `DBUSVN/memory/DECISION_LOG.md` for rules and
    decisions that apply.
 6. Load only the context necessary for the task; do not read every memory file.
@@ -138,7 +142,8 @@ Every important memory entry includes: date created, source/context,
 description, confidence level, and relevant project/category. It also carries a
 `status` of `active`, `review`, `archived` or `superseded`. Mark an entry
 `status: review` when it may be stale: `/memory` counts those and `/cleanr` lists
-them, and cleanup never archives them.
+them, and cleanup never archives them. Add `- tags: onboarding, auth` when the
+title alone would not be enough to find the record again.
 
 When a new entry replaces an older one, the new entry gets
 `- supersedes: <exact old title>` and the old entry gets

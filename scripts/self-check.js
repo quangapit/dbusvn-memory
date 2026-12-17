@@ -51,7 +51,7 @@ assert.ok(!existsSync(join(configRoot, "commands")), "commands are registered, n
 assert.ok(tools.has("memory") && tools.has("train"), "tools registered");
 assert.deepEqual(
   [...commands.keys()].sort(),
-  ["cleanr", "clearmemory", "compact", "memory", "restore", "train"],
+  ["cleanr", "clearmemory", "compact", "memory", "restore", "search", "train"],
   "commands registered"
 );
 assert.equal(skills.get("dbusvn")?.id, "dbusvn", "skill registered");
@@ -142,6 +142,15 @@ assert.ok(!existsSync(join(dataRoot, "memory", "LEARNED_RULES.md.tmp")), "no tem
 const found = cli("search", "Atomic write check");
 assert.match(found.stdout, /score \d+/, "search ranks its results");
 
+/* /search: same matcher through the tool, matching words and tags. */
+assert.ok(tools.has("search"), "search tool is registered");
+cli("add", "memory/LEARNED_RULES.md", "Postgres pool exhausted", "- date: 2026-12-17\n- category: technical\n- tags: database, connection\n- status: active");
+const viaTool = await tools.get("search").execute({ query: "database connection", limit: 5, maxChars: 500 });
+assert.match(String(viaTool.content), /Postgres pool exhausted/, "multi-word and tag matches find the record");
+assert.ok(viaTool.metadata.total >= 1, "search tool reports how many matched");
+const capped = await tools.get("search").execute({ query: "self", limit: 50, maxChars: 60 });
+assert.match(String(capped.content), /stopped at 60 characters/, "maxChars caps the output");
+
 /* Metadata defaults: a missing flag must not become the file path. */
 cli("add", "memory/LEARNED_RULES.md", "Metadata check", "Body text with content");
 const rulesText = readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8");
@@ -168,7 +177,7 @@ const legacyConfig = { command: {}, skills: {} };
 await legacy.config(legacyConfig);
 assert.deepEqual(
   Object.keys(legacyConfig.command).sort(),
-  ["cleanr", "clearmemory", "compact", "memory", "restore", "train"],
+  ["cleanr", "clearmemory", "compact", "memory", "restore", "search", "train"],
   "V1 commands registered in the config hook"
 );
 assert.match(legacyConfig.command.memory.template, /dbusvn-commands\.js memory/, "V1 command template used");
@@ -254,3 +263,4 @@ if (existsSync(binDir)) {
 
 rmSync(tmp, { recursive: true, force: true });
 console.log("self-check ok");
+

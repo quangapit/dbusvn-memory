@@ -215,7 +215,7 @@ const isArchived = (e) =>
 function parseMeta(body) {
   const meta = {};
   for (const line of body.split("\n")) {
-    const m = line.match(/^- (date|source|confidence|category|status|supersedes|superseded-by):\s*(.*)/);
+    const m = line.match(/^- (date|source|confidence|category|status|supersedes|superseded-by|tags|keywords):\s*(.*)/);
     if (m) meta[m[1]] = m[2].trim();
   }
   return meta;
@@ -249,7 +249,7 @@ function isPlaceholder(title, body) {
 /* Lines that only carry metadata ("- date:", "- Decision:", ...) don't make
    a record useful on their own. */
 const META_LINE =
-  /^- (date|source|confidence|category|status|supersedes|superseded-by|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
+  /^- (date|source|confidence|category|status|supersedes|superseded-by|tags|keywords|verified-on|depends-on|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
 
 function isEmptyOrLowValue(body) {
   const lines = body.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -473,6 +473,73 @@ export async function cmdMemory(root = defaultRoot()) {
       reviewDue,
       lastUpdate,
     },
+  };
+}
+
+/* ================================================================== */
+/* /search                                                            */
+/* ================================================================== */
+
+/* Words a query rarely means something with, so they do not count as a hit. */
+const STOP = new Set(["the", "a", "an", "to", "of", "in", "on", "for", "and", "or", "is", "it", "why", "how", "do", "does", "my", "this", "that"]);
+const queryWords = (text) => text.toLowerCase().match(/[a-z0-9_@.-]{2,}/g) || [];
+
+/* Multi-word instead of whole-phrase matching, so "database connection" finds a
+   record that says "connection to the database", and tags count as text. */
+function rankEntries(entries, query) {
+  const q = query.trim().toLowerCase();
+  const tokens = queryWords(q).filter((w) => !STOP.has(w));
+  const wanted = tokens.length ? tokens : [q];
+  const ranked = [];
+  for (const e of entries) {
+    const meta = parseMeta(e.body);
+    const title = e.title.toLowerCase();
+    const body = e.body.toLowerCase();
+    const tags = `${meta.tags || ""} ${meta.keywords || ""}`.toLowerCase();
+    const hay = `${title}\n${body}`;
+    const hits = wanted.filter((w) => hay.includes(w) || tags.includes(w));
+    if (hits.length === 0) continue;
+    let score = hits.length * 10;
+    if (title === q) score += 100;
+    else if (title.includes(q)) score += 40;
+    if (hay.includes(q)) score += 30;
+    if (tags && wanted.some((w) => tags.includes(w))) score += 15;
+    const age = meta.date ? (Date.now() - new Date(meta.date).getTime()) / 86400000 : Infinity;
+    if (age <= 30) score += 6;
+    else if (age <= 90) score += 3;
+    ranked.push({ ...e, score, hits: hits.length });
+  }
+  return ranked.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+}
+
+/* One matcher for the CLI and the tool. maxChars keeps a wide query from
+   filling the context window. */
+export function cmdSearch(root, query, limit = 8, maxChars = 4000) {
+  if (!query || !query.trim()) throw new Error("search needs a query");
+  const ranked = rankEntries(readAllEntries(root), query);
+  const shown = ranked.slice(0, Math.max(1, limit));
+  const lines = [];
+  if (ranked.length === 0) {
+    lines.push(`No memories matched "${query}".`);
+  } else {
+    lines.push(`Memories matching "${query}" (${ranked.length} found, showing ${shown.length}):`);
+    let used = 0;
+    for (const r of shown) {
+      const where = `${basename(dirname(r.filePath))}/${basename(r.filePath)}`;
+      const text = r.body.replace(/\s+/g, " ").trim().slice(0, 240);
+      const line = `\n- ${r.title} (${where}, score ${r.score})\n  ${text}`;
+      if (used + line.length > maxChars) {
+        lines.push(`\n(stopped at ${maxChars} characters; narrow the query or raise maxChars)`);
+        break;
+      }
+      used += line.length;
+      lines.push(line);
+    }
+  }
+  const output = lines.join("\n");
+  return {
+    output,
+    metadata: { query, total: ranked.length, shown: shown.length, titles: shown.map((r) => r.title) },
   };
 }
 
@@ -1030,6 +1097,10 @@ async function main() {
   const yesFlag = args.includes("yes") || args.includes("--yes") || args.includes("--confirm");
 
   if (command === "memory") await cmdMemory();
+  else if (command === "search") {
+    const { output } = cmdSearch(defaultRoot(), args.join(" "), 12, 6000);
+    console.log(output);
+  }
   else if (command === "clearmemory") await cmdClearMemory(yesFlag);
   else if (command === "restore") await cmdRestore(yesFlag);
   else if (command === "cleanr") await cmdCleanr(args.includes("scan") || args.includes("--dry-run"));
@@ -1037,7 +1108,7 @@ async function main() {
     const action = args.includes("yes") ? "start" : args.includes("confirm") ? "stop" : args[0] || "status";
     await cmdTrain(action, { learned: args.slice(1).filter((a) => a !== action) });
   } else {
-    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|restore|cleanr|train> [yes|scan|confirm]");
+    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|search|clearmemory|restore|cleanr|train> [yes|scan|confirm]");
     process.exit(1);
   }
 }

@@ -35,7 +35,7 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 
 The agent follows the skill, edits `DBUSVN/memory/*.md` directly, and can run the
 CLI when it has shell access. The plugin ships `commands/*.md`, so Copilot CLI
-exposes `/dbusvn:memory` and the other four commands.
+exposes `/dbusvn:memory` and the others.
 
 ## Uninstall
 

@@ -12,7 +12,7 @@ the rest.
 opencode plugin "dbusvn@git+https://github.com/quangapit/dbusvn-memory.git#main" -g
 ```
 
-Restart OpenCode, then start a new session. The plugin registers the five slash
+Restart OpenCode, then start a new session. The plugin registers the slash
 commands and the `dbusvn` skill itself and adds `AGENT.md` to every session, so
 nothing lands in `~/.config/opencode/commands`. Its data lives in its own folder:
 `%APPDATA%\dbusvn` on Windows, `~/.config/dbusvn` elsewhere (or
@@ -104,13 +104,14 @@ Every host also has a bin, so the id can be left out:
 
 ```bash
 node DBUSVN/scripts/dbusvn-commands.js memory
+node DBUSVN/scripts/dbusvn-commands.js search "database connection"
 node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr scan
 ```
 
-The five commands live in `commands/` at the repo root, so Claude Code, Codex,
+The seven commands live in `commands/` at the repo root, so Claude Code, Codex,
 Copilot CLI, Gemini CLI and Antigravity read them straight from the plugin. The
-same five also ship as the skills `dbusvn-memory`, `dbusvn-train`,
+same commands also ship as the skills `dbusvn-memory`, `dbusvn-train`,
 `dbusvn-cleanr`, `dbusvn-clearmemory` and `dbusvn-compact`, which every plugin
 host lists as a command. On the other hosts the agent follows `AGENT.md` and
 writes the same files, and the CLI gives you the report when you want one.

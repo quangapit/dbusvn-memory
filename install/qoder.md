@@ -35,7 +35,7 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent edits `DBUSVN/memory/*.md` following the skill or rule file. Qoder lists
-the five skills as `/dbusvn-memory` and the rest; there is no `/memory` or
+the skills as `/dbusvn-memory` and the rest; there is no `/memory` or
 `/train` of its own.
 
 ## Uninstall

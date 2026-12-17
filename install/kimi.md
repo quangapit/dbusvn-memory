@@ -32,7 +32,7 @@ node DBUSVN/scripts/dbusvn-commands.js memory
 ```
 
 The agent follows the skill and edits `DBUSVN/memory/*.md` directly. Kimi lists the
-five skills as `/dbusvn-memory` and the rest.
+skills as `/dbusvn-memory` and the rest.
 
 ## Uninstall
 

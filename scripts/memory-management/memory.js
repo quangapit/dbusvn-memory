@@ -24,6 +24,8 @@ import { join, basename, extname, resolve, sep } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
+/* One matcher for the CLI, the /search command and the plugin tool. */
+import { cmdSearch } from "../dbusvn-commands.js";
 
 /* The memory folders sit beside this script, so the CLI works from any cwd. */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -153,49 +155,7 @@ function entriesInFile(file) {
   return { file, sections: splitSections(text), text };
 }
 
-/* Rank matches instead of dumping them in file order: exact title first, then
-   a title hit, then a body hit, with a small nudge for recent records. */
-function scoreEntry(entry, q) {
-  const title = entry.title.toLowerCase();
-  let score = 0;
-  if (title === q) score += 100;
-  else if (title.includes(q)) score += 40;
-  if (entry.body.toLowerCase().includes(q)) score += 10;
-  const date = (entry.body.match(/^- date:\s*(\d{4}-\d{2}-\d{2})/m) || [])[1];
-  const age = date ? (Date.now() - new Date(date).getTime()) / 86400000 : Infinity;
-  if (age <= 30) score += 6;
-  else if (age <= 90) score += 3;
-  return score;
-}
-
-function searchAll(query) {
-  const q = query.toLowerCase();
-  const results = [];
-  for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR]) {
-    for (const file of listMdFiles(dir)) {
-      const { sections } = entriesInFile(file);
-      for (const s of sections) {
-        const haystack = (s.title + "\n" + s.body).toLowerCase();
-        if (haystack.includes(q)) {
-          const entry = { file, title: s.title, body: s.body };
-          entry.score = scoreEntry(entry, q);
-          results.push(entry);
-        }
-      }
-    }
-  }
-  return results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-}
-
-function snippet(body, query, width = 120) {
-  const lower = body.toLowerCase();
-  const q = query.toLowerCase();
-  let idx = lower.indexOf(q);
-  if (idx === -1) idx = 0;
-  const start = Math.max(0, idx - 60);
-  const end = Math.min(body.length, idx + query.length + 60);
-  return body.slice(start, end).replace(/\s+/g, " ").trim();
-}
+/* ================================================================== */
 
 /* `args.indexOf("--flag")` is -1 when the flag is absent, and -1 + 1 is 0, so
    the old code silently took the file path as source, confidence and category. */
@@ -315,16 +275,8 @@ switch (command) {
   case "search": {
     const query = process.argv[3];
     if (!query) die("search requires: <query>");
-    const results = searchAll(query);
-    if (results.length === 0) {
-      console.log(`No memories matched "${query}".`);
-      break;
-    }
-    console.log(`Memories matching "${query}" (${results.length}):\n`);
-    for (const r of results) {
-      console.log(`- ${basename(r.file)}: ${r.title} (score ${r.score})`);
-      console.log(`  ...${snippet(r.body, query)}...\n`);
-    }
+    const { output } = cmdSearch(ROOT, query, 20, 8000);
+    console.log(output);
     break;
   }
 

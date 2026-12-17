@@ -5,6 +5,7 @@ author: quangapit
 provides_skills:
   - dbusvn
   - dbusvn-memory
+  - dbusvn-search
   - dbusvn-train
   - dbusvn-cleanr
   - dbusvn-clearmemory
