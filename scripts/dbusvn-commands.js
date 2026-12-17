@@ -17,6 +17,7 @@
 import {
   readFileSync,
   writeFileSync,
+  renameSync,
   existsSync,
   readdirSync,
   statSync,
@@ -33,6 +34,14 @@ const W = 64; // inner width of report box
 /* CRLF (git checkout on Windows) would hide every `### ` heading and leave
    `\r` on metadata values, so all Markdown is parsed as LF. */
 const readText = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+
+/* An interrupted cleanup must not truncate a record file, so every rewrite goes
+   to a temp file and is renamed over the original. */
+function writeTextAtomic(file, text) {
+  const temp = `${file}.tmp`;
+  writeFileSync(temp, text, "utf8");
+  renameSync(temp, file);
+}
 
 /* The three record folders /clearmemory copies to <root>/backup and /restore
    copies back. One slot: the next clear replaces it. */
@@ -134,7 +143,7 @@ function readJson(file, fallback) {
 }
 
 function writeJson(file, data) {
-  writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
+  writeTextAtomic(file, JSON.stringify(data, null, 2) + "\n");
 }
 
 function listMdFiles(dir) {
@@ -523,6 +532,23 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
     if (existsSync(join(root, dir))) cpSync(join(root, dir), join(backup, dir), { recursive: true });
   }
 
+  /* 1b. Never delete on an unverified copy */
+  const sourceTotal = readAllEntries(root).length;
+  const backupTotal = readAllEntries(backup).length;
+  if (backupTotal < sourceTotal) {
+    const lines = [
+      boxTop(),
+      boxLine("  " + paint("DBUSVN – CLEAR ABORTED", CLR.bold, CLR.white)),
+      boxDiv(),
+      boxLine("  " + paint(`Backup holds ${backupTotal} records, the store has ${sourceTotal}.`, CLR.brightRed)),
+      boxLine("  " + paint("Nothing was deleted. Run /clearmemory again.", CLR.gray)),
+      boxBot(),
+    ];
+    const output = lines.join("\n");
+    console.log(output);
+    return { output, metadata: { confirmed: true, action: "aborted", sourceTotal, backupTotal } };
+  }
+
   /* 2. Delete every record: no archive, no second copy */
   const now = today();
   let removedCount = 0;
@@ -542,10 +568,9 @@ export async function cmdClearMemory(confirmed, root = defaultRoot()) {
         }
         removedCount++;
       }
-      writeFileSync(
+      writeTextAtomic(
         file,
-        [...preamble, ...keep].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n",
-        "utf8"
+        [...preamble, ...keep].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n"
       );
     }
   }
@@ -632,6 +657,22 @@ export async function cmdRestore(confirmed, root = defaultRoot()) {
   for (const dir of ENTRY_DIRS) {
     rmSync(join(root, dir), { recursive: true, force: true });
     if (existsSync(join(backup, dir))) cpSync(join(backup, dir), join(root, dir), { recursive: true });
+  }
+
+  /* The copy is the whole operation, so report when it did not land. */
+  const expected = readAllEntries(backup).length;
+  const landed = readAllEntries(root).length;
+  if (landed < expected) {
+    const output = [
+      boxTop(),
+      boxLine("  " + paint("DBUSVN – RESTORE FAILED", CLR.bold, CLR.white)),
+      boxDiv(),
+      boxLine("  " + paint(`${landed} of ${expected} records came back.`, CLR.brightRed)),
+      boxLine("  " + paint("The backup is untouched. Retry /restore.", CLR.gray)),
+      boxBot(),
+    ].join("\n");
+    console.log(output);
+    return { output, metadata: { action: "failed", expected, landed } };
   }
 
   const state = loadState(root);
@@ -769,15 +810,14 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
           archiveAppend += archiveBlock(s, dir, file, action, now) + "\n";
         }
       }
-      writeFileSync(
+      writeTextAtomic(
         file,
-        [...preamble, ...keep].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n",
-        "utf8"
+        [...preamble, ...keep].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n"
       );
     }
   }
   if (archiveAppend) {
-    writeFileSync(ARCHIVE, (archiveText + "\n" + archiveAppend).replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", "utf8");
+    writeTextAtomic(ARCHIVE, (archiveText + "\n" + archiveAppend).replace(/\n{3,}/g, "\n\n").trimEnd() + "\n");
   }
 
   /* 2. Update state */

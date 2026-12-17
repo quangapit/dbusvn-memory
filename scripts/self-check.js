@@ -1,7 +1,7 @@
 // Self-check for a package install: seeds data, registers commands and skill,
 // injects the memory protocol once. Run with `node scripts/self-check.js`.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -108,6 +108,30 @@ assert.match(String(scan.content), /Self-check replacement/, "cleanr names the c
 await tools.get("cleanr").execute({ confirm: true });
 const survivors = await tools.get("memory").execute({});
 assert.match(String(survivors.content), /Review due/, "cleanup never archives a status: review record");
+
+/* Write guards: path traversal, secrets, temp files, ranked search. */
+const cli = (...args) =>
+  spawnSync(
+    process.execPath,
+    [join(dataRoot, "scripts", "memory-management", "memory.js"), ...args],
+    { cwd: dataRoot, encoding: "utf8" }
+  );
+
+const escaped = cli("add", "memory/../../escaped.md", "Escape", "body");
+assert.equal(escaped.status, 1, "add refuses a path outside the store");
+assert.match(escaped.stderr, /Refusing to touch/, "refusal says what happened");
+assert.ok(!existsSync(join(dataRoot, "..", "escaped.md")), "nothing written outside the store");
+
+const secret = cli("add", "memory/LEARNED_RULES.md", "Secret leak", "token = ghp_abcdefghijklmnopqrstuvwxyz012345");
+assert.equal(secret.status, 1, "add refuses an API token");
+assert.match(secret.stderr, /Refusing to store/, "secret refusal says what happened");
+
+const added = cli("add", "memory/LEARNED_RULES.md", "Atomic write check", "- date: 2026-12-17\n- category: rule\n- status: active");
+assert.equal(added.status, 0, "add succeeds with a normal body");
+assert.ok(!existsSync(join(dataRoot, "memory", "LEARNED_RULES.md.tmp")), "no temp file left behind");
+
+const found = cli("search", "Atomic write check");
+assert.match(found.stdout, /score \d+/, "search ranks its results");
 
 /* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
 const legacy = await plugin.server();

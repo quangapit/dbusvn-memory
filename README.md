@@ -245,6 +245,11 @@ replaces an older one, `- supersedes:` and `- superseded-by:` link the two, and
 `/cleanr` reports any pair that is still active so the older copy can be
 archived.
 
+`memory.js` refuses a body that looks like an API key, a token or a private key,
+and refuses a file path outside `memory/`, `knowledge/` and `learning/`. Every
+write goes through a temp file and a rename, so an interrupted run cannot leave
+half a record behind.
+
 ## Where things live
 
 Native plugins and the installer keep records in the project:

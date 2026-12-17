@@ -8,9 +8,9 @@ phase did not regress.
 |---|---|---|---|
 | 0 | Repository audit (`ARCHITECTURE_AUDIT`, `TECHNICAL_DEBT`, `SECURITY_AUDIT`) | nothing | Done |
 | 1 | Storage decision, then the chosen store: schema or format spec, migration with backup, consistency check | Phase 0 | Blocked on decision |
-| 2 | Durability: atomic writes, lock file, verified backup, integrity check, crash recovery test | Phase 1 | Planned |
-| 3 | Privacy guard: secret detection on write, path-traversal guard, injection warning on read | Phase 2 | Planned |
-| 4 | Retrieval: ranking, scope filter, and a fixed dataset with measured precision/recall/latency | Phase 1 | Planned |
+| 2 | Durability: atomic writes, lock file, verified backup, integrity check, crash recovery test | Phase 1 | Atomic writes and verified backup done in v1.4.0; lock file open |
+| 3 | Privacy guard: secret detection on write, path-traversal guard, injection warning on read | Phase 2 | Secret and path guards done in v1.4.0; injection warning on read open |
+| 4 | Retrieval: ranking, scope filter, and a fixed dataset with measured precision/recall/latency | Phase 1 | Ranking done in v1.4.0; dataset and scope filter open |
 | 5 | Trust: verification status, dependency-aware staleness, conflict comparison, version diffs and rollback | Phase 1 | Planned |
 | 6 | Observations and sessions: adapter per host capability, normalized events, retention | Phase 1 | Planned |
 | 7 | Relationships: link memories to files, libraries, errors and fixes; related lookup | Phase 5 | Planned |

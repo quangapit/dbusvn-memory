@@ -45,7 +45,7 @@ plugin manifests, `AGENT.md`, `README.md`, `INSTALL.md`, `install/*.md`.
 | Training `/train` | Yes, counters in `MEMORY_STATE.json` | Works | Keep |
 | Fix Playbook | Convention (`FIX-###` / `HOW-###`) plus a grep recipe in `AGENT.md` | Works, no tooling | Keep, add lookup helper later |
 | Auto compact | Yes, `plugin.js:100-141` | Works, OpenCode only | Keep |
-| Memory search | Substring match, `memory.js:124` | No ranking, no scope filter | Upgrade |
+| Memory search | Substring match, `memory.js:124`, ranked since v1.4.0 | No index, no scope filter | Upgrade |
 | SQLite | Absent | n/a | Planned |
 | Dashboard | Absent | Deliberately rejected on 2026-12-17 in favour of plain Markdown | Planned / needs a decision |
 | MCP server | Absent | n/a | Planned |
@@ -54,8 +54,9 @@ plugin manifests, `AGENT.md`, `README.md`, `INSTALL.md`, `install/*.md`.
 | Observation / event capture | Absent | n/a | Planned |
 | Embeddings / vector search | Absent | n/a | Planned |
 | Knowledge graph | Absent; only the two link fields | n/a | Planned |
-| Secret filtering | Note in `AGENT.md` and `INDEX.md` saying never store secrets | Convention, no detection | Partial |
+| Secret filtering | Convention in `AGENT.md` plus a refusal on write in `memory.js` (v1.4.0) | Catches keys, tokens, PEM blocks; no ML detection | Partial, extend |
 | Review queue | `status: review` counted by `/memory` and listed by `/cleanr` | Works | Keep, extend |
+| Path safety | Every `memory.js` file argument must resolve inside the store (v1.4.0) | Works, tested | Keep |
 | Multi-host integration | 13 hosts, 14 launchers, generated skills and rules | Manifests validated structurally only, no real host CLI here | Keep |
 | Tests | `self-check.js`, `check-manifests.js` | Good coverage of wiring, none of retrieval | Extend |
 | CI | Absent | n/a | Planned |
@@ -89,6 +90,7 @@ plugin manifests, `AGENT.md`, `README.md`, `INSTALL.md`, `install/*.md`.
 - Real behaviour on any host CLI: none of the 13 is installed here.
 - Retrieval quality: there is no dataset and no measurement, so "better than
   Claude-Mem" is currently an untestable claim.
-- Crash behaviour: `/cleanr` and `/clearmemory` rewrite files with
-  `writeFileSync` and no temp-file swap, so an interrupted run can leave a file
-  half written. Nothing tests that today.
+- Crash behaviour: `/cleanr`, `/clearmemory`, `/restore` and every `memory.js`
+  write now go through a temp file plus `renameSync`, so an interrupted run
+  leaves the previous file intact. Verified by `self-check.js` (no `.tmp`
+  left behind) but not by killing the process mid-write.

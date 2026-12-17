@@ -1,42 +1,58 @@
 # UPGRADE_PROGRESS
 
-Branch: `upgrade/v2-hybrid` (cut from `v1.3.0`, commit `ba658e0`). `main` is
-untouched.
+Branch: `upgrade/v2-hybrid` (cut from `v1.3.0`, commit `ba658e0`).
 
 ## Done
 
-- Phase 0 audit: `docs/ARCHITECTURE_AUDIT.md`, `docs/TECHNICAL_DEBT.md`,
-  `docs/SECURITY_AUDIT.md`, `docs/IMPLEMENTATION_ROADMAP.md`.
-- Three findings that decide the shape of the rest:
-  1. zero dependencies today, and several hosts never run `npm install`;
-  2. `node:sqlite` exists on Node 22.14 but is experimental and needs >= 22.5;
-  3. the live store holds 146+ records, so any migration is the riskiest step.
+**Phase 0, audit** (commit `ba3a56f`): `docs/ARCHITECTURE_AUDIT.md`,
+`docs/TECHNICAL_DEBT.md`, `docs/SECURITY_AUDIT.md`,
+`docs/IMPLEMENTATION_ROADMAP.md`. Three findings decided the rest: zero
+dependencies today, `node:sqlite` is experimental and needs Node >= 22.5, and
+the live store holds 146+ records.
+
+**Phase 2, durability** (`v1.4.0`):
+
+- Temp file plus `renameSync` for every Markdown write in `dbusvn-commands.js`
+  and `memory.js`, and for `MEMORY_STATE.json`.
+- `/clearmemory` counts the records in the backup and aborts without deleting
+  anything when the copy is short.
+- `/restore` reports when fewer records landed than the backup holds.
+
+**Phase 3, privacy guard** (`v1.4.0`, partial):
+
+- `memory.js add` and `update` refuse a body that matches a private key, an API
+  token or a `key = value` secret, with `--force` for placeholders.
+- Every `memory.js` file argument must resolve inside `memory/`, `knowledge/`
+  or `learning/`.
+
+**Phase 4, retrieval** (`v1.4.0`, first slice): `memory.js search` ranks exact
+title above title match above body match, with a small recency nudge, and prints
+the score. No dataset and no measured precision yet.
+
+Tests: `self-check.js` covers the refusals, the absent temp file and the ranked
+output. `check-manifests.js` and `self-check.js` both pass.
 
 ## Blocked
 
-Phase 1 needs one answer: is Markdown still the source of truth (SQLite as a
-rebuildable index), or does SQLite become the source of truth (Markdown as an
-export)? Everything from Phase 2 on takes its shape from that answer. Also
-unresolved: whether the management UI is back, since that was rejected on
-2026-12-17 as a break from the plain-Markdown design.
+Phase 1 storage still needs one answer: does Markdown stay the source of truth
+with SQLite as a rebuildable index, or does SQLite become the source of truth?
+Everything from observations to the MCP server takes its shape from that. Also
+open: whether the management UI is back, since it was rejected on 2026-12-17 as
+a break from the plain-Markdown design.
 
-## Next step once unblocked
+## Next step
 
-1. Write the design doc for the chosen store under
-   `docs/superpowers/specs/`, get it approved.
-2. Phase 2 first, not Phase 3: make the existing writes atomic and the existing
-   backup verified, because that protects the 146 live records and needs no new
-   storage at all.
-3. Then Phase 1 storage work behind a `--dry-run` migration that reports what it
-   would change.
+1. Get the storage decision, write the design doc, get it approved.
+2. Phase 1 with a `--dry-run` migration that reports what it would change before
+   touching the live store.
+3. Phase 4 continued: a fixed dataset and measured precision, recall and
+   latency, so ranking changes can be judged instead of guessed.
 
 ## How to resume
 
 ```
 cd C:\Users\Asus\dbusvn-memory
 git branch --show-current        # upgrade/v2-hybrid
-node scripts/check-manifests.js  # manifests ok (13 files, version 1.3.0)
-node scripts/self-check.js       # self-check ok
+node scripts/check-manifests.js
+node scripts/self-check.js
 ```
-
-Nothing on this branch has been merged or pushed yet.

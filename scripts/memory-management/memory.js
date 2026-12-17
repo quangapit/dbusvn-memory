@@ -18,8 +18,8 @@
  * Safety: delete/archive require explicit confirmation (--yes).
  */
 
-import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
-import { join, basename, extname } from "node:path";
+import { readFileSync, writeFileSync, renameSync, existsSync, readdirSync } from "node:fs";
+import { join, basename, extname, resolve, sep } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
@@ -29,6 +29,35 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MEMORY_DIR = join(ROOT, "memory");
 const KNOWLEDGE_DIR = join(ROOT, "knowledge");
 const ARCHIVE_FILE = join(MEMORY_DIR, "ARCHIVE.md");
+
+const ENTRY_DIRS = [MEMORY_DIR, KNOWLEDGE_DIR, join(ROOT, "learning")];
+
+/* File arguments come from the agent's own command line, so keep every write
+   inside the store: `add memory/../../x.md` must not escape. */
+function entryFile(arg) {
+  const full = resolve(ROOT, arg);
+  if (!ENTRY_DIRS.some((dir) => full === dir || full.startsWith(dir + sep))) {
+    die(`Refusing to touch ${arg}: records live in memory/, knowledge/ or learning/.`);
+  }
+  return full;
+}
+
+/* A pasted token in a record body outlives the session, so refuse the patterns
+   that are never a legitimate memory. --force is the escape hatch for samples. */
+const SECRET_PATTERNS = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"],
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/, "API token"],
+  [/(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*\S{12,}/i, "key/value secret"],
+];
+
+function assertNoSecret(body) {
+  if (process.argv.includes("--force")) return;
+  for (const [pattern, label] of SECRET_PATTERNS) {
+    if (pattern.test(body)) {
+      die(`Refusing to store this body: it looks like a ${label}. Remove it, or pass --force if it is a placeholder.`);
+    }
+  }
+}
 
 const CONFIRM_PROMPT =
   "This is destructive. Type YES to confirm: ";
@@ -45,7 +74,10 @@ function readText(file) {
 }
 
 function writeText(file, text) {
-  writeFileSync(file, text, "utf8");
+  /* Temp file plus rename: an interrupted run leaves the old file intact. */
+  const temp = `${file}.tmp`;
+  writeFileSync(temp, text, "utf8");
+  renameSync(temp, file);
 }
 
 /* Split a file's content into sections delimited by `### ` headings.
@@ -120,6 +152,21 @@ function entriesInFile(file) {
   return { file, sections: splitSections(text), text };
 }
 
+/* Rank matches instead of dumping them in file order: exact title first, then
+   a title hit, then a body hit, with a small nudge for recent records. */
+function scoreEntry(entry, q) {
+  const title = entry.title.toLowerCase();
+  let score = 0;
+  if (title === q) score += 100;
+  else if (title.includes(q)) score += 40;
+  if (entry.body.toLowerCase().includes(q)) score += 10;
+  const date = (entry.body.match(/^- date:\s*(\d{4}-\d{2}-\d{2})/m) || [])[1];
+  const age = date ? (Date.now() - new Date(date).getTime()) / 86400000 : Infinity;
+  if (age <= 30) score += 6;
+  else if (age <= 90) score += 3;
+  return score;
+}
+
 function searchAll(query) {
   const q = query.toLowerCase();
   const results = [];
@@ -129,12 +176,14 @@ function searchAll(query) {
       for (const s of sections) {
         const haystack = (s.title + "\n" + s.body).toLowerCase();
         if (haystack.includes(q)) {
-          results.push({ file, title: s.title, body: s.body });
+          const entry = { file, title: s.title, body: s.body };
+          entry.score = scoreEntry(entry, q);
+          results.push(entry);
         }
       }
     }
   }
-  return results;
+  return results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
 }
 
 function snippet(body, query, width = 120) {
@@ -160,7 +209,8 @@ switch (command) {
   case "add": {
     const [file, title, body] = process.argv.slice(3);
     if (!file || !title || !body) die("add requires: <file> <title> <body>");
-    const fullPath = join(ROOT, file);
+    assertNoSecret(body);
+    const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const args = process.argv.slice(3);
     const source = args[args.indexOf("--source") + 1] || "task";
@@ -187,7 +237,8 @@ switch (command) {
   case "update": {
     const [file, title, body] = process.argv.slice(3);
     if (!file || !title || !body) die("update requires: <file> <title> <body>");
-    const fullPath = join(ROOT, file);
+    assertNoSecret(body);
+    const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const { sections, text } = entriesInFile(fullPath);
     const s = findSection(sections, title);
@@ -247,7 +298,7 @@ switch (command) {
     }
     console.log(`Memories matching "${query}" (${results.length}):\n`);
     for (const r of results) {
-      console.log(`- ${basename(r.file)}: ${r.title}`);
+      console.log(`- ${basename(r.file)}: ${r.title} (score ${r.score})`);
       console.log(`  ...${snippet(r.body, query)}...\n`);
     }
     break;
@@ -257,7 +308,7 @@ switch (command) {
     const [file, title] = process.argv.slice(3);
     const yes = process.argv.includes("--yes");
     if (!file || !title) die("delete requires: <file> <title>");
-    const fullPath = join(ROOT, file);
+    const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const { sections, text } = entriesInFile(fullPath);
     const s = findSection(sections, title);
@@ -297,7 +348,7 @@ switch (command) {
     const [file, title] = process.argv.slice(3);
     const yes = process.argv.includes("--yes");
     if (!file || !title) die("archive requires: <file> <title>");
-    const fullPath = join(ROOT, file);
+    const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const { sections, text } = entriesInFile(fullPath);
     const s = findSection(sections, title);
@@ -349,7 +400,7 @@ switch (command) {
     const otherArg = process.argv.indexOf("--with");
     const other = otherArg !== -1 ? process.argv[otherArg + 1] : null;
     if (!file) die("merge requires: <file> [--with <other>]");
-    const fullPath = join(ROOT, file);
+    const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const { sections } = entriesInFile(fullPath);
 
@@ -367,7 +418,7 @@ switch (command) {
     for (const [a, b] of dups) console.log(`  - "${a}" vs "${b}"`);
 
     if (other) {
-      const otherPath = join(ROOT, other);
+      const otherPath = entryFile(other);
       if (!existsSync(otherPath)) die(`File not found: ${otherPath}`);
       const { sections: os } = entriesInFile(otherPath);
       const titlesA = new Set(sections.map((s) => s.title.toLowerCase()));
