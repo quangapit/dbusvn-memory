@@ -142,6 +142,26 @@ assert.ok(!existsSync(join(dataRoot, "memory", "LEARNED_RULES.md.tmp")), "no tem
 const found = cli("search", "Atomic write check");
 assert.match(found.stdout, /score \d+/, "search ranks its results");
 
+/* Metadata defaults: a missing flag must not become the file path. */
+cli("add", "memory/LEARNED_RULES.md", "Metadata check", "Body text with content");
+const rulesText = readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(rulesText, /- source: task\n/, "source defaults to task");
+assert.match(rulesText, /- confidence: medium\n/, "confidence defaults to medium");
+assert.match(rulesText, /- category: fact\n/, "category defaults to fact");
+assert.ok(!/- source: memory\/LEARNED_RULES\.md/.test(rulesText), "the file path never lands in metadata");
+
+cli("add", "memory/LEARNED_RULES.md", "Flag check", "Body", "--category", "rule", "--confidence", "high");
+assert.match(readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8"), /- confidence: high\n- category: rule\n/, "given flags are used");
+
+/* repair-metadata fixes records written before the flag fix. */
+const rulesPath = join(dataRoot, "memory", "LEARNED_RULES.md");
+writeFileSync(rulesPath, readFileSync(rulesPath, "utf8").replace("- source: task", "- source: memory/LEARNED_RULES.md"));
+const dry = cli("repair-metadata");
+assert.match(dry.stdout, /would fix memory\/LEARNED_RULES\.md: 1 line/, "repair reports before changing anything");
+assert.match(readFileSync(rulesPath, "utf8"), /- source: memory\/LEARNED_RULES\.md/, "report only changes nothing");
+cli("repair-metadata", "--yes");
+assert.ok(!/- source: memory\/LEARNED_RULES\.md/.test(readFileSync(rulesPath, "utf8")), "repair rewrites the bad value");
+
 /* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
 const legacy = await plugin.server();
 const legacyConfig = { command: {}, skills: {} };

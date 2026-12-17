@@ -14,6 +14,7 @@
  *   node memory.js merge <file> [--with <other>]
  *   node memory.js archive <file> <title>
  *   node memory.js review
+ *   node memory.js repair-metadata [--yes]
  *
  * Safety: delete/archive require explicit confirmation (--yes).
  */
@@ -196,11 +197,35 @@ function snippet(body, query, width = 120) {
   return body.slice(start, end).replace(/\s+/g, " ").trim();
 }
 
+/* `args.indexOf("--flag")` is -1 when the flag is absent, and -1 + 1 is 0, so
+   the old code silently took the file path as source, confidence and category. */
+function flagValue(args, name, fallback) {
+  const at = args.indexOf(name);
+  return at !== -1 && args[at + 1] ? args[at + 1] : fallback;
+}
+
+/* A record whose source/confidence/category holds its own path was written by
+   the flag bug above. */
+const CORRUPT_VALUE = /^(?:memory|knowledge|learning)\/[A-Za-z0-9_.-]+\.md$/;
+
+function categoryFor(file) {
+  const name = basename(file);
+  if (/LEARNED_RULES/.test(name)) return "rule";
+  if (/DECISION_LOG/.test(name)) return "decision";
+  if (/FIX_PLAYBOOK/.test(name)) return "technical";
+  if (/TASK_HISTORY/.test(name)) return "task-history";
+  if (/USER_PREFERENCES/.test(name)) return "preference";
+  if (/USER_PROFILE/.test(name)) return "profile";
+  if (/ARCHIVE/.test(name)) return "archive";
+  if (/FEEDBACK_LOG|IMPROVEMENT_LOG|LEARNING_PROTOCOL/.test(name)) return "feedback";
+  return "technical";
+}
+
 const command = process.argv[2];
 
 if (!command) {
   die(
-    "Usage: node memory.js <add|update|search|delete|merge|archive|review> ...\n" +
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review|repair-metadata> ...\n" +
       "Run `node memory.js` with no args for this help."
   );
 }
@@ -213,10 +238,9 @@ switch (command) {
     const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const args = process.argv.slice(3);
-    const source = args[args.indexOf("--source") + 1] || "task";
-    const confidence =
-      args[args.indexOf("--confidence") + 1] || "medium";
-    const category = args[args.indexOf("--category") + 1] || "fact";
+    const source = flagValue(args, "--source", "task");
+    const confidence = flagValue(args, "--confidence", "medium");
+    const category = flagValue(args, "--category", "fact");
     const date = today();
 
     const text = readText(fullPath);
@@ -431,6 +455,37 @@ switch (command) {
       for (const t of cross) console.log(`  - "${t}"`);
     }
     console.log("\nMerge manually: keep one entry, archive the other(s) with `archive`.");
+    break;
+  }
+
+  case "repair-metadata": {
+    const yes = process.argv.includes("--yes");
+    let files = 0;
+    let lines = 0;
+    for (const dir of ENTRY_DIRS) {
+      for (const file of listMdFiles(dir)) {
+        const rel = `${basename(dir)}/${basename(file)}`;
+        const out = [];
+        let changed = 0;
+        for (const line of readText(file).split("\n")) {
+          const m = line.match(/^- (source|confidence|category): (.*)$/);
+          if (!m || m[2].trim() !== rel) {
+            out.push(line);
+            continue;
+          }
+          changed++;
+          const value = m[1] === "source" ? "task" : m[1] === "confidence" ? "medium" : categoryFor(file);
+          out.push(`- ${m[1]}: ${value}`);
+        }
+        if (!changed) continue;
+        files++;
+        lines += changed;
+        console.log(`${yes ? "fixed" : "would fix"} ${rel}: ${changed} line(s)`);
+        if (yes) writeText(file, out.join("\n"));
+      }
+    }
+    console.log(`\n${lines} metadata line(s) in ${files} file(s).`);
+    if (!yes && lines) console.log("Run again with --yes to repair.");
     break;
   }
 

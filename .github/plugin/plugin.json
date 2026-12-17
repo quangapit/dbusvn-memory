@@ -1,7 +1,7 @@
 {
   "name": "dbusvn",
   "description": "The agent keeps rules, decisions, preferences and fixed bugs in plain Markdown, reads them before a task and records what it learned afterwards. No database, no service, no network calls.",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": {
     "name": "quangapit",
     "url": "https://github.com/quangapit"
