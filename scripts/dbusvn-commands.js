@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 
 const SOFT_CAP = 100; // active entries that equal 100% usage
 const CUTOFF = "2026-09-14"; // older than this = "old" for cleanup purposes
+const VERIFY_DAYS = 90; // a fix not verified in this long is worth a second look
 const W = 64; // inner width of report box
 
 /* CRLF (git checkout on Windows) would hide every `### ` heading and leave
@@ -215,7 +216,7 @@ const isArchived = (e) =>
 function parseMeta(body) {
   const meta = {};
   for (const line of body.split("\n")) {
-    const m = line.match(/^- (date|source|confidence|category|status|supersedes|superseded-by|tags|keywords):\s*(.*)/);
+    const m = line.match(/^- (date|source|confidence|category|status|supersedes|superseded-by|tags|keywords|verified-on|depends-on):\s*(.*)/);
     if (m) meta[m[1]] = m[2].trim();
   }
   return meta;
@@ -342,6 +343,21 @@ function newestMtime(root) {
   return newest;
 }
 
+/* A fix checked within VERIFY_DAYS is not "old" just because the entry is. */
+const recentVerification = (meta) => {
+  const on = meta["verified-on"];
+  return Boolean(on) && Date.now() - new Date(on).getTime() <= VERIFY_DAYS * 86400000;
+};
+
+/* Verification that has gone stale: the record is still active, but nobody
+   confirmed it recently. Report only; the user decides what to re-check. */
+function staleVerification(active) {
+  return active.filter((e) => {
+    const on = parseMeta(e.body)["verified-on"];
+    return Boolean(on) && Date.now() - new Date(on).getTime() > VERIFY_DAYS * 86400000;
+  });
+}
+
 /* Classify one entry for /cleanr. `seen` is shared across the scan/execution
    in file order so duplicate detection stays consistent. */
 function classifyAction(title, body, seen) {
@@ -351,8 +367,9 @@ function classifyAction(title, body, seen) {
   if (!firstSeen) return "duplicate";
   if (isPlaceholder(title, body)) return "unnecessary";
   /* review means "verify", not "dispose", so cleanup never archives it */
-  if (parseMeta(body).status === "review") return "important";
   const m = parseMeta(body);
+  if (m.status === "review") return "important";
+  if (recentVerification(m)) return "important";
   const old = m.date && m.date < CUTOFF;
   if (m.confidence === "low" && old) return "outdated";
   if (old) return "archive";
@@ -381,7 +398,7 @@ function scanMemory(root) {
     else if (a === "archive") counts.toArchive++;
     else counts.important++;
   }
-  return { entries, active, buckets: bucketCounts(active), counts, reviewDue: active.filter(isReviewDue).length, conflicts: findConflicts(active) };
+  return { entries, active, buckets: bucketCounts(active), counts, reviewDue: active.filter(isReviewDue).length, staleVerification: staleVerification(active), conflicts: findConflicts(active) };
 }
 
 function archiveBlock(section, dir, file, action, now) {
@@ -813,6 +830,7 @@ export async function cmdCleanr(dryRun = false, root = defaultRoot()) {
     lines.push(analysisRow("Records to Archive", counts.toArchive));
     lines.push(analysisRow("Important Knowledge", counts.important));
     lines.push(analysisRow("Marked for Review", scan.reviewDue));
+    lines.push(analysisRow("Verification due", scan.staleVerification.length));
     lines.push(analysisRow("Conflicting Pairs", scan.conflicts.length));
     lines.push(boxDiv());
     lines.push(boxLine("  " + paint("Memory Distribution", CLR.bold)));
@@ -831,6 +849,15 @@ export async function cmdCleanr(dryRun = false, root = defaultRoot()) {
       }
       lines.push(boxLine("  " + paint("Keep the newer date; archive the older entry.", CLR.gray)));
     }
+    if (scan.staleVerification.length > 0) {
+      lines.push(boxDiv());
+      lines.push(boxLine("  " + paint("Verification due (re-check these)", CLR.bold)));
+      lines.push(boxDiv());
+      for (const e of scan.staleVerification.slice(0, 3)) {
+        lines.push(boxLine("  " + paint("• ", CLR.yellow) + paint(clip(e.title, 52), CLR.white)));
+      }
+      lines.push(boxLine("  " + paint("After re-checking: memory.js verify <file> <title>", CLR.gray)));
+    }
     lines.push(boxDiv());
     lines.push(boxEmpty());
     lines.push(
@@ -840,7 +867,7 @@ export async function cmdCleanr(dryRun = false, root = defaultRoot()) {
 
     const output = lines.join("\n");
     console.log(output);
-    return { output, metadata: { dryRun: true, ...counts, reviewDue: scan.reviewDue, conflicts: scan.conflicts.length, action: "scan" } };
+    return { output, metadata: { dryRun: true, ...counts, reviewDue: scan.reviewDue, staleVerification: scan.staleVerification.length, conflicts: scan.conflicts.length, action: "scan" } };
   }
 
   /* Execute cleanup */
@@ -925,6 +952,9 @@ export async function cmdCleanr(dryRun = false, root = defaultRoot()) {
   lines.push(row("Duplicates merged", applied.duplicate, CLR.yellow));
   lines.push(row("Stubs dropped", applied.unnecessary, CLR.red));
   lines.push(row("Records archived", applied.archive, CLR.brightBlue));
+  if (scan.staleVerification.length > 0) {
+    lines.push(row("Verification due", scan.staleVerification.length, CLR.yellow));
+  }
   lines.push(row("Important preserved", applied.important, CLR.brightGreen));
   if (scan.conflicts.length > 0) {
     lines.push(row("Conflicts left for review", scan.conflicts.length, CLR.yellow));

@@ -32,6 +32,7 @@ Rules for writing entries:
 - files: <paths touched>
 - verify: <command or log line that proves it>
 - confidence: high
+- verified-on: YYYY-MM-DD
 
 ## Entries
 

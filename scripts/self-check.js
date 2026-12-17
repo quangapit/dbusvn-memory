@@ -171,6 +171,19 @@ assert.match(readFileSync(rulesPath, "utf8"), /- source: memory\/LEARNED_RULES\.
 cli("repair-metadata", "--yes");
 assert.ok(!/- source: memory\/LEARNED_RULES\.md/.test(readFileSync(rulesPath, "utf8")), "repair rewrites the bad value");
 
+/* verify stamps a date, clears the review flag, and stale dates surface. */
+cli("add", "memory/LEARNED_RULES.md", "Fix to verify", "- date: 2026-12-17\n- category: technical\n- status: review");
+cli("verify", "memory/LEARNED_RULES.md", "Fix to verify", "--on", "2026-12-17");
+const verifiedBlock = readFileSync(rulesPath, "utf8").split("### Fix to verify")[1].split("###")[0];
+assert.match(verifiedBlock, /- verified-on: 2026-12-17/, "verify stamps the date");
+assert.ok(!/- status: review/.test(verifiedBlock), "verify clears the review flag");
+
+cli("add", "memory/FIX_PLAYBOOK.md", "Old fix", "Symptom: boom. Fix: bam.", "--category", "technical");
+cli("verify", "memory/FIX_PLAYBOOK.md", "Old fix", "--on", "2026-01-01");
+const dueScan = await tools.get("cleanr").execute({ dryRun: true });
+assert.match(String(dueScan.content), /Verification due\s+1/, "a stale verified-on is reported");
+assert.match(String(dueScan.content), /Old fix/, "the stale fix is named");
+
 /* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
 const legacy = await plugin.server();
 const legacyConfig = { command: {}, skills: {} };

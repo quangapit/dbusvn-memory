@@ -14,6 +14,7 @@
  *   node memory.js merge <file> [--with <other>]
  *   node memory.js archive <file> <title>
  *   node memory.js review
+ *   node memory.js verify <file> <title> [--on YYYY-MM-DD]
  *   node memory.js repair-metadata [--yes]
  *
  * Safety: delete/archive require explicit confirmation (--yes).
@@ -185,7 +186,7 @@ const command = process.argv[2];
 
 if (!command) {
   die(
-    "Usage: node memory.js <add|update|search|delete|merge|archive|review|repair-metadata> ...\n" +
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|repair-metadata> ...\n" +
       "Run `node memory.js` with no args for this help."
   );
 }
@@ -407,6 +408,48 @@ switch (command) {
       for (const t of cross) console.log(`  - "${t}"`);
     }
     console.log("\nMerge manually: keep one entry, archive the other(s) with `archive`.");
+    break;
+  }
+
+  case "verify": {
+    const [file, title] = process.argv.slice(3);
+    if (!file || !title) die("verify requires: <file> <title> [--on YYYY-MM-DD]");
+    const on = flagValue(process.argv.slice(3), "--on", today());
+    const fullPath = entryFile(file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const lines = readText(fullPath).split("\n");
+    const lower = title.trim().toLowerCase();
+    let start = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].match(/^###\s+/) && lines[i].slice(4).trim().toLowerCase() === lower) {
+        start = i;
+        break;
+      }
+    }
+    if (start === -1) die(`Entry "${title}" not found in ${file}`);
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) {
+      if (/^###\s/.test(lines[i])) {
+        end = i;
+        break;
+      }
+    }
+    let stamped = false;
+    for (let i = start + 1; i < end; i++) {
+      if (/^- verified-on:/.test(lines[i])) {
+        lines[i] = `- verified-on: ${on}`;
+        stamped = true;
+      } else if (/^- status: review\s*$/.test(lines[i])) {
+        lines[i] = "- status: active";
+      }
+    }
+    if (!stamped) {
+      let at = start + 1;
+      for (let i = start + 1; i < end; i++) if (/^- /.test(lines[i])) at = i + 1;
+      lines.splice(at, 0, `- verified-on: ${on}`);
+    }
+    writeText(fullPath, lines.join("\n"));
+    console.log(`Verified "${title}" in ${file} as of ${on}`);
     break;
   }
 

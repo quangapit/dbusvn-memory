@@ -113,7 +113,10 @@ net ratio.
    `DBUSVN/memory/FIX_PLAYBOOK.md`** (symptom as literal error text, root cause in
    one line, ordered copy-pasteable fix, verify command). A repeated operation that
    is not a bug gets a `HOW-###` entry in the same file. Keep each entry under 15
-   lines; update an existing entry instead of adding a near-duplicate.
+   lines; update an existing entry instead of adding a near-duplicate. When a stored
+   fix is used again and works, record it with
+   `node DBUSVN/scripts/memory-management/memory.js verify memory/FIX_PLAYBOOK.md "<title>"`.
+   A fix not verified in 90 days is listed by `/cleanr scan` as verification due.
 3. Save only knowledge with future value (explicit corrections, repeated
    preferences, architectural decisions, reusable solutions, repeated mistakes,
    long-term requirements). Do not convert every conversation into memory.
