@@ -149,6 +149,13 @@ When a new entry replaces an older one, the new entry gets
 entries joined by that link are a conflict: the newer `date` wins, the older one
 is superseded, and `/cleanr` reports every pair still active.
 
+When a record only holds for a library version, add `- depends-on: react@18`.
+After upgrading, run
+`node DBUSVN/scripts/memory-management/memory.js stale react@18`: it marks the
+affected records `status: review` and prints them. Nothing is marked
+automatically and nothing is assumed wrong. `/cleanr scan` lists the tracked
+dependencies.
+
 ## Safety rules (never break)
 
 - Never execute destructive operations (delete/archive) without approval.

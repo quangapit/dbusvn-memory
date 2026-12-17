@@ -15,6 +15,7 @@
  *   node memory.js archive <file> <title>
  *   node memory.js review
  *   node memory.js verify <file> <title> [--on YYYY-MM-DD]
+ *   node memory.js stale <dependency>
  *   node memory.js repair-metadata [--yes]
  *
  * Safety: delete/archive require explicit confirmation (--yes).
@@ -186,7 +187,7 @@ const command = process.argv[2];
 
 if (!command) {
   die(
-    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|repair-metadata> ...\n" +
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata> ...\n" +
       "Run `node memory.js` with no args for this help."
   );
 }
@@ -411,31 +412,35 @@ switch (command) {
     break;
   }
 
-  case "verify": {
+  /* Title line index and the line where the next section starts. */
+function sectionRange(lines, title) {
+  const lower = title.trim().toLowerCase();
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].match(/^###\s+/) && lines[i].slice(4).trim().toLowerCase() === lower) {
+      let end = lines.length;
+      for (let j = i + 1; j < lines.length; j++) {
+        if (/^###\s/.test(lines[j])) {
+          end = j;
+          break;
+        }
+      }
+      return { start: i, end };
+    }
+  }
+  return null;
+}
+
+case "verify": {
     const [file, title] = process.argv.slice(3);
     if (!file || !title) die("verify requires: <file> <title> [--on YYYY-MM-DD]");
     const on = flagValue(process.argv.slice(3), "--on", today());
     const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const lines = readText(fullPath).split("\n");
-    const lower = title.trim().toLowerCase();
-    let start = -1;
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].match(/^###\s+/) && lines[i].slice(4).trim().toLowerCase() === lower) {
-        start = i;
-        break;
-      }
-    }
-    if (start === -1) die(`Entry "${title}" not found in ${file}`);
-    let end = lines.length;
-    for (let i = start + 1; i < lines.length; i++) {
-      if (/^###\s/.test(lines[i])) {
-        end = i;
-        break;
-      }
-    }
+    const range = sectionRange(lines, title);
+    if (!range) die(`Entry "${title}" not found in ${file}`);
     let stamped = false;
-    for (let i = start + 1; i < end; i++) {
+    for (let i = range.start + 1; i < range.end; i++) {
       if (/^- verified-on:/.test(lines[i])) {
         lines[i] = `- verified-on: ${on}`;
         stamped = true;
@@ -444,12 +449,50 @@ switch (command) {
       }
     }
     if (!stamped) {
-      let at = start + 1;
-      for (let i = start + 1; i < end; i++) if (/^- /.test(lines[i])) at = i + 1;
+      let at = range.start + 1;
+      for (let i = range.start + 1; i < range.end; i++) if (/^- /.test(lines[i])) at = i + 1;
       lines.splice(at, 0, `- verified-on: ${on}`);
     }
     writeText(fullPath, lines.join("\n"));
     console.log(`Verified "${title}" in ${file} as of ${on}`);
+    break;
+  }
+
+  case "stale": {
+    const dep = process.argv[3];
+    if (!dep) die("stale requires: <dependency>, e.g. react@18");
+    const needle = dep.toLowerCase();
+    let changed = 0;
+    for (const dir of ENTRY_DIRS) {
+      for (const file of listMdFiles(dir)) {
+        const text = readText(file);
+        const lines = text.split("\n");
+        let touched = false;
+        for (const s of splitSections(text)) {
+          const on = /^- depends-on:\s*(.*)$/m.exec(s.body);
+          if (!on || !on[1].toLowerCase().includes(needle)) continue;
+          const range = sectionRange(lines, s.title);
+          if (!range) continue;
+          let hadStatus = false;
+          for (let i = range.start + 1; i < range.end; i++) {
+            if (/^- status:/.test(lines[i])) {
+              lines[i] = "- status: review";
+              hadStatus = true;
+            }
+          }
+          if (!hadStatus) {
+            let at = range.start + 1;
+            for (let i = range.start + 1; i < range.end; i++) if (/^- /.test(lines[i])) at = i + 1;
+            lines.splice(at, 0, "- status: review");
+          }
+          changed++;
+          touched = true;
+          console.log(`- ${s.title} (${basename(dir)}/${basename(file)})`);
+        }
+        if (touched) writeText(file, lines.join("\n"));
+      }
+    }
+    console.log(`\n${changed} record(s) marked review for ${dep}.`);
     break;
   }
 
@@ -520,3 +563,4 @@ switch (command) {
   default:
     die(`Unknown command: ${command}`);
 }
+

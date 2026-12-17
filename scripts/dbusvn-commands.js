@@ -358,6 +358,18 @@ function staleVerification(active) {
   });
 }
 
+/* Entries grouped by the library version they assume, so an upgrade can be
+   mapped back to what it might invalidate. Nothing is marked automatically. */
+function dependencies(active) {
+  const map = new Map();
+  for (const e of active) {
+    const dep = parseMeta(e.body)["depends-on"];
+    if (!dep) continue;
+    map.set(dep, (map.get(dep) || 0) + 1);
+  }
+  return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 /* Classify one entry for /cleanr. `seen` is shared across the scan/execution
    in file order so duplicate detection stays consistent. */
 function classifyAction(title, body, seen) {
@@ -398,7 +410,7 @@ function scanMemory(root) {
     else if (a === "archive") counts.toArchive++;
     else counts.important++;
   }
-  return { entries, active, buckets: bucketCounts(active), counts, reviewDue: active.filter(isReviewDue).length, staleVerification: staleVerification(active), conflicts: findConflicts(active) };
+  return { entries, active, buckets: bucketCounts(active), counts, reviewDue: active.filter(isReviewDue).length, staleVerification: staleVerification(active), dependencies: dependencies(active), conflicts: findConflicts(active) };
 }
 
 function archiveBlock(section, dir, file, action, now) {
@@ -857,6 +869,15 @@ export async function cmdCleanr(dryRun = false, root = defaultRoot()) {
         lines.push(boxLine("  " + paint("• ", CLR.yellow) + paint(clip(e.title, 52), CLR.white)));
       }
       lines.push(boxLine("  " + paint("After re-checking: memory.js verify <file> <title>", CLR.gray)));
+    }
+    if (scan.dependencies.length > 0) {
+      lines.push(boxDiv());
+      lines.push(boxLine("  " + paint("Tracked dependencies", CLR.bold)));
+      lines.push(boxDiv());
+      for (const [dep, count] of scan.dependencies.slice(0, 5)) {
+        lines.push(boxLine("  " + paint(padR(clip(dep, 40), 40), CLR.white) + paint(padL(String(count), 6), CLR.gray) + "  record(s)"));
+      }
+      lines.push(boxLine("  " + paint("After an upgrade: memory.js stale <dep>", CLR.gray)));
     }
     lines.push(boxDiv());
     lines.push(boxEmpty());

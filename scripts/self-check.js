@@ -184,6 +184,14 @@ const dueScan = await tools.get("cleanr").execute({ dryRun: true });
 assert.match(String(dueScan.content), /Verification due\s+1/, "a stale verified-on is reported");
 assert.match(String(dueScan.content), /Old fix/, "the stale fix is named");
 
+/* depends-on groups records and stale marks the affected ones for review. */
+cli("add", "memory/LEARNED_RULES.md", "React effect cleanup", "- date: 2026-12-17\n- category: technical\n- depends-on: react@18\n- status: active");
+const depScan = await tools.get("cleanr").execute({ dryRun: true });
+assert.match(String(depScan.content), /react@18/, "cleanr lists tracked dependencies");
+cli("stale", "react@18");
+const staleBlock = readFileSync(rulesPath, "utf8").split("### React effect cleanup")[1].split("###")[0];
+assert.match(staleBlock, /- status: review/, "stale marks the record for review");
+
 /* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
 const legacy = await plugin.server();
 const legacyConfig = { command: {}, skills: {} };
