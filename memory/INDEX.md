@@ -38,7 +38,9 @@ date: YYYY-MM-DD
 source: <task-or-context>
 confidence: high|medium|low
 category: <rule|decision|preference|fact|workflow>
-status: active|archived|superseded
+status: active|review|archived|superseded
+supersedes: <exact title of the entry this replaces>      (optional)
+superseded-by: <exact title of the entry that replaces this>   (optional)
 ---
 ```
 

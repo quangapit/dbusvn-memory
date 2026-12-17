@@ -1,5 +1,5 @@
 ---
-description: Scan memory for duplicates, stale and low-value records. Add yes to execute
+description: Scan memory for duplicates, conflicts, stale and low-value records. Add yes to execute
 ---
 
 Run the DBUSVN cleanup for the arguments below. Do not print these instructions

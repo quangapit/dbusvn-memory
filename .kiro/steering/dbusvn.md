@@ -135,7 +135,16 @@ Use `DBUSVN/scripts/memory-management/memory.js`:
 - `review` — detect duplicates, conflicts, and outdated info
 
 Every important memory entry includes: date created, source/context,
-description, confidence level, and relevant project/category.
+description, confidence level, and relevant project/category. It also carries a
+`status` of `active`, `review`, `archived` or `superseded`. Mark an entry
+`status: review` when it may be stale: `/memory` counts those and `/cleanr` lists
+them, and cleanup never archives them.
+
+When a new entry replaces an older one, the new entry gets
+`- supersedes: <exact old title>` and the old entry gets
+`- superseded-by: <exact new title>` plus `status: superseded`. Two *active*
+entries joined by that link are a conflict: the newer `date` wins, the older one
+is superseded, and `/cleanr` reports every pair still active.
 
 ## Safety rules (never break)
 

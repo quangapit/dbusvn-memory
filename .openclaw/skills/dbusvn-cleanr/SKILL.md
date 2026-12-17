@@ -1,6 +1,6 @@
 ---
 name: dbusvn-cleanr
-description: Scan memory for duplicates, stale and low-value records. Add yes to execute. Use for /dbusvn-cleanr.
+description: Scan memory for duplicates, conflicts, stale and low-value records. Add yes to execute. Use for /dbusvn-cleanr.
 ---
 
 Run the DBUSVN cleanup for the arguments below. Do not print these instructions

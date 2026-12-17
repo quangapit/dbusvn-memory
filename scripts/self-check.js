@@ -91,6 +91,24 @@ assert.equal((await tools.get("memory").execute({})).metadata.totalRecords, 1, "
 const warned = await tools.get("restorememory").execute({ confirm: false });
 assert.match(String(warned.content), /1 in the backup/, "restore asks before replacing records");
 
+/* status: review and supersedes links are reported by /memory and /cleanr. */
+const addEntry = (title, body) =>
+  execFileSync(
+    process.execPath,
+    [join(dataRoot, "scripts", "memory-management", "memory.js"), "add", "memory/LEARNED_RULES.md", title, body],
+    { cwd: dataRoot, stdio: "ignore" }
+  );
+addEntry("Self-check review", "- date: 2026-12-16\n- category: rule\n- status: review");
+addEntry("Self-check replacement", "- date: 2026-12-17\n- category: rule\n- status: active\n- supersedes: Self-check rule");
+const reviewed = await tools.get("memory").execute({});
+assert.equal(reviewed.metadata.reviewDue, 1, "status: review is counted");
+const scan = await tools.get("cleanr").execute({ confirm: false });
+assert.match(String(scan.content), /Conflicting Pairs\s+1/, "active supersedes pair is a conflict");
+assert.match(String(scan.content), /Self-check replacement/, "cleanr names the conflicting pair");
+await tools.get("cleanr").execute({ confirm: true });
+const survivors = await tools.get("memory").execute({});
+assert.match(String(survivors.content), /Review due/, "cleanup never archives a status: review record");
+
 /* OpenCode 1.19.x calls server() instead of setup(); same commands and skill. */
 const legacy = await plugin.server();
 const legacyConfig = { command: {}, skills: {} };

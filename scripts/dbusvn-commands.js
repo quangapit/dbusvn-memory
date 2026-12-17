@@ -77,6 +77,8 @@ const vlen = (s) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 
 const padR = (s, w) => s + " ".repeat(Math.max(0, w - vlen(s)));
 const padL = (s, w) => " ".repeat(Math.max(0, w - vlen(s))) + s;
+/* box borders break on a long title, so list rows clip it */
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 const boxTop = () => "╭" + "─".repeat(W) + "╮";
 const boxBot = () => "╰" + "─".repeat(W) + "╯";
@@ -204,10 +206,30 @@ const isArchived = (e) =>
 function parseMeta(body) {
   const meta = {};
   for (const line of body.split("\n")) {
-    const m = line.match(/^- (date|source|confidence|category|status):\s*(.*)/);
+    const m = line.match(/^- (date|source|confidence|category|status|supersedes|superseded-by):\s*(.*)/);
     if (m) meta[m[1]] = m[2].trim();
   }
   return meta;
+}
+
+/* `status: review` means "still stored, but verify before trusting it". */
+const isReviewDue = (e) => parseMeta(e.body).status === "review";
+
+/* A supersedes/superseded-by link that points at another *active* entry is a
+   contradiction: the replacement exists but the old record was never archived.
+   The link value is the exact title of the other entry. */
+function findConflicts(active) {
+  const byTitle = new Map();
+  for (const e of active) byTitle.set(e.title.trim().toLowerCase(), e);
+  const pairs = [];
+  for (const e of active) {
+    const m = parseMeta(e.body);
+    const link = m.supersedes || m["superseded-by"];
+    if (!link) continue;
+    const other = byTitle.get(link.trim().toLowerCase());
+    if (other && other !== e) pairs.push({ a: e.title, b: other.title });
+  }
+  return pairs;
 }
 
 function isPlaceholder(title, body) {
@@ -218,7 +240,7 @@ function isPlaceholder(title, body) {
 /* Lines that only carry metadata ("- date:", "- Decision:", ...) don't make
    a record useful on their own. */
 const META_LINE =
-  /^- (date|source|confidence|category|status|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
+  /^- (date|source|confidence|category|status|supersedes|superseded-by|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
 
 function isEmptyOrLowValue(body) {
   const lines = body.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -319,6 +341,8 @@ function classifyAction(title, body, seen) {
   seen[key] = true;
   if (!firstSeen) return "duplicate";
   if (isPlaceholder(title, body)) return "unnecessary";
+  /* review means "verify", not "dispose", so cleanup never archives it */
+  if (parseMeta(body).status === "review") return "important";
   const m = parseMeta(body);
   const old = m.date && m.date < CUTOFF;
   if (m.confidence === "low" && old) return "outdated";
@@ -348,7 +372,7 @@ function scanMemory(root) {
     else if (a === "archive") counts.toArchive++;
     else counts.important++;
   }
-  return { entries, active, buckets: bucketCounts(active), counts };
+  return { entries, active, buckets: bucketCounts(active), counts, reviewDue: active.filter(isReviewDue).length, conflicts: findConflicts(active) };
 }
 
 function archiveBlock(section, dir, file, action, now) {
@@ -380,6 +404,7 @@ export async function cmdMemory(root = defaultRoot()) {
   const counts = bucketCounts(active);
   const total = active.length;
   const pct = usagePercent(total);
+  const reviewDue = active.filter(isReviewDue).length;
 
   const state = loadState(root);
   state.entriesTotal = entries.length;
@@ -417,6 +442,10 @@ export async function cmdMemory(root = defaultRoot()) {
     const badge = b.key === "workHistory" ? badgeStored() : badgeActive();
     lines.push(catRow(b.label, counts[b.key], badge));
   }
+  if (reviewDue > 0) {
+    lines.push(boxDiv());
+    lines.push(boxLine("  " + paint("Review due: ", CLR.gray) + paint(`${reviewDue} record(s) marked status: review`, CLR.yellow)));
+  }
   lines.push(boxDiv());
   lines.push(boxEmpty());
   lines.push(boxLine("  " + paint("Last Updated: ", CLR.gray) + paint(lastUpdate, CLR.white)));
@@ -430,6 +459,7 @@ export async function cmdMemory(root = defaultRoot()) {
       usagePercent: pct,
       totalRecords: total,
       buckets: counts,
+      reviewDue,
       lastUpdate,
     },
   };
@@ -669,6 +699,8 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
     lines.push(analysisRow("Unnecessary Notes", counts.unnecessary));
     lines.push(analysisRow("Records to Archive", counts.toArchive));
     lines.push(analysisRow("Important Knowledge", counts.important));
+    lines.push(analysisRow("Marked for Review", scan.reviewDue));
+    lines.push(analysisRow("Conflicting Pairs", scan.conflicts.length));
     lines.push(boxDiv());
     lines.push(boxLine("  " + paint("Memory Distribution", CLR.bold)));
     lines.push(boxDiv());
@@ -677,6 +709,15 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
     lines.push(barRow("Outdated Knowledge", counts.outdated, CLR.orange));
     lines.push(barRow("Unnecessary Notes", counts.unnecessary, CLR.red));
     lines.push(barRow("Archive", counts.toArchive, CLR.brightBlue));
+    if (scan.conflicts.length > 0) {
+      lines.push(boxDiv());
+      lines.push(boxLine("  " + paint("Conflicting pairs (resolve manually)", CLR.bold)));
+      lines.push(boxDiv());
+      for (const c of scan.conflicts.slice(0, 5)) {
+        lines.push(boxLine("  " + paint("• ", CLR.yellow) + paint(clip(c.a, 24) + "  ↔  " + clip(c.b, 24), CLR.white)));
+      }
+      lines.push(boxLine("  " + paint("Keep the newer date; archive the older entry.", CLR.gray)));
+    }
     lines.push(boxDiv());
     lines.push(boxEmpty());
     lines.push(
@@ -686,7 +727,7 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
 
     const output = lines.join("\n");
     console.log(output);
-    return { output, metadata: { confirmed: false, ...counts, action: "scan" } };
+    return { output, metadata: { confirmed: false, ...counts, reviewDue: scan.reviewDue, conflicts: scan.conflicts.length, action: "scan" } };
   }
 
   /* Execute cleanup */
@@ -765,6 +806,9 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
   lines.push(row("Unnecessary removed", applied.unnecessary, CLR.red));
   lines.push(row("Knowledge archived", applied.archive, CLR.brightBlue));
   lines.push(row("Important preserved", applied.important, CLR.brightGreen));
+  if (scan.conflicts.length > 0) {
+    lines.push(row("Conflicts left for review", scan.conflicts.length, CLR.yellow));
+  }
   lines.push(row("New progress", `${state.usagePercent}%`, CLR.brightGreen));
   lines.push(boxEmpty());
   lines.push(boxBot());

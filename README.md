@@ -239,6 +239,12 @@ A fresh install starts with empty templates, so the first `/memory` report shows
 zero records. The agent fills them as it works. `/clearmemory yes` empties the
 store after copying it to `backup/`, and `/restore yes` puts that backup back.
 
+Each entry carries a `status`. `review` marks one that may be stale: `/memory`
+counts those and `/cleanr` lists them without archiving them. When a newer entry
+replaces an older one, `- supersedes:` and `- superseded-by:` link the two, and
+`/cleanr` reports any pair that is still active so the older copy can be
+archived.
+
 ## Where things live
 
 Native plugins and the installer keep records in the project:
