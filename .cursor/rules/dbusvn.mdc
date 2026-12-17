@@ -150,6 +150,10 @@ is superseded, and `/cleanr` reports every pair still active.
 ## Safety rules (never break)
 
 - Never execute destructive operations (delete/archive) without approval.
+- `/cleanr` is the one standing exception: it archives duplicates, outdated and
+  low-value records into `memory/ARCHIVE.md` by itself, with no `yes`. The text
+  moves, it is not deleted, and only an empty template stub is dropped.
+  `/clearmemory` still needs `yes`.
 - Never delete existing project files without permission.
 - Never expose secrets in memory.
 - `memory.js add` and `update` refuse a body that looks like a key, token or

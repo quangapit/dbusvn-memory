@@ -8,7 +8,7 @@
  *   node DBUSVN/scripts/dbusvn-commands.js restore
  *   node DBUSVN/scripts/dbusvn-commands.js restore yes
  *   node DBUSVN/scripts/dbusvn-commands.js cleanr
- *   node DBUSVN/scripts/dbusvn-commands.js cleanr yes
+ *   node DBUSVN/scripts/dbusvn-commands.js cleanr scan
  *
  * Imported by plugin.js as OpenCode tools.
  * Reports are rendered directly to the terminal (ANSI color; disable with NO_COLOR=1).
@@ -390,6 +390,8 @@ function archiveBlock(section, dir, file, action, now) {
       ? "duplicate merged (first copy kept)"
       : action === "outdated"
       ? "outdated knowledge (low confidence)"
+      : action === "unnecessary"
+      ? "low-value body (metadata only), kept for reference"
       : "old knowledge kept for reference";
   return [
     "",
@@ -707,11 +709,14 @@ export async function cmdRestore(confirmed, root = defaultRoot()) {
 /* /cleanr                                                            */
 /* ================================================================== */
 
-export async function cmdCleanr(confirmed, root = defaultRoot()) {
+/* /cleanr runs the cleanup by itself and archives everything it finds. Only a
+   template stub, which holds no text at all, is dropped; `cleanr scan` prints
+   the report without touching anything. */
+export async function cmdCleanr(dryRun = false, root = defaultRoot()) {
   const scan = scanMemory(root);
   const { counts } = scan;
 
-  if (!confirmed) {
+  if (dryRun) {
     const analysisRow = (label, value) =>
       boxLine("  " + padR(label, 46) + padL(paint(String(value), CLR.white), 12));
 
@@ -737,7 +742,7 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
     lines.push(analysisRow("Total Records", counts.total));
     lines.push(analysisRow("Duplicate Records", counts.duplicate));
     lines.push(analysisRow("Outdated Knowledge", counts.outdated));
-    lines.push(analysisRow("Unnecessary Notes", counts.unnecessary));
+    lines.push(analysisRow("Low-value Notes", counts.unnecessary));
     lines.push(analysisRow("Records to Archive", counts.toArchive));
     lines.push(analysisRow("Important Knowledge", counts.important));
     lines.push(analysisRow("Marked for Review", scan.reviewDue));
@@ -748,7 +753,7 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
     lines.push(barRow("Important Knowledge", counts.important, CLR.brightGreen));
     lines.push(barRow("Duplicates", counts.duplicate, CLR.yellow));
     lines.push(barRow("Outdated Knowledge", counts.outdated, CLR.orange));
-    lines.push(barRow("Unnecessary Notes", counts.unnecessary, CLR.red));
+    lines.push(barRow("Low-value Notes", counts.unnecessary, CLR.red));
     lines.push(barRow("Archive", counts.toArchive, CLR.brightBlue));
     if (scan.conflicts.length > 0) {
       lines.push(boxDiv());
@@ -762,13 +767,13 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
     lines.push(boxDiv());
     lines.push(boxEmpty());
     lines.push(
-      boxLine("  " + paint("To execute: ", CLR.gray) + paint("/cleanr yes", CLR.brightGreen, CLR.bold) + paint("   To cancel: ", CLR.gray) + paint("do nothing", CLR.white))
+      boxLine("  " + paint("Report only. ", CLR.gray) + paint("/cleanr scan", CLR.brightGreen, CLR.bold) + paint("   To clean now: ", CLR.gray) + paint("/cleanr", CLR.brightGreen, CLR.bold))
     );
     lines.push(boxBot());
 
     const output = lines.join("\n");
     console.log(output);
-    return { output, metadata: { confirmed: false, ...counts, reviewDue: scan.reviewDue, conflicts: scan.conflicts.length, action: "scan" } };
+    return { output, metadata: { dryRun: true, ...counts, reviewDue: scan.reviewDue, conflicts: scan.conflicts.length, action: "scan" } };
   }
 
   /* Execute cleanup */
@@ -803,12 +808,20 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
           continue;
         }
         const action = classifyAction(s.title, s.body, seen);
-        applied[action === "toArchive" ? "archive" : action]++;
         if (action === "important") {
+          applied.important++;
           keep.push(...lines.slice(s.startLine, s.endLine));
-        } else if (action !== "unnecessary") {
-          archiveAppend += archiveBlock(s, dir, file, action, now) + "\n";
+          continue;
         }
+        /* Only a template stub is dropped outright: it holds no text, so
+           archiving it would just grow ARCHIVE.md. Everything else keeps its
+           content and moves to ARCHIVE.md, never out of the store. */
+        if (action === "unnecessary" && isPlaceholder(s.title, s.body)) {
+          applied.unnecessary++;
+          continue;
+        }
+        applied[action === "toArchive" || action === "unnecessary" ? "archive" : action]++;
+        archiveAppend += archiveBlock(s, dir, file, action, now) + "\n";
       }
       writeTextAtomic(
         file,
@@ -843,8 +856,8 @@ export async function cmdCleanr(confirmed, root = defaultRoot()) {
   lines.push(row("Memory before", beforeTotal));
   lines.push(row("Memory after", afterTotal, CLR.brightGreen));
   lines.push(row("Duplicates merged", applied.duplicate, CLR.yellow));
-  lines.push(row("Unnecessary removed", applied.unnecessary, CLR.red));
-  lines.push(row("Knowledge archived", applied.archive, CLR.brightBlue));
+  lines.push(row("Stubs dropped", applied.unnecessary, CLR.red));
+  lines.push(row("Records archived", applied.archive, CLR.brightBlue));
   lines.push(row("Important preserved", applied.important, CLR.brightGreen));
   if (scan.conflicts.length > 0) {
     lines.push(row("Conflicts left for review", scan.conflicts.length, CLR.yellow));
@@ -1019,12 +1032,12 @@ async function main() {
   if (command === "memory") await cmdMemory();
   else if (command === "clearmemory") await cmdClearMemory(yesFlag);
   else if (command === "restore") await cmdRestore(yesFlag);
-  else if (command === "cleanr") await cmdCleanr(yesFlag);
+  else if (command === "cleanr") await cmdCleanr(args.includes("scan") || args.includes("--dry-run"));
   else if (command === "train") {
     const action = args.includes("yes") ? "start" : args.includes("confirm") ? "stop" : args[0] || "status";
     await cmdTrain(action, { learned: args.slice(1).filter((a) => a !== action) });
   } else {
-    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|restore|cleanr|train> [yes|confirm]");
+    console.error("Usage: node DBUSVN/scripts/dbusvn-commands.js <memory|clearmemory|restore|cleanr|train> [yes|scan|confirm]");
     process.exit(1);
   }
 }

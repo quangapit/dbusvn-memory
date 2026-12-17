@@ -105,7 +105,7 @@ Every host also has a bin, so the id can be left out:
 ```bash
 node DBUSVN/scripts/dbusvn-commands.js memory
 node DBUSVN/scripts/dbusvn-commands.js cleanr
-node DBUSVN/scripts/dbusvn-commands.js cleanr yes
+node DBUSVN/scripts/dbusvn-commands.js cleanr scan
 ```
 
 The five commands live in `commands/` at the repo root, so Claude Code, Codex,

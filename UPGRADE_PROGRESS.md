@@ -32,6 +32,13 @@ the score. No dataset and no measured precision yet.
 Tests: `self-check.js` covers the refusals, the absent temp file and the ranked
 output. `check-manifests.js` and `self-check.js` both pass.
 
+**`/cleanr` runs itself** (`v1.5.0`): no `yes` needed. The user asked for it on
+2026-12-17, on the condition that nothing valuable is dropped, so the execution
+path now archives every record that has a body into `memory/ARCHIVE.md` and only
+drops an empty template stub. `/cleanr scan` keeps the report-only path, and
+`self-check.js` asserts a low-value record ends up in `ARCHIVE.md` rather than
+being deleted.
+
 ## Blocked
 
 Phase 1 storage still needs one answer: does Markdown stay the source of truth

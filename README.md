@@ -149,7 +149,8 @@ Code, or any host above, for the real report.
 | `/train confirm` | Stop learning mode and print the report |
 | `/train save` | Store everything not in memory yet, then stop and print the report |
 | `/train` | Show whether learning mode is on and the current counters |
-| `/cleanr` | Scan for duplicates, outdated or low-value records (report only) |
+| `/cleanr` | Archive duplicate, outdated and low-value records, then report |
+| `/cleanr scan` | Same analysis, report only, changes nothing |
 | `/clearmemory` | Show what would be deleted (report only) |
 | `/clearmemory yes` | Delete every record, keep one backup, reset usage to 0% |
 | `/restore` | Show what the backup holds (report only) |
@@ -290,7 +291,7 @@ The same logic runs without OpenCode:
 ```bash
 node DBUSVN/scripts/dbusvn-commands.js memory
 node DBUSVN/scripts/dbusvn-commands.js cleanr
-node DBUSVN/scripts/dbusvn-commands.js cleanr yes
+node DBUSVN/scripts/dbusvn-commands.js cleanr scan
 node DBUSVN/scripts/dbusvn-commands.js clearmemory
 node DBUSVN/scripts/dbusvn-commands.js clearmemory yes
 node DBUSVN/scripts/dbusvn-commands.js restore

@@ -278,19 +278,20 @@ export default {
       editor.add({
         name: "cleanr",
         description:
-          "Clean DBUSVN memory: scan for duplicates, outdated and low-value records, then merge and archive them. Run without confirm to see the scan report; call again with confirm=true to execute.",
-        input: confirmArg(
-          "Confirm cleanup. Set true only after reviewing the scan report."
-        ),
-        execute: async ({ confirm }) => {
-          const { output } = await cmdCleanr(confirm === true, dataDir);
-          return {
-            content:
-              plain(output) +
-              (confirm === true
-                ? ""
-                : "\n\nTo execute, call the cleanr tool again with confirm=true."),
-          };
+          "Clean DBUSVN memory: find duplicate, outdated and low-value records, archive them in memory/ARCHIVE.md and report what changed. Nothing with content is deleted. Pass dryRun=true to only see the scan report.",
+        input: {
+          type: "object",
+          properties: {
+            dryRun: {
+              type: "boolean",
+              description: "Set true to report only, without changing any record.",
+            },
+          },
+          additionalProperties: false,
+        },
+        execute: async ({ dryRun }) => {
+          const { output } = await cmdCleanr(dryRun === true, dataDir);
+          return { content: plain(output) };
         },
       });
 

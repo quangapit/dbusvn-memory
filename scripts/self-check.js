@@ -102,12 +102,21 @@ addEntry("Self-check review", "- date: 2026-12-16\n- category: rule\n- status: r
 addEntry("Self-check replacement", "- date: 2026-12-17\n- category: rule\n- status: active\n- supersedes: Self-check rule");
 const reviewed = await tools.get("memory").execute({});
 assert.equal(reviewed.metadata.reviewDue, 1, "status: review is counted");
-const scan = await tools.get("cleanr").execute({ confirm: false });
+/* /cleanr runs on its own; `dryRun` is the report-only path. Nothing with a
+   body is deleted: low-value records move to ARCHIVE.md, only a stub is gone. */
+addEntry("Self-check meta only", "- date: 2026-12-17\n- category: rule\n- status: active");
+const scan = await tools.get("cleanr").execute({ dryRun: true });
 assert.match(String(scan.content), /Conflicting Pairs\s+1/, "active supersedes pair is a conflict");
 assert.match(String(scan.content), /Self-check replacement/, "cleanr names the conflicting pair");
-await tools.get("cleanr").execute({ confirm: true });
+assert.ok(readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8").includes("Self-check meta only"), "report only changes nothing");
+await tools.get("cleanr").execute({});
 const survivors = await tools.get("memory").execute({});
 assert.match(String(survivors.content), /Review due/, "cleanup never archives a status: review record");
+const rulesAfter = readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8");
+const archiveAfter = readFileSync(join(dataRoot, "memory", "ARCHIVE.md"), "utf8");
+assert.ok(!rulesAfter.includes("Self-check meta only"), "a low-value record leaves the active file");
+assert.match(archiveAfter, /Self-check meta only/, "a low-value record is archived, not deleted");
+assert.match(archiveAfter, /low-value body/, "the archive says why it moved");
 
 /* Write guards: path traversal, secrets, temp files, ranked search. */
 const cli = (...args) =>

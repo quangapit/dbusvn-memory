@@ -28,7 +28,8 @@ entry. Run `git pull` there when you want a newer version.
 |---|---|
 | `/memory` | Report card: records, usage, last update |
 | `/train yes` / `/train confirm` / `/train save` | Learning mode and its report |
-| `/cleanr` / `/cleanr yes` | Scan, then clean duplicates |
+| `/cleanr` | Archive duplicates, outdated and low-value records |
+| `/cleanr scan` | Analysis only, changes nothing |
 | `/clearmemory` / `/clearmemory yes` | Show, then permanently delete records |
 | `/compact` | Write `SESSION_CHECKPOINT.md` |
 
