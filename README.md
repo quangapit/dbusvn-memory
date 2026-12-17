@@ -130,10 +130,11 @@ that reads plugin commands picks them up: OpenCode, Claude Code, Codex, GitHub
 Copilot CLI, Gemini CLI and Antigravity. Call them as `/memory`, or namespaced as
 `/dbusvn:memory`, depending on the host.
 
-As skills named `dbusvn-memory`, `dbusvn-search`, `dbusvn-train`, `dbusvn-cleanr`,
-`dbusvn-clearmemory`, `dbusvn-restore` and `dbusvn-compact`, the same set reaches
-Kimi Code, Devin, Grok Build, Pi, Hermes, Qoder and OpenClaw, which list one
-command per skill. The `dbusvn` skill itself is the protocol, not a report.
+As skills named `dbusvn-memory`, `dbusvn-search`, `dbusvn-learn`, `dbusvn-train`,
+`dbusvn-cleanr`, `dbusvn-clearmemory`, `dbusvn-restore` and `dbusvn-compact`, the
+same set reaches Kimi Code, Devin, Grok Build, Pi, Hermes, Qoder and OpenClaw,
+which list one command per skill. The `dbusvn` skill itself is the protocol, not a
+report.
 
 Rules-file hosts (Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed, CodeWhale) have
 no commands; ask in words or run the CLI.
@@ -146,6 +147,7 @@ Code, or any host above, for the real report.
 |---|---|
 | `/memory` | Record count, usage percentage, per-category stats, last update |
 | `/search <query>` | Best matching records first, with score and a short snippet |
+| `/learn` | Review this session and store what is worth keeping |
 | `/train yes` | Start learning mode: keep durable knowledge, count the rest as skipped |
 | `/train confirm` | Stop learning mode and print the report |
 | `/train save` | Store everything not in memory yet, then stop and print the report |

@@ -31,6 +31,13 @@ const globalDataRoot = join(
 );
 const PROTOCOL_MARKER = "# AGENT.md — AI Memory & Self-Learning Instructions";
 
+/* memory.js reads AGENT_ID to attribute a record to the host that wrote it. */
+const stampAgent = (dir) => {
+  try {
+    writeFileSync(join(dir, "AGENT_ID"), "opencode\n", "utf8");
+  } catch {}
+};
+
 const seedData = () => {
   for (const item of ["memory", "knowledge", "learning"]) {
     const from = join(pluginRoot, item);
@@ -163,6 +170,7 @@ export default {
   async setup(ctx) {
     const dataDir = memoryRoot(ctx);
     seedData();
+    stampAgent(dataDir);
     syncCode();
 
     const agentFile = join(pluginRoot, "AGENT.md");
@@ -353,6 +361,7 @@ export default {
      the V1 hook names: commands and the skill path go into the config hook, and
      the protocol is appended to the system prompt. */
   async server() {
+    stampAgent(existsSync(join(process.cwd(), "DBUSVN")) ? join(process.cwd(), "DBUSVN") : globalDataRoot);
     return {
       config: async (config) => {
         config.command ??= {};

@@ -216,7 +216,7 @@ const isArchived = (e) =>
 function parseMeta(body) {
   const meta = {};
   for (const line of body.split("\n")) {
-    const m = line.match(/^- (date|source|confidence|category|status|supersedes|superseded-by|tags|keywords|verified-on|depends-on):\s*(.*)/);
+    const m = line.match(/^- (date|source|agent|confidence|category|status|supersedes|superseded-by|tags|keywords|verified-on|depends-on):\s*(.*)/);
     if (m) meta[m[1]] = m[2].trim();
   }
   return meta;
@@ -250,7 +250,7 @@ function isPlaceholder(title, body) {
 /* Lines that only carry metadata ("- date:", "- Decision:", ...) don't make
    a record useful on their own. */
 const META_LINE =
-  /^- (date|source|confidence|category|status|supersedes|superseded-by|tags|keywords|verified-on|depends-on|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
+  /^- (date|source|confidence|category|status|supersedes|superseded-by|agent|tags|keywords|verified-on|depends-on|applies to|verified|outcome|change|action taken|lesson|feedback \/ correction|promoted to rule\?|reason|replacement|original location)\s*:/i;
 
 function isEmptyOrLowValue(body) {
   const lines = body.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -1170,3 +1170,4 @@ if (process.argv[1] && basename(process.argv[1]) === "dbusvn-commands.js") {
     process.exit(1);
   });
 }
+

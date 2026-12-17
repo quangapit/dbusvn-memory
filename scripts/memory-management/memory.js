@@ -114,10 +114,11 @@ function serializeEntry(title, body) {
   return `### ${title}\n${body}\n`;
 }
 
-function metadataBlock({ source, confidence, category, date }) {
+function metadataBlock({ source, agent, confidence, category, date }) {
   const lines = [];
   if (date) lines.push(`- date: ${date}`);
   if (source) lines.push(`- source: ${source}`);
+  if (agent) lines.push(`- agent: ${agent}`);
   if (confidence) lines.push(`- confidence: ${confidence}`);
   if (category) lines.push(`- category: ${category}`);
   lines.push("- status: active");
@@ -166,6 +167,16 @@ function flagValue(args, name, fallback) {
   return at !== -1 && args[at + 1] ? args[at + 1] : fallback;
 }
 
+/* The host stamps AGENT_ID at startup, so every record says which agent wrote
+   it. A plain CLI run falls back to "cli". */
+function defaultAgent() {
+  try {
+    const file = join(ROOT, "AGENT_ID");
+    if (existsSync(file)) return readFileSync(file, "utf8").trim() || "cli";
+  } catch {}
+  return "cli";
+}
+
 /* A record whose source/confidence/category holds its own path was written by
    the flag bug above. */
 const CORRUPT_VALUE = /^(?:memory|knowledge|learning)\/[A-Za-z0-9_.-]+\.md$/;
@@ -201,6 +212,7 @@ switch (command) {
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const args = process.argv.slice(3);
     const source = flagValue(args, "--source", "task");
+    const agent = flagValue(args, "--agent", defaultAgent());
     const confidence = flagValue(args, "--confidence", "medium");
     const category = flagValue(args, "--category", "fact");
     const date = today();
@@ -209,7 +221,7 @@ switch (command) {
     const entry = [
       "",
       `### ${title}`,
-      metadataBlock({ source, confidence, category, date }),
+      metadataBlock({ source, agent, confidence, category, date }),
       "",
       body,
       "",

@@ -6,6 +6,7 @@ provides_skills:
   - dbusvn
   - dbusvn-memory
   - dbusvn-search
+  - dbusvn-learn
   - dbusvn-train
   - dbusvn-cleanr
   - dbusvn-clearmemory

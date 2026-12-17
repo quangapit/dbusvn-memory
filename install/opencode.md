@@ -27,6 +27,7 @@ entry. Run `git pull` there when you want a newer version.
 |---|---|
 | `/memory` | Report card: records, usage, last update |
 | `/search <query>` | Best matching records first |
+| `/learn` | Review the session and store what matters |
 | `/train yes` / `/train confirm` / `/train save` | Learning mode and its report |
 | `/cleanr` | Archive duplicates, outdated and low-value records |
 | `/cleanr scan` | Analysis only, changes nothing |

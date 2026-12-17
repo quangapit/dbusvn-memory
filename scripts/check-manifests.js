@@ -113,7 +113,7 @@ for (const file of ["plugin.yaml", ".hermes-plugin/plugin.yaml"]) {
   const yaml = read(file);
   assert.match(yaml, /^name: dbusvn$/m, `${file}: name`);
   assert.match(yaml, new RegExp(`^version: ${pkg.version.replace(/\./g, "\\.")}$`, "m"), `${file}: version`);
-  for (const name of ["dbusvn", "dbusvn-memory", "dbusvn-search", "dbusvn-train", "dbusvn-cleanr", "dbusvn-clearmemory", "dbusvn-restore", "dbusvn-compact"]) {
+  for (const name of ["dbusvn", "dbusvn-memory", "dbusvn-search", "dbusvn-learn", "dbusvn-train", "dbusvn-cleanr", "dbusvn-clearmemory", "dbusvn-restore", "dbusvn-compact"]) {
     assert.match(yaml, new RegExp(`^  - ${name}$`, "m"), `${file}: provides_skills ${name}`);
   }
 }
@@ -137,7 +137,7 @@ assert.match(read(".kiro/steering/dbusvn.md"), /^---\ntitle: .+\ninclusion: alwa
 const commandSkills = new Map(commandSkillsForge().map((item) => [item.name, commandSkill(item)]));
 assert.deepEqual(
   [...commandSkills.keys()],
-  ["dbusvn-cleanr", "dbusvn-clearmemory", "dbusvn-compact", "dbusvn-memory", "dbusvn-restore", "dbusvn-search", "dbusvn-train"],
+  ["dbusvn-cleanr", "dbusvn-clearmemory", "dbusvn-compact", "dbusvn-learn", "dbusvn-memory", "dbusvn-restore", "dbusvn-search", "dbusvn-train"],
   "command skills generated"
 );
 for (const [name, text] of commandSkills) {

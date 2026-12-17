@@ -105,6 +105,10 @@ Never pad the counters with filler, and never store junk just to show activity.
 The stop report is English and lists what was learned, what was skipped, and the
 net ratio.
 
+`/learn` runs that same classification once for the current session and stores the
+result, so the user does not have to describe what to keep. Use it at the end of a
+session when nothing was recorded yet.
+
 ## After a task (mandatory)
 
 1. Run the learning protocol (`DBUSVN/learning/LEARNING_PROTOCOL.md`) and answer its
@@ -146,7 +150,8 @@ description, confidence level, and relevant project/category. It also carries a
 `status` of `active`, `review`, `archived` or `superseded`. Mark an entry
 `status: review` when it may be stale: `/memory` counts those and `/cleanr` lists
 them, and cleanup never archives them. Add `- tags: onboarding, auth` when the
-title alone would not be enough to find the record again.
+title alone would not be enough to find the record again. The host writes
+`- agent:` by itself; `memory.js add --agent <id>` overrides it.
 
 When a new entry replaces an older one, the new entry gets
 `- supersedes: <exact old title>` and the old entry gets

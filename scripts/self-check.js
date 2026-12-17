@@ -51,7 +51,7 @@ assert.ok(!existsSync(join(configRoot, "commands")), "commands are registered, n
 assert.ok(tools.has("memory") && tools.has("train"), "tools registered");
 assert.deepEqual(
   [...commands.keys()].sort(),
-  ["cleanr", "clearmemory", "compact", "memory", "restore", "search", "train"],
+  ["cleanr", "clearmemory", "compact", "learn", "memory", "restore", "search", "train"],
   "commands registered"
 );
 assert.equal(skills.get("dbusvn")?.id, "dbusvn", "skill registered");
@@ -155,12 +155,17 @@ assert.match(String(capped.content), /stopped at 60 characters/, "maxChars caps 
 cli("add", "memory/LEARNED_RULES.md", "Metadata check", "Body text with content");
 const rulesText = readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8");
 assert.match(rulesText, /- source: task\n/, "source defaults to task");
+assert.match(rulesText, /- agent: opencode\n/, "the host stamps the agent id");
 assert.match(rulesText, /- confidence: medium\n/, "confidence defaults to medium");
 assert.match(rulesText, /- category: fact\n/, "category defaults to fact");
 assert.ok(!/- source: memory\/LEARNED_RULES\.md/.test(rulesText), "the file path never lands in metadata");
 
 cli("add", "memory/LEARNED_RULES.md", "Flag check", "Body", "--category", "rule", "--confidence", "high");
 assert.match(readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8"), /- confidence: high\n- category: rule\n/, "given flags are used");
+
+cli("add", "memory/LEARNED_RULES.md", "Agent check", "Body text with content", "--agent", "codex");
+assert.match(readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8"), /- agent: codex\n/, "--agent overrides the host id");
+assert.ok(existsSync(join(dataRoot, "AGENT_ID")), "the host stamps AGENT_ID at startup");
 
 /* repair-metadata fixes records written before the flag fix. */
 const rulesPath = join(dataRoot, "memory", "LEARNED_RULES.md");
@@ -198,7 +203,7 @@ const legacyConfig = { command: {}, skills: {} };
 await legacy.config(legacyConfig);
 assert.deepEqual(
   Object.keys(legacyConfig.command).sort(),
-  ["cleanr", "clearmemory", "compact", "memory", "restore", "search", "train"],
+  ["cleanr", "clearmemory", "compact", "learn", "memory", "restore", "search", "train"],
   "V1 commands registered in the config hook"
 );
 assert.match(legacyConfig.command.memory.template, /dbusvn-commands\.js memory/, "V1 command template used");
