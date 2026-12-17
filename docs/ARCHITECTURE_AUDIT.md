@@ -88,8 +88,8 @@ plugin manifests, `AGENT.md`, `README.md`, `INSTALL.md`, `install/*.md`.
 ## Unknowns
 
 - Real behaviour on any host CLI: none of the 13 is installed here.
-- Retrieval quality: there is no dataset and no measurement, so "better than
-  Claude-Mem" is currently an untestable claim.
+- Retrieval quality: there is no dataset and no measurement, so any claim about
+  recall quality is untestable today.
 - Crash behaviour: `/cleanr`, `/clearmemory`, `/restore` and every `memory.js`
   write now go through a temp file plus `renameSync`, so an interrupted run
   leaves the previous file intact. Verified by `self-check.js` (no `.tmp`

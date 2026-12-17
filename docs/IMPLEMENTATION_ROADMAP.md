@@ -29,8 +29,9 @@ phase did not regress.
 ## Deliberately deferred
 
 - Vector search and embeddings: no dataset to prove they help, and a paid API
-  cannot be required. Revisit after Phase 4 gives numbers for plain ranking.
+  cannot be required. Revisit after the benchmark gives numbers for plain
+  ranking.
 - A dashboard that is not read-only: it contradicts the plain-Markdown design
   unless the storage decision changes that.
-- A benchmark against Claude-Mem: it needs both systems on the same dataset and
-  hardware. Until then the honest statement is "not compared".
+- A published savings percentage: the honest number needs the token measurement
+  below, not an estimate.

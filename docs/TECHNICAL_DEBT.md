@@ -33,5 +33,5 @@ Debt visible in `v1.3.0`, ordered by how likely it is to hurt during the upgrade
    `memory.js` now scores title match above body match with a recency nudge
    (`scoreEntry`). Still a substring match with no index, and there is no scope
    filter, so it stays fine for a few hundred records and useless at 10,000.
-10. **Retrieval is unmeasured.** No dataset, no metrics, no baseline, so any
-    claim about quality (including against Claude-Mem) is unfalsifiable today.
+10. **Retrieval is unmeasured.** No dataset, no metrics, no baseline, so there is
+    no way to tell whether a change to search helped or hurt.
