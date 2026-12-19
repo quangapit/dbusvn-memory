@@ -125,6 +125,10 @@ CLI gives you the report when you want one.
   `.dll`, and no separate installer service; records stay on your disk and are
   never sent anywhere.
 
+PATH must have Node. Node 22.5+ adds the optional SQLite index and analytics
+through the built-in `node:sqlite` module; older Node versions keep working on
+plain Markdown with in-memory search. `DBUSVN_NO_SQLITE=1` forces that fallback.
+
 ## Uninstall
 
 ### OpenCode

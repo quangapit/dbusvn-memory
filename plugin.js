@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cmdMemory, cmdClearMemory, cmdRestore, cmdCleanr, cmdTrain, cmdSearch, recallBlock } from "./scripts/dbusvn-commands.js";
+import { embedPendingAsync } from "./scripts/memory-index.js";
 
 const ANSI = /\x1b\[[0-9;]*m/g;
 
@@ -48,13 +49,13 @@ const rememberPrompt = (sessionID, text) => {
   if (lastPrompts.size > 100) lastPrompts.delete(lastPrompts.keys().next().value);
 };
 
-const recallFor = (dataDir, sessionID, query) => {
+const recallFor = async (dataDir, sessionID, query) => {
   if (!RECALL || !sessionID || !query) return "";
   const key = `${sessionID}\u0000${query}`;
   if (recallCache.has(key)) return recallCache.get(key);
   let block = "";
   try {
-    block = recallBlock(dataDir, query, { limit: RECALL_LIMIT, maxChars: RECALL_CHARS, minScore: RECALL_MIN_SCORE });
+    block = await recallBlock(dataDir, query, { limit: RECALL_LIMIT, maxChars: RECALL_CHARS, minScore: RECALL_MIN_SCORE });
   } catch {}
   recallCache.set(key, block);
   if (recallCache.size > 200) recallCache.delete(recallCache.keys().next().value);
@@ -226,12 +227,12 @@ export default {
         rememberPrompt(event?.sessionID, event?.prompt?.text);
       });
 
-      await ctx.session.hook("context", (event) => {
+      await ctx.session.hook("context", async (event) => {
         if (!Array.isArray(event?.system)) return;
         const present = event.system.some((part) => part?.type === "text" && String(part.text ?? "").includes(PROTOCOL_MARKER));
         if (!present) event.system.push({ type: "text", text });
         if (hasRecall(event.system)) return;
-        const block = recallFor(dataDir, event?.sessionID, lastPrompts.get(event?.sessionID));
+        const block = await recallFor(dataDir, event?.sessionID, lastPrompts.get(event?.sessionID));
         if (block) event.system.push({ type: "text", text: block });
       });
 
@@ -279,7 +280,7 @@ export default {
       editor.add({
         name: "search",
         description:
-          "Search DBUSVN memory and get the most relevant records first. Matches words, title and tags, ranks exact titles highest and prefers recent records. Call it when the user asks about past work, a fixed bug or a project rule.",
+          "Search DBUSVN memory and get the most relevant records first. Hybrid ranking: title/body/tag matches, BM25 over the SQLite index, optional embeddings and importance reranking. Call it when the user asks about past work, a fixed bug or a project rule.",
         input: {
           type: "object",
           properties: {
@@ -291,7 +292,8 @@ export default {
           additionalProperties: false,
         },
         execute: async ({ query, limit, maxChars }) => {
-          const { output, metadata } = cmdSearch(dataDir, String(query ?? ""), limit ?? 8, maxChars ?? 4000);
+          await embedPendingAsync(dataDir).catch(() => {});
+          const { output, metadata } = await cmdSearch(dataDir, String(query ?? ""), limit ?? 8, maxChars ?? 4000);
           return { content: plain(output), metadata };
         },
       });
@@ -438,7 +440,7 @@ export default {
           if (!output.system.some((part) => String(part ?? "").includes(PROTOCOL_MARKER))) output.system.push(text);
         }
         if (hasRecall(output.system)) return;
-        const block = recallFor(dataDir, input?.sessionID, lastPrompts.get(input?.sessionID));
+        const block = await recallFor(dataDir, input?.sessionID, lastPrompts.get(input?.sessionID));
         if (block) output.system.push(block);
       },
     };

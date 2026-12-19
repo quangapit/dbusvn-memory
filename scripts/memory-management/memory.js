@@ -21,13 +21,33 @@
  * Safety: delete/archive require explicit confirmation (--yes).
  */
 
-import { readFileSync, writeFileSync, renameSync, existsSync, readdirSync } from "node:fs";
-import { join, basename, extname, resolve, sep } from "node:path";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { join, basename, extname } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 /* One matcher for the CLI, the /search command and the plugin tool. */
 import { cmdSearch } from "../dbusvn-commands.js";
+import {
+  createBackup,
+  detectSecret,
+  listBackups,
+  restoreBackup,
+  safeEntryPath,
+  verifyBackup,
+  withLock,
+  writeTextAtomic,
+} from "../memory-core.js";
+import { embedPendingAsync, recordUsage, syncIndex } from "../memory-index.js";
+import {
+  adaptiveReport,
+  analyticsReport,
+  distill,
+  exportBundle,
+  graphReport,
+  importBundle,
+  integrityReport,
+} from "../memory-ops.js";
 
 /* The memory folders sit beside this script, so the CLI works from any cwd. */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -38,29 +58,23 @@ const ARCHIVE_FILE = join(MEMORY_DIR, "ARCHIVE.md");
 const ENTRY_DIRS = [MEMORY_DIR, KNOWLEDGE_DIR, join(ROOT, "learning")];
 
 /* File arguments come from the agent's own command line, so keep every write
-   inside the store: `add memory/../../x.md` must not escape. */
+   inside the store: `add memory/../../x.md` must not escape, and a symlink
+   cannot point outside either. */
 function entryFile(arg) {
-  const full = resolve(ROOT, arg);
-  if (!ENTRY_DIRS.some((dir) => full === dir || full.startsWith(dir + sep))) {
-    die(`Refusing to touch ${arg}: records live in memory/, knowledge/ or learning/.`);
+  try {
+    return safeEntryPath(ROOT, arg);
+  } catch (err) {
+    die(err.message);
   }
-  return full;
 }
 
 /* A pasted token in a record body outlives the session, so refuse the patterns
    that are never a legitimate memory. --force is the escape hatch for samples. */
-const SECRET_PATTERNS = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"],
-  [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/, "API token"],
-  [/(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*\S{12,}/i, "key/value secret"],
-];
-
 function assertNoSecret(body) {
   if (process.argv.includes("--force")) return;
-  for (const [pattern, label] of SECRET_PATTERNS) {
-    if (pattern.test(body)) {
-      die(`Refusing to store this body: it looks like a ${label}. Remove it, or pass --force if it is a placeholder.`);
-    }
+  const label = detectSecret(String(body));
+  if (label) {
+    die(`Refusing to store this body: it looks like a ${label}. Remove it, or pass --force if it is a placeholder.`);
   }
 }
 
@@ -80,9 +94,7 @@ function readText(file) {
 
 function writeText(file, text) {
   /* Temp file plus rename: an interrupted run leaves the old file intact. */
-  const temp = `${file}.tmp`;
-  writeFileSync(temp, text, "utf8");
-  renameSync(temp, file);
+  writeTextAtomic(file, text);
 }
 
 /* Split a file's content into sections delimited by `### ` headings.
@@ -114,13 +126,16 @@ function serializeEntry(title, body) {
   return `### ${title}\n${body}\n`;
 }
 
-function metadataBlock({ source, agent, confidence, category, date }) {
+function metadataBlock({ source, agent, confidence, category, date, tags, dependsOn, outcome }) {
   const lines = [];
   if (date) lines.push(`- date: ${date}`);
   if (source) lines.push(`- source: ${source}`);
   if (agent) lines.push(`- agent: ${agent}`);
   if (confidence) lines.push(`- confidence: ${confidence}`);
   if (category) lines.push(`- category: ${category}`);
+  if (tags) lines.push(`- tags: ${tags}`);
+  if (dependsOn) lines.push(`- depends-on: ${dependsOn}`);
+  if (outcome) lines.push(`- outcome: ${outcome}`);
   lines.push("- status: active");
   return lines.join("\n");
 }
@@ -128,6 +143,13 @@ function metadataBlock({ source, agent, confidence, category, date }) {
 function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/* The SQLite index follows Markdown writes; an index failure never breaks the CLI. */
+function syncQuiet() {
+  try {
+    syncIndex(ROOT);
+  } catch {}
 }
 
 function listMdFiles(dir) {
@@ -198,7 +220,7 @@ const command = process.argv[2];
 
 if (!command) {
   die(
-    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata> ...\n" +
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata|feedback|backup|backups|verify-backup|restore-backup|integrity|distill|graph|adaptive|export|import|analytics|index|embed> ...\n" +
       "Run `node memory.js` with no args for this help."
   );
 }
@@ -207,6 +229,7 @@ switch (command) {
   case "add": {
     const [file, title, body] = process.argv.slice(3);
     if (!file || !title || !body) die("add requires: <file> <title> <body>");
+    if (/[\r\n]/.test(title)) die("add: the title must be one line");
     assertNoSecret(body);
     const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
@@ -215,19 +238,25 @@ switch (command) {
     const agent = flagValue(args, "--agent", defaultAgent());
     const confidence = flagValue(args, "--confidence", "medium");
     const category = flagValue(args, "--category", "fact");
+    const tags = flagValue(args, "--tags", "");
+    const dependsOn = flagValue(args, "--depends-on", "");
+    const outcome = flagValue(args, "--outcome", "");
     const date = today();
 
-    const text = readText(fullPath);
-    const entry = [
-      "",
-      `### ${title}`,
-      metadataBlock({ source, agent, confidence, category, date }),
-      "",
-      body,
-      "",
-    ].join("\n");
+    withLock(ROOT, () => {
+      const text = readText(fullPath);
+      const entry = [
+        "",
+        `### ${title}`,
+        metadataBlock({ source, agent, confidence, category, date, tags, dependsOn, outcome }),
+        "",
+        body,
+        "",
+      ].join("\n");
 
-    writeText(fullPath, text.endsWith("\n") ? text + entry : text + "\n" + entry);
+      writeText(fullPath, text.endsWith("\n") ? text + entry : text + "\n" + entry);
+    });
+    syncQuiet();
     console.log(`Added entry "${title}" to ${file}`);
     break;
   }
@@ -281,7 +310,8 @@ switch (command) {
       .join("\n")
       .replace(/\n{3,}/g, "\n\n");
 
-    writeText(fullPath, newText);
+    withLock(ROOT, () => writeText(fullPath, newText));
+    syncQuiet();
     console.log(`Updated entry "${title}" in ${file}`);
     break;
   }
@@ -289,7 +319,7 @@ switch (command) {
   case "search": {
     const query = process.argv[3];
     if (!query) die("search requires: <query>");
-    const { output } = cmdSearch(ROOT, query, 20, 8000);
+    const { output } = await cmdSearch(ROOT, query, 20, 8000);
     console.log(output);
     break;
   }
@@ -329,8 +359,12 @@ switch (command) {
     while (before.length && before[before.length - 1].trim() === "") before.pop();
     while (after.length && after[0].trim() === "") after.shift();
     const newText = [...before, "", ...after].join("\n").replace(/\n{3,}/g, "\n\n");
-    writeText(fullPath, newText);
-    console.log(`Deleted entry "${title}" from ${file}`);
+    withLock(ROOT, () => {
+      createBackup(ROOT, "delete");
+      writeText(fullPath, newText);
+    });
+    syncQuiet();
+    console.log(`Deleted entry "${title}" from ${file} (backup saved)`);
     break;
   }
 
@@ -350,17 +384,20 @@ switch (command) {
     }
 
     // Append to ARCHIVE.md with archive metadata.
-    const archiveText = readText(ARCHIVE_FILE);
-    const archiveEntry = [
-      "",
-      `### ${title} (archived ${today()})`,
-      `- Original location: ${file}`,
-      `- Reason: archived via memory-management script`,
-      `- Original body:`,
-      s.body.replace(/^/gm, "    "),
-      "",
-    ].join("\n");
-    writeText(ARCHIVE_FILE, archiveText.endsWith("\n") ? archiveText + archiveEntry : archiveText + "\n" + archiveEntry);
+    withLock(ROOT, () => {
+      createBackup(ROOT, "archive");
+      const archiveText = readText(ARCHIVE_FILE);
+      const archiveEntry = [
+        "",
+        `### ${title} (archived ${today()})`,
+        `- Original location: ${file}`,
+        `- Reason: archived via memory-management script`,
+        `- Original body:`,
+        s.body.replace(/^/gm, "    "),
+        "",
+      ].join("\n");
+      writeText(ARCHIVE_FILE, archiveText.endsWith("\n") ? archiveText + archiveEntry : archiveText + "\n" + archiveEntry);
+    });
 
     // Remove from source.
     const lines = text.split("\n");
@@ -380,7 +417,8 @@ switch (command) {
     while (before.length && before[before.length - 1].trim() === "") before.pop();
     while (after.length && after[0].trim() === "") after.shift();
     const newText = [...before, "", ...after].join("\n").replace(/\n{3,}/g, "\n\n");
-    writeText(fullPath, newText);
+    withLock(ROOT, () => writeText(fullPath, newText));
+    syncQuiet();
     console.log(`Archived entry "${title}" from ${file} to ARCHIVE.md`);
     break;
   }
@@ -465,7 +503,8 @@ case "verify": {
       for (let i = range.start + 1; i < range.end; i++) if (/^- /.test(lines[i])) at = i + 1;
       lines.splice(at, 0, `- verified-on: ${on}`);
     }
-    writeText(fullPath, lines.join("\n"));
+    withLock(ROOT, () => writeText(fullPath, lines.join("\n")));
+    syncQuiet();
     console.log(`Verified "${title}" in ${file} as of ${on}`);
     break;
   }
@@ -501,9 +540,10 @@ case "verify": {
           touched = true;
           console.log(`- ${s.title} (${basename(dir)}/${basename(file)})`);
         }
-        if (touched) writeText(file, lines.join("\n"));
+        if (touched) withLock(ROOT, () => writeText(file, lines.join("\n")));
       }
     }
+    syncQuiet();
     console.log(`\n${changed} record(s) marked review for ${dep}.`);
     break;
   }
@@ -531,9 +571,10 @@ case "verify": {
         files++;
         lines += changed;
         console.log(`${yes ? "fixed" : "would fix"} ${rel}: ${changed} line(s)`);
-        if (yes) writeText(file, out.join("\n"));
+        if (yes) withLock(ROOT, () => writeText(file, out.join("\n")));
       }
     }
+    if (yes) syncQuiet();
     console.log(`\n${lines} metadata line(s) in ${files} file(s).`);
     if (!yes && lines) console.log("Run again with --yes to repair.");
     break;
@@ -569,6 +610,161 @@ case "verify": {
     for (const e of low) console.log(`  - "${e.title}" (${e.file})`);
 
     console.log("\nTotal entries scanned:", all.length);
+    break;
+  }
+
+  case "feedback": {
+    const [file, title] = process.argv.slice(3);
+    const helpedArg = flagValue(process.argv.slice(3), "--helped", "");
+    const note = flagValue(process.argv.slice(3), "--note", "");
+    if (!file || !title || !helpedArg) die("feedback requires: <file> <title> --helped yes|no [--note <text>]");
+    const helped = /^(yes|true|1|helped)$/i.test(helpedArg);
+    const value = helped ? "helped" : "not-helpful";
+    const fullPath = entryFile(file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const lines = readText(fullPath).split("\n");
+    const range = sectionRange(lines, title);
+    if (!range) die(`Entry "${title}" not found in ${file}`);
+    withLock(ROOT, () => {
+      let had = false;
+      for (let i = range.start + 1; i < range.end; i++) {
+        if (/^- feedback:/i.test(lines[i])) {
+          lines[i] = `- feedback: ${value}`;
+          had = true;
+        }
+      }
+      if (!had) {
+        let at = range.start + 1;
+        for (let i = range.start + 1; i < range.end; i++) if (/^- /.test(lines[i])) at = i + 1;
+        lines.splice(at, 0, `- feedback: ${value}`);
+        range.end++;
+      }
+      if (note) lines.splice(range.end, 0, `Feedback note: ${note}`);
+      writeText(fullPath, lines.join("\n"));
+    });
+    recordUsage(ROOT, [title], helped ? "helpful" : "unhelpful");
+    syncQuiet();
+    console.log(`Recorded feedback for "${title}" in ${file}: ${value}`);
+    break;
+  }
+
+  case "backup": {
+    const label = process.argv[3] && !process.argv[3].startsWith("--") ? process.argv[3] : "manual";
+    const result = withLock(ROOT, () => createBackup(ROOT, label));
+    console.log(`Backup ${result.id}: ${result.count} active record(s), ${result.files} file(s).`);
+    console.log(`Stored at ${result.dir}`);
+    break;
+  }
+
+  case "backups": {
+    const list = listBackups(ROOT);
+    if (!list.length) {
+      console.log("No backups yet. Run `node memory.js backup [label]`.");
+      break;
+    }
+    for (const b of list) {
+      console.log(`${b.id}  |  ${b.count} records  |  ${b.created || "unknown"}  |  ${b.label || ""}`);
+    }
+    break;
+  }
+
+  case "verify-backup": {
+    const id = process.argv[3];
+    if (!id) die("verify-backup requires: <backup-id>");
+    const result = verifyBackup(ROOT, id);
+    console.log(result.ok ? `Backup ${id}: OK` : `Backup ${id}: ${result.issues.length} issue(s)`);
+    for (const issue of result.issues) console.log(`  - ${issue}`);
+    if (!result.ok) process.exitCode = 1;
+    break;
+  }
+
+  case "restore-backup": {
+    const id = process.argv[3];
+    if (!id) die("restore-backup requires: <backup-id> --yes");
+    if (!process.argv.includes("--yes")) die("restore-backup replaces current records; pass --yes after verifying with verify-backup.");
+    const result = withLock(ROOT, () => {
+      const check = verifyBackup(ROOT, id);
+      if (!check.ok) return check;
+      createBackup(ROOT, "pre-restore");
+      return restoreBackup(ROOT, id);
+    });
+    if (!result.ok) {
+      for (const issue of result.issues) console.error(`  - ${issue}`);
+      die(`Backup ${id} failed verification; nothing restored.`);
+    }
+    syncIndex(ROOT, { force: true });
+    console.log(`Restored backup ${id} (${result.manifest?.count ?? "?"} records). Previous state saved as a pre-restore backup.`);
+    break;
+  }
+
+  case "integrity": {
+    const report = integrityReport(ROOT);
+    console.log(report.output);
+    if (!report.metadata.ok) process.exitCode = 1;
+    break;
+  }
+
+  case "distill": {
+    const dryRun = !process.argv.includes("--yes");
+    const file = flagValue(process.argv.slice(3), "--file", null);
+    const threshold = Number(flagValue(process.argv.slice(3), "--threshold", 0.35)) || 0.35;
+    const result = distill(ROOT, { dryRun, file, threshold });
+    console.log(result.output);
+    break;
+  }
+
+  case "graph": {
+    const args = process.argv.slice(3).filter((a) => !a.startsWith("--"));
+    const title = args.join(" ");
+    const result = graphReport(ROOT, title);
+    console.log(process.argv.includes("--json") ? JSON.stringify(result.metadata, null, 2) : result.output);
+    break;
+  }
+
+  case "adaptive": {
+    const result = adaptiveReport(ROOT);
+    console.log(process.argv.includes("--json") ? JSON.stringify(result.metadata, null, 2) : result.output);
+    break;
+  }
+
+  case "export": {
+    const args = process.argv.slice(3);
+    const outPath = args.find((a) => !a.startsWith("--")) || "";
+    const minConfidence = flagValue(args, "--min-confidence", "medium");
+    const agent = flagValue(args, "--agent", null);
+    const result = exportBundle(ROOT, outPath, { minConfidence, agent });
+    console.log(result.output);
+    break;
+  }
+
+  case "import": {
+    const args = process.argv.slice(3);
+    const inPath = args.find((a) => !a.startsWith("--")) || "";
+    const result = importBundle(ROOT, inPath, { yes: args.includes("--yes") });
+    console.log(result.output);
+    break;
+  }
+
+  case "analytics": {
+    const result = analyticsReport(ROOT);
+    console.log(process.argv.includes("--json") ? JSON.stringify(result.metadata, null, 2) : result.output);
+    break;
+  }
+
+  case "index": {
+    const force = process.argv.includes("--force") || process.argv.includes("--rebuild");
+    const result = syncIndex(ROOT, { force });
+    console.log(
+      result.available
+        ? `Index synced (${result.engine}): ${result.entries} entries, ${result.reindexed} file(s) reindexed in ${result.durationMs}ms.`
+        : `SQLite index unavailable (${result.error || "node:sqlite missing"}); Markdown search still works.`
+    );
+    break;
+  }
+
+  case "embed": {
+    const result = await embedPendingAsync(ROOT);
+    console.log(`Embeddings (${result.provider}): ${result.embedded} vector(s) updated${result.error ? ` (${result.error})` : ""}.`);
     break;
   }
 

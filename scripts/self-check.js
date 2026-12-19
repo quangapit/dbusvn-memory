@@ -59,8 +59,8 @@ assert.equal(skills.get("dbusvn")?.name, "dbusvn", "skill name");
 assert.match(skills.get("dbusvn")?.content ?? "", /Data folder: .*dbusvn/, "skill names the global data folder");
 
 const event = { system: [] };
-hooks.get("context")(event);
-hooks.get("context")(event);
+await hooks.get("context")(event);
+await hooks.get("context")(event);
 assert.equal(event.system.length, 1, "protocol injected once");
 assert.match(event.system[0].text, /Data folder: .*dbusvn/, "protocol names the global data folder");
 
@@ -155,30 +155,30 @@ assert.match(String(capped.content), /stopped at 60 characters/, "maxChars caps 
    short, slash and unrelated prompts add nothing. */
 hooks.get("prompt")({ sessionID: "recall", prompt: { text: "database connection" } });
 const recallEvent = { sessionID: "recall", system: [] };
-hooks.get("context")(recallEvent);
+await hooks.get("context")(recallEvent);
 assert.equal(recallEvent.system.length, 2, "recall adds one system part");
 assert.match(recallEvent.system[1].text, /DBUSVN recall/, "recall block is labelled");
 assert.match(recallEvent.system[1].text, /Postgres pool exhausted/, "the matching record is recalled");
 assert.ok(!/Atomic write check/.test(recallEvent.system[1].text), "unrelated records stay out of the prompt");
-hooks.get("context")(recallEvent);
+await hooks.get("context")(recallEvent);
 assert.equal(recallEvent.system.length, 2, "recall is not duplicated in one turn");
 hooks.get("prompt")({ sessionID: "short", prompt: { text: "fix" } });
 const shortEvent = { sessionID: "short", system: [] };
-hooks.get("context")(shortEvent);
+await hooks.get("context")(shortEvent);
 assert.equal(shortEvent.system.length, 1, "a one-word prompt adds no recall");
 hooks.get("prompt")({ sessionID: "slash", prompt: { text: "/search database connection" } });
 const slashEvent = { sessionID: "slash", system: [] };
-hooks.get("context")(slashEvent);
+await hooks.get("context")(slashEvent);
 assert.equal(slashEvent.system.length, 1, "a slash command adds no recall");
 hooks.get("prompt")({ sessionID: "none", prompt: { text: "xylophone zebra" } });
 const noneEvent = { sessionID: "none", system: [] };
-hooks.get("context")(noneEvent);
+await hooks.get("context")(noneEvent);
 assert.equal(noneEvent.system.length, 1, "no match adds no recall");
 const { recallBlock } = await import(pathToFileURL(join(pkg, "scripts", "dbusvn-commands.js")).href);
-const wideBlock = recallBlock(dataRoot, "self check");
+const wideBlock = await recallBlock(dataRoot, "self check");
 assert.ok(wideBlock.length <= 1200, "recall respects its character budget");
 assert.ok(wideBlock.split("\n").length - 1 <= 3, "recall shows at most three records");
-assert.equal(recallBlock(dataRoot, "database connection", { limit: 1, maxChars: 30 }), "", "a tiny budget adds nothing");
+assert.equal(await recallBlock(dataRoot, "database connection", { limit: 1, maxChars: 30 }), "", "a tiny budget adds nothing");
 
 /* Metadata defaults: a missing flag must not become the file path. */
 cli("add", "memory/LEARNED_RULES.md", "Metadata check", "Body text with content");

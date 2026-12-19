@@ -1,0 +1,78 @@
+# Changelog
+
+## 2.0.0
+
+Long-term memory upgrade. Markdown stays the source of truth; SQLite is a
+rebuildable index on top of it.
+
+- **Memory core**: shared `memory-core.js` (parsing, atomic writes, lock,
+  secret guard, versioned backups, adaptive scoring). Writers take a directory
+  lock and resolve real paths so symlinks cannot escape the store.
+- **Hybrid search**: lexical field matches, BM25 over the SQLite index (FTS5
+  when the built-in SQLite provides it, token-table BM25 otherwise), optional
+  embeddings (local hashing or remote OpenAI-compatible endpoint) and score
+  reranking. Falls back to in-memory BM25 without `node:sqlite`.
+- **Intelligent recall**: auto-recall now uses the hybrid ranker, skips archived
+  records and still keeps the 3-record / 1200-char budget.
+- **Self-learning**: `memory.js feedback <file> <title> --helped yes|no` records
+  whether a record helped; `add` accepts `--outcome`, `--tags` and
+  `--depends-on`. Feedback feeds adaptive importance and ranking.
+- **Knowledge distillation**: `memory.js distill [--yes]` finds near-duplicate
+  clusters, merges unique lines, preserves code indentation, supersedes the
+  copies and backs up first.
+- **Knowledge graph**: relations table for explicit links, merges, dependencies,
+  shared tags and title mentions; `memory.js graph <title>`.
+- **Adaptive memory**: importance and staleness scoring; `memory.js adaptive`.
+- **Cross-agent sharing**: `memory.js export` and `import` with confidence and
+  agent filters, secret scanning, deduplication and provenance (`source: shared:*`).
+- **Security**: symlink-safe paths, extra secret patterns (AWS keys, fine-grained
+  GitHub tokens, bearer tokens), lock recovery, injection notice on search
+  output, secret scanning in export/import and `integrity`.
+- **Backup and recovery**: dated snapshots under `backups/` with SHA-256
+  manifests, `backup`, `backups`, `verify-backup`, `restore-backup`, a
+  pre-restore snapshot, and automatic backups before delete, archive, distill,
+  import and `/clearmemory`.
+- **Analytics**: search hit rate, recall injections, feedback and top-used
+  records via `memory.js analytics`; stored in the rebuildable index.
+- **Benchmark**: `scripts/benchmark.js` on a synthetic fixture; new
+  `scripts/growth-check.js` integration suite.
+
+## 1.7.0
+
+- Auto-recall: the OpenCode plugin injects a short `DBUSVN recall` block with
+  the closest records for the current prompt, cached per prompt and turn.
+  Enabled by default; `DBUSVN_RECALL=0` turns it off, with `DBUSVN_RECALL_LIMIT`,
+  `DBUSVN_RECALL_CHARS` and `DBUSVN_RECALL_MIN_SCORE` overrides.
+
+## 1.6.0
+
+- Smart Recall: one ranked matcher for `memory.js search`, the `search` tool and
+  `/search`, with tag matching and a `maxChars` cap.
+- Self-Improving: `- verified-on:`, `memory.js verify`, and `/cleanr` lists
+  fixes not verified in 90 days.
+- Reliable Memory: `- depends-on:` metadata and `memory.js stale <dep>` marks
+  affected records `status: review`.
+- Automatic Learning: `/learn` reviews the session and stores what has lasting
+  value.
+- Unified Memory: records carry `- agent:` stamped from `AGENT_ID`.
+
+## 1.5.1
+
+- Fixed metadata flags taking the file path as the value; added
+  `memory.js repair-metadata [--yes]`.
+
+## 1.5.0
+
+- `/cleanr` runs without confirmation and archives every record with content
+  into `ARCHIVE.md`; only empty template stubs are dropped.
+
+## 1.4.0
+
+- Atomic writes (temp file + rename) across commands and `memory.js`.
+- Verified backup count in `/clearmemory` and `/restore`.
+- Write guards: refuse secret-shaped bodies and paths outside the store.
+- Ranked search.
+
+## 1.3.0
+
+- Supersedes links, review state and cleanup conflict reporting.

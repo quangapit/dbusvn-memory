@@ -244,6 +244,47 @@ setx DBUSVN_RECALL 0
 Set it to `0` to turn auto-recall off. `DBUSVN_RECALL_LIMIT`,
 `DBUSVN_RECALL_CHARS` and `DBUSVN_RECALL_MIN_SCORE` change the defaults.
 
+### Hybrid memory and maintenance
+
+Markdown stays the source of truth. On Node 22.5+ the scripts keep a rebuildable
+SQLite index at `.dbusvn-index.sqlite` for metadata, BM25, the knowledge graph,
+usage counters and analytics. FTS5 is used when the bundled SQLite includes it;
+otherwise the same BM25 runs over the token table. Without `node:sqlite` (or
+with `DBUSVN_NO_SQLITE=1`) search falls back to the in-memory matcher and every
+other command still works on Markdown.
+
+Search combines lexical field matches, BM25, importance/feedback and optional
+embeddings, then reranks the merged scores. Embeddings are off by default:
+
+```powershell
+setx DBUSVN_EMBED_PROVIDER local            # zero-dependency hashing vectors
+setx DBUSVN_EMBED_PROVIDER remote           # OpenAI-compatible /embeddings
+setx DBUSVN_EMBED_URL https://host/v1/embeddings
+setx DBUSVN_EMBED_MODEL text-embedding-3-small
+setx DBUSVN_EMBED_KEY <key>                 # optional for local endpoints
+```
+
+New `memory.js` commands:
+
+| Command | What it does |
+|---|---|
+| `feedback <file> <title> --helped yes\|no` | Mark whether a record helped; feeds adaptive ranking |
+| `distill [--yes] [--threshold 0.35]` | Preview or merge near-duplicate records, keeping every unique detail; backup first |
+| `graph <title>` | Show relationships: explicit links, merges, dependencies, shared tags, mentions |
+| `adaptive` | Importance scores and stale/review candidates |
+| `backup [label]`, `backups`, `verify-backup <id>`, `restore-backup <id> --yes` | Dated snapshots with SHA-256 manifests, verification and rollback |
+| `integrity` | Check metadata, secrets, symlinks, temp files, duplicates and index drift |
+| `export <file.json>`, `import <file.json> [--yes]` | Share safe records between agents; secrets and low-confidence records are excluded and imports are deduplicated |
+| `analytics` | Search hit rate, recall injections, feedback counts, top-used records |
+| `index [--force]`, `embed` | Rebuild/sync the SQLite index; refresh embeddings |
+
+Writing holds a directory lock (`.dbusvn.lock`, stale after 60 s), every rewrite
+is atomic, symlinks that resolve outside the store are refused, and `delete`,
+`archive`, `distill`, `import`, `restore-backup` and `/clearmemory` save a dated
+backup under `backups/` before changing anything. `node scripts/benchmark.js`
+measures indexing, search quality/latency, recall, distillation and backups on a
+synthetic fixture; `node scripts/growth-check.js` covers the v2 layer.
+
 ## Verify
 
 For a native plugin or the installer, `DBUSVN/memory/INDEX.md` should exist in the
@@ -265,9 +306,10 @@ replaces an older one, `- supersedes:` and `- superseded-by:` link the two, and
 archived.
 
 `memory.js` refuses a body that looks like an API key, a token or a private key,
-and refuses a file path outside `memory/`, `knowledge/` and `learning/`. Every
-write goes through a temp file and a rename, so an interrupted run cannot leave
-half a record behind.
+and refuses a file path outside `memory/`, `knowledge/` and `learning/`, including
+symlinks that resolve outside. Every write goes through a temp file and a rename,
+so an interrupted run cannot leave half a record behind; writers hold a lock so
+two agents cannot overwrite each other silently.
 
 ## Where things live
 
@@ -278,11 +320,20 @@ DBUSVN/
 ├── AGENT.md                      memory protocol
 ├── scripts/
 │   ├── dbusvn-commands.js        /memory, /train, /cleanr, /clearmemory
+│   ├── memory-core.js            parsing, locks, backups, scoring, path/secret guards
+│   ├── memory-index.js           SQLite index, BM25, graph, usage, analytics
+│   ├── memory-embed.js           optional local/remote embeddings
+│   ├── memory-search.js          hybrid ranking and reranking
+│   ├── memory-ops.js             distill, graph, adaptive, export/import, integrity
+│   ├── benchmark.js              synthetic fixture benchmark
+│   ├── growth-check.js           v2 integration checks
 │   ├── uninstall.js              removal for OpenCode
-│   └── memory-management/memory.js   add/update/search/delete/merge/archive/review
+│   └── memory-management/memory.js   CLI (add, search, feedback, distill, backup, ...)
 ├── memory/                       rules, decisions, tasks, profile, fix playbook
 ├── knowledge/                    reusable technical knowledge and workflows
-└── learning/                     learning protocol, feedback and improvement logs
+├── learning/                     learning protocol, feedback and improvement logs
+├── backups/                      dated snapshots with SHA-256 manifests
+└── .dbusvn-index.sqlite          rebuildable index (safe to delete)
 ```
 
 An OpenCode package install runs from a cache folder that updates replace, so its

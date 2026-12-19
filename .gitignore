@@ -9,3 +9,8 @@ bun.lock
 # OS noise
 Thumbs.db
 .DS_Store
+
+# Rebuildable memory index and local snapshots
+.dbusvn-index.sqlite*
+backups/
+.dbusvn.lock/

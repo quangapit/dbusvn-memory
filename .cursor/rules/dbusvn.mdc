@@ -84,6 +84,10 @@ under `DBUSVN/memory/`, `knowledge/`, and `DBUSVN/learning/`.
 5. Avoid storing temporary or irrelevant information.
 6. Distinguish verified facts from assumptions; mark assumptions
    `confidence: low`.
+7. When a stored record helped or misled, mark it:
+   `node DBUSVN/scripts/memory-management/memory.js feedback <file> <title> --helped yes|no`.
+   New entries can carry `--outcome success|failure`, `--tags a, b` and
+   `--depends-on pkg@version`.
 
 ## Learning mode (`/train`)
 
@@ -162,6 +166,13 @@ When a new entry replaces an older one, the new entry gets
 `- superseded-by: <exact new title>` plus `status: superseded`. Two *active*
 entries joined by that link are a conflict: the newer `date` wins, the older one
 is superseded, and `/cleanr` reports every pair still active.
+
+More commands: `distill` (preview; add `--yes` to merge near-duplicates with a
+backup), `graph <title>`, `adaptive`, `feedback`, `backup [label]`, `backups`,
+`verify-backup <id>`, `restore-backup <id> --yes`, `integrity`, `export <file>`
+/ `import <file> [--yes]`, `analytics`, `index [--force]`, `embed`. Markdown stays
+the source of truth; when Node exposes `node:sqlite` a rebuildable index speeds
+search with BM25 and optional embeddings.
 
 When a record only holds for a library version, add `- depends-on: react@18`.
 After upgrading, run

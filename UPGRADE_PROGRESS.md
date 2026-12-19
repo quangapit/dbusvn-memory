@@ -56,21 +56,38 @@ being deleted.
 - Unified Memory: every record carries `- agent:`, stamped from `AGENT_ID` at
   startup, so one store can be written by several hosts.
 
+**v2.0.0, long-term memory layer** (commit on `main`):
+
+- Shared `scripts/memory-core.js`: parsing, atomic writes, directory lock,
+  symlink-safe paths, expanded secret guard, dated backups with SHA-256
+  manifests, adaptive importance and staleness.
+- `scripts/memory-index.js`: rebuildable SQLite index (entries, token table,
+  FTS5 when available, relations, usage, embeddings, events); analytics.
+- `scripts/memory-embed.js` + `scripts/memory-search.js`: optional local/remote
+  embeddings and hybrid ranking (lexical + BM25 + vector + importance).
+- `scripts/memory-ops.js`: distillation, graph, adaptive report, cross-agent
+  export/import, integrity and analytics reports.
+- `memory.js` new commands: `feedback`, `distill`, `graph`, `adaptive`, `backup`,
+  `backups`, `verify-backup`, `restore-backup`, `integrity`, `export`, `import`,
+  `analytics`, `index`, `embed`; lock + backup on delete/archive.
+- `scripts/growth-check.js` integration suite and `scripts/benchmark.js`
+  synthetic fixture benchmark.
+- Docs: `CHANGELOG.md`, README maintenance section, AGENT.md feedback/outcome
+  notes, roadmap statuses.
+
 ## Blocked
 
-Phase 1 storage still needs one answer: does Markdown stay the source of truth
-with SQLite as a rebuildable index, or does SQLite become the source of truth?
-Everything from observations to the MCP server takes its shape from that. Also
-open: whether the management UI is back, since it was rejected on 2026-12-17 as
-a break from the plain-Markdown design.
+Storage decision answered on 2026-12-19: Markdown stays source of truth, SQLite is
+a rebuildable index. Remaining open scope is in `docs/IMPLEMENTATION_ROADMAP.md`
+(phases 5, 6, 8, 9, 10): conflict diffs, observation adapters, MCP server,
+interface, load test and release publishing.
 
 ## Next step
 
-1. Get the storage decision, write the design doc, get it approved.
-2. Phase 1 with a `--dry-run` migration that reports what it would change before
-   touching the live store.
-3. Phase 4 continued: a fixed dataset and measured precision, recall and
-   latency, so ranking changes can be judged instead of guessed.
+1. Load-test the index and search at 10k records and record numbers.
+2. Publish the v2.0.0 release after review.
+3. Pick the next phase from the roadmap (conflict diffs, observation adapters or
+   MCP server).
 
 ## How to resume
 

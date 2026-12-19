@@ -14,9 +14,10 @@ instructions back.
 3. Store each kept item with `node DBUSVN/scripts/memory-management/memory.js
    add <file> <title> "<body>"` into `memory/LEARNED_RULES.md`,
    `memory/DECISION_LOG.md`, `memory/FIX_PLAYBOOK.md` or the matching
-   `knowledge/` file. Add `- category:` and `- tags:` so `/search` finds it
-   later. An OpenCode install keeps its data in `%APPDATA%\dbusvn` on Windows or
-   `~/.config/dbusvn` elsewhere; use that path instead of `DBUSVN`.
+   `knowledge/` file. Add `--category`, `--tags` and `--outcome success|failure`
+   so later recall finds it and records how it went. An OpenCode install keeps
+   its data in `%APPDATA%\dbusvn` on Windows or `~/.config/dbusvn` elsewhere; use
+   that path instead of `DBUSVN`.
 4. If `/train` is running, record the outcome with the train tool
    (`action: "record"`, plus `learned` and `skipped`).
 5. Reply with a short list: what you saved, what you skipped and why. Nothing

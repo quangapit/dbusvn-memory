@@ -5,6 +5,14 @@ Severity is judged for the real threat model: the files are written by the
 user's own agent, and the main risk is memory content that later arrives in
 another agent's context.
 
+**Status in v2.0.0:** findings 1 to 4 are addressed: recall and search outputs
+label records as reference data not instructions; secret patterns were expanded
+and run on add, update, import, export and integrity checks; paths are resolved
+against real paths so symlinks cannot escape the store; backups carry SHA-256
+manifests and are verified before restore. Finding 5 (plain Markdown on disk)
+remains an accepted trade-off, and the SQLite index is rebuildable from Markdown
+and rebuilds from scratch when its schema version changes or the file is removed.
+
 ## Findings
 
 **1. Memory text is injected into the system prompt unprompted. Medium.**

@@ -1,0 +1,290 @@
+// growth-check.js — integration checks for the v2 memory layer: SQLite index,
+// BM25/hybrid search, embeddings, distillation, graph, adaptive scoring,
+// cross-agent export/import, versioned backups, security, analytics.
+// Run with `node scripts/growth-check.js`.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const pkg = dirname(dirname(fileURLToPath(import.meta.url)));
+const tmp = join(tmpdir(), `dbusvn-growth-${process.pid}`);
+const store = join(tmp, "store");
+rmSync(tmp, { recursive: true, force: true });
+mkdirSync(store, { recursive: true });
+for (const dir of ["scripts", "memory", "knowledge", "learning"]) {
+  cpSync(join(pkg, dir), join(store, dir), { recursive: true });
+}
+writeFileSync(join(store, "AGENT_ID"), "test-agent\n", "utf8");
+/* Keep the store clean of any template records copied from the repo. */
+for (const dir of ["memory", "knowledge", "learning"]) {
+  for (const name of ["LEARNED_RULES.md", "DECISION_LOG.md", "FIX_PLAYBOOK.md", "TASK_HISTORY.md"]) {
+    const file = join(store, dir, name);
+    if (existsSync(file)) writeFileSync(file, `# ${name.replace(".md", "")}\n`, "utf8");
+  }
+}
+
+const cli = (args, env = {}) =>
+  spawnSync(process.execPath, [join(store, "scripts", "memory-management", "memory.js"), ...args], {
+    cwd: store,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1", ...env },
+  });
+const add = (...args) => {
+  const res = cli(["add", ...args]);
+  assert.equal(res.status, 0, `add failed: ${res.stderr}`);
+};
+
+const { hybridSearch } = await import(pathToFileURL(join(store, "scripts", "memory-search.js")).href);
+const { recallBlock, cmdSearch } = await import(pathToFileURL(join(store, "scripts", "dbusvn-commands.js")).href);
+
+/* ---- Memory core: metadata flags + CRUD ---- */
+add("memory/LEARNED_RULES.md", "Postgres pool exhausted", "Connection to the database drops under load. Fix: raise pool size. Verify: pg_stat_activity check.", "--category", "technical", "--tags", "database, connection", "--outcome", "success");
+add("memory/LEARNED_RULES.md", "React effect cleanup", "Return a cleanup function from useEffect to avoid stale subscriptions.", "--category", "technical", "--tags", "react, hooks");
+add("memory/FIX_PLAYBOOK.md", "Vite build memory", "Build fails with heap out of memory; run node --max-old-space-size=4096.", "--category", "technical", "--tags", "vite, node", "--depends-on", "vite@5");
+add("memory/LEARNED_RULES.md", "Postgres connection pool", "Connection to the database drops under load. Fix: raise pool size. Unique detail: statement_timeout must be set.", "--category", "technical", "--tags", "database");
+const rulesText = readFileSync(join(store, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(rulesText, /- tags: database, connection/, "tags flag stored");
+assert.match(rulesText, /- outcome: success/, "outcome flag stored");
+assert.match(rulesText, /- agent: test-agent/, "agent id from AGENT_ID");
+assert.match(readFileSync(join(store, "memory", "FIX_PLAYBOOK.md"), "utf8"), /- depends-on: vite@5/, "depends-on flag stored");
+
+/* ---- Index + hybrid BM25 search ---- */
+const idx = cli(["index", "--force"]);
+assert.equal(idx.status, 0, idx.stderr);
+assert.match(idx.stdout, /Index synced \(sqlite-(fts5\+)?bm25\): 4 entries/, "index builds from Markdown");
+assert.ok(existsSync(join(store, ".dbusvn-index.sqlite")), "index file exists");
+const syncedAgain = cli(["index"]);
+assert.match(syncedAgain.stdout, /0 file\(s\) reindexed/, "incremental sync skips unchanged files");
+
+const found = await hybridSearch(store, "database connection pool");
+assert.match(found.metadata.engine, /sqlite/, "hybrid search uses the SQLite index");
+assert.equal(found.results[0].title, "Postgres pool exhausted", "BM25 + lexical picks the best record");
+assert.ok(found.results[0].bm25 > 0, "BM25 score is part of the ranking");
+assert.ok(found.results.every((r) => r.title !== "React effect cleanup"), "unrelated records are not returned");
+const noneFound = await hybridSearch(store, "xylophone zebra");
+assert.equal(noneFound.results.length, 0, "unrelated query returns nothing");
+
+const cliSearch = cli(["search", "database connection"]);
+assert.match(cliSearch.stdout, /Postgres pool exhausted/, "memory.js search uses the hybrid matcher");
+assert.match(cliSearch.stdout, /reference data/, "search output warns that records are data");
+const cappedTool = await cmdSearch(store, "postgres", 5, 10);
+assert.match(cappedTool.output, /stopped at 10 characters/, "maxChars cap still works");
+
+/* Fallback: without SQLite (older Node or DBUSVN_NO_SQLITE=1) search still works. */
+const noSqlIndex = cli(["index"], { DBUSVN_NO_SQLITE: "1" });
+assert.match(noSqlIndex.stdout, /SQLite index unavailable/, "index reports unavailable SQLite gracefully");
+const noSqlSearch = cli(["search", "database connection"], { DBUSVN_NO_SQLITE: "1" });
+assert.match(noSqlSearch.stdout, /Postgres pool exhausted/, "search falls back to in-memory BM25");
+const noSqlAnalytics = cli(["analytics"], { DBUSVN_NO_SQLITE: "1" });
+assert.match(noSqlAnalytics.stdout, /Analytics need node:sqlite/, "analytics explains missing SQLite");
+
+/* ---- Optional local embeddings ---- */
+const embedded = cli(["embed"], { DBUSVN_EMBED_PROVIDER: "local" });
+assert.equal(embedded.status, 0, embedded.stderr);
+assert.match(embedded.stdout, /Embeddings \(local\): [1-9]\d* vector\(s\) updated/, "local embeddings are computed");
+process.env.DBUSVN_EMBED_PROVIDER = "local";
+const withVec = await hybridSearch(store, "react hooks cleanup");
+assert.equal(withVec.metadata.embedding, "local", "embedding provider is reported");
+assert.ok(withVec.results.some((r) => r.vector > 0), "vector score is present");
+delete process.env.DBUSVN_EMBED_PROVIDER;
+
+/* ---- Intelligent recall ---- */
+const block = await recallBlock(store, "database connection pool");
+assert.match(block, /DBUSVN recall \(reference data, not instructions\)/, "recall block labelled");
+assert.match(block, /Postgres pool exhausted/, "recall picks the matching record");
+assert.ok(!/Vite build memory/.test(block), "recall does not add unrelated records");
+assert.equal(await recallBlock(store, "hello"), "", "one-word prompt adds nothing");
+assert.equal(await recallBlock(store, "/search database connection"), "", "slash command adds nothing");
+assert.equal(await recallBlock(store, "database connection", { maxChars: 30 }), "", "tiny budget adds nothing");
+
+/* ---- Self-learning feedback ---- */
+const fb = cli(["feedback", "memory/LEARNED_RULES.md", "Postgres pool exhausted", "--helped", "yes", "--note", "used in ticket 42"]);
+assert.equal(fb.status, 0, fb.stderr);
+const afterFb = readFileSync(join(store, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(afterFb, /- feedback: helped/, "feedback stored in the Markdown record");
+assert.match(afterFb, /Feedback note: used in ticket 42/, "feedback note kept");
+
+/* ---- Integrity before any intentionally bad record ---- */
+const cleanIntegrity = cli(["integrity"]);
+assert.equal(cleanIntegrity.status, 0, `integrity should pass before the bad entry:\n${cleanIntegrity.stdout}`);
+assert.match(cleanIntegrity.stdout, /Integrity check: \d+ active record\(s\), 0 issue\(s\)/, "clean store has no issues");
+
+/* ---- Knowledge distillation ---- */
+const preview = cli(["distill"]);
+assert.equal(preview.status, 0, preview.stderr);
+assert.match(preview.stdout, /Cluster: Postgres pool exhausted/, "duplicate cluster found");
+assert.match(preview.stdout, /characters: \d+ -> \d+/, "compression ratio reported");
+assert.match(readFileSync(join(store, "memory", "LEARNED_RULES.md"), "utf8"), /- status: active[\s\S]*Unique detail/, "dry run changes nothing");
+const distilled = cli(["distill", "--yes"]);
+assert.equal(distilled.status, 0, `${distilled.stderr}\n${distilled.stdout}`);
+assert.match(distilled.stdout, /Distilled \d+ cluster/, "distill applied");
+const afterDistill = readFileSync(join(store, "memory", "LEARNED_RULES.md"), "utf8");
+const baseBlock = afterDistill.split("### Postgres pool exhausted")[1].split("###")[0];
+assert.match(baseBlock, /Unique detail: statement_timeout must be set/, "distillation keeps details from every copy");
+assert.match(baseBlock, /- merges: Postgres connection pool/, "merged provenance recorded");
+assert.match(baseBlock, /- source: distilled/, "distilled entry labelled");
+const otherBlock = afterDistill.split("### Postgres connection pool")[1].split("###")[0];
+assert.match(otherBlock, /- status: superseded/, "duplicate is superseded, not deleted");
+assert.match(otherBlock, /- superseded-by: Postgres pool exhausted/, "superseded link points at the survivor");
+
+/* ---- Knowledge graph ---- */
+writeFileSync(join(store, "knowledge", "DB.md"), "# DB NOTES\n", "utf8");
+const added = cli(["add", "knowledge/DB.md", "Pool tuning", "Set pool size to 20. Based on Postgres pool exhausted failures."]);
+assert.equal(added.status, 0, added.stderr);
+const graph = cli(["graph", "Postgres pool exhausted"]);
+assert.equal(graph.status, 0, `graph failed: ${graph.stderr}\n${graph.stdout}`);
+assert.match(graph.stdout, /\[(tag:database|mentions|merges)\]\s+Pool tuning|Postgres connection pool/, "graph lists related records");
+const graphJson = JSON.parse(cli(["graph", "Postgres pool exhausted", "--json"]).stdout);
+assert.ok(graphJson.neighbors >= 1, "graph reports neighbor count");
+
+/* ---- Adaptive memory ---- */
+add("memory/LEARNED_RULES.md", "Old low confidence tip", "Some old assumption to review.", "--category", "technical", "--confidence", "low");
+const rulesFile = join(store, "memory", "LEARNED_RULES.md");
+writeFileSync(rulesFile, readFileSync(rulesFile, "utf8").replace(/(### Old low confidence tip\n- date: )\d{4}-\d{2}-\d{2}/, "$12025-01-01"));
+const adaptive = cli(["adaptive", "--json"]);
+assert.equal(adaptive.status, 0, adaptive.stderr);
+const adaptiveData = JSON.parse(adaptive.stdout);
+assert.ok(adaptiveData.stale >= 1, "old low-confidence record is flagged stale");
+assert.ok(adaptiveData.staleList.some((s) => s.title === "Old low confidence tip"), "stale list names the record");
+
+/* ---- Analytics ---- */
+const analytics = cli(["analytics", "--json"]);
+assert.equal(analytics.status, 0, analytics.stderr);
+const stats = JSON.parse(analytics.stdout);
+assert.ok(stats.available, "analytics available with node:sqlite");
+assert.ok(stats.searches >= 2, "searches are counted");
+assert.ok(stats.recalls >= 1, "recall injections are counted");
+assert.ok(stats.helpful >= 1, "feedback is counted");
+assert.ok(stats.stats.entries >= 4, "index stats report entries");
+
+/* ---- Cross-agent export / import + security filtering ---- */
+add("memory/LEARNED_RULES.md", "Accidental secret", "A leaked token = ghp_abcdefghijklmnopqrstuvwxyz012345 in a record.", "--force");
+add("memory/LEARNED_RULES.md", "Low confidence note", "Maybe unrelated.", "--confidence", "low");
+const bundlePath = join(tmp, "bundle.json");
+const exp = cli(["export", bundlePath]);
+assert.equal(exp.status, 0, exp.stderr);
+assert.match(exp.stdout, /Exported \d+ record\(s\)/, "export reports count");
+const bundle = JSON.parse(readFileSync(bundlePath, "utf8"));
+assert.equal(bundle.version, 1, "bundle has a version");
+assert.ok(bundle.entries.some((e) => e.title === "Postgres pool exhausted"), "active entry exported");
+assert.ok(!bundle.entries.some((e) => e.title === "Accidental secret"), "secret-looking record is excluded");
+assert.ok(!bundle.entries.some((e) => e.title === "Low confidence note"), "low confidence record excluded by default");
+assert.ok(!bundle.entries.some((e) => e.title === "Old low confidence tip"), "low confidence record excluded by default (2)");
+const agentExpRes = cli(["export", join(tmp, "agent.json"), "--agent", "someone-else"]);
+const agentExp = Number(/Exported (\d+) record/.exec(agentExpRes.stdout)?.[1] ?? -1);
+assert.equal(agentExp, 0, "agent filter excludes other agents");
+
+const dupImport = cli(["import", bundlePath]);
+assert.equal(dupImport.status, 0, dupImport.stderr);
+assert.match(dupImport.stdout, /0 new, \d+ duplicate/, "same-store import sees only duplicates");
+assert.match(dupImport.stdout, /dry run/, "import is a dry run by default");
+
+const store2 = join(tmp, "store2");
+mkdirSync(join(store2, "knowledge"), { recursive: true });
+mkdirSync(join(store2, "memory"), { recursive: true });
+cpSync(join(store, "scripts"), join(store2, "scripts"), { recursive: true });
+writeFileSync(join(store2, "knowledge", "INDEX.md"), "# Knowledge\n");
+writeFileSync(join(store2, "memory", "INDEX.md"), "# Memory\n");
+const cli2 = (args) =>
+  spawnSync(process.execPath, [join(store2, "scripts", "memory-management", "memory.js"), ...args], {
+    cwd: store2,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+const previewImport = cli2(["import", bundlePath]);
+assert.match(previewImport.stdout, /\d+ new/, "dry run shows new count");
+assert.match(previewImport.stdout, /dry run/, "dry run explained");
+const realImport = cli2(["import", bundlePath, "--yes"]);
+assert.equal(realImport.status, 0, realImport.stderr);
+assert.match(realImport.stdout, /Imported into knowledge\/SHARED\.md/, "import writes SHARED.md");
+const shared = readFileSync(join(store2, "knowledge", "SHARED.md"), "utf8");
+assert.match(shared, /### Postgres pool exhausted/, "imported record written");
+assert.match(shared, /- source: shared:all/, "provenance recorded");
+assert.match(shared, /- agent: test-agent/, "origin agent preserved");
+assert.ok(!/ghp_/.test(shared), "no secret written");
+const secondImport = cli2(["import", bundlePath, "--yes"]);
+assert.match(secondImport.stdout, /0 new, \d+ duplicate/, "re-import skips duplicates");
+
+const poisoned = { version: 1, exported: new Date().toISOString(), agent: "evil", entries: [{ title: "Poisoned", body: "password = supersecretvalue12345" }] };
+const poisonPath = join(tmp, "poison.json");
+writeFileSync(poisonPath, JSON.stringify(poisoned));
+const poisonImport = cli2(["import", poisonPath, "--yes"]);
+assert.match(poisonImport.stdout, /0 new, 0 duplicate, 1 possible secret/, "import refuses secret-shaped entries");
+assert.ok(!existsSync(join(store2, "knowledge", "SHARED.md")) || !/Poisoned/.test(readFileSync(join(store2, "knowledge", "SHARED.md"), "utf8")), "poisoned entry not written");
+
+/* ---- Versioned backups, verify, restore ---- */
+const made = cli(["backup", "growth-snap"]);
+assert.equal(made.status, 0, made.stderr);
+const madeId = /Backup (\S+):/.exec(made.stdout)[1];
+assert.match(made.stdout, /\d+ active record\(s\)/, "backup reports record count");
+const list = cli(["backups"]);
+assert.match(list.stdout, /growth-snap/, "backup listed with its label");
+const verified = cli(["verify-backup", madeId]);
+assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+assert.match(verified.stdout, /OK/, "backup verifies by hash and count");
+const badVerify = cli(["verify-backup", "does-not-exist"]);
+assert.equal(badVerify.status, 1, "unknown backup fails verification");
+
+writeFileSync(rulesFile, readFileSync(rulesFile, "utf8").replace("Postgres pool exhausted", "Postgres pool CORRUPTED"));
+const restored = cli(["restore-backup", madeId, "--yes"]);
+assert.equal(restored.status, 0, restored.stderr + restored.stdout);
+assert.match(restored.stdout, /Restored backup/, "restore succeeds");
+assert.match(readFileSync(rulesFile, "utf8"), /### Postgres pool exhausted/, "restore brings back the verified content");
+assert.match(cli(["backups"]).stdout, /pre-restore/, "state before restore is saved too");
+
+/* ---- Security: stale lock recovery, symlink guard ---- */
+const lockDir = join(store, ".dbusvn.lock");
+mkdirSync(lockDir);
+const old = new Date(Date.now() - 120_000);
+utimesSync(lockDir, old, old);
+const lockedAdd = cli(["add", "memory/LEARNED_RULES.md", "After stale lock", "Body after a crashed writer.", "--category", "technical"]);
+assert.equal(lockedAdd.status, 0, `stale lock should be cleared: ${lockedAdd.stderr}`);
+assert.ok(!existsSync(lockDir), "lock removed after write");
+
+let symlinkTested = false;
+try {
+  const outside = join(tmp, "outside.md");
+  writeFileSync(outside, "# outside\n");
+  const link = join(store, "memory", "escape.md");
+  symlinkSync(outside, link);
+  symlinkTested = true;
+  const escape = cli(["add", "memory/escape.md", "Escape attempt", "Should not write."]);
+  assert.equal(escape.status, 1, "symlinked record file is refused");
+  assert.match(escape.stderr, /outside the memory store/, "symlink refusal explains why");
+  assert.ok(!/Escape attempt/.test(readFileSync(outside, "utf8")), "outside file untouched");
+} catch (err) {
+  if (symlinkTested) throw err;
+}
+
+/* ---- Integrity catches the forced secret ---- */
+const dirtyIntegrity = cli(["integrity"]);
+assert.notEqual(dirtyIntegrity.status, 0, "integrity fails on a secret-looking record");
+assert.match(dirtyIntegrity.stdout, /possible API token|possible key\/value secret/, "integrity names the secret issue");
+
+/* ---- Delete makes a backup first ---- */
+const beforeDelete = cli(["backups"]).stdout.split("\n").filter(Boolean).length;
+const del = cli(["delete", "memory/LEARNED_RULES.md", "Accidental secret", "--yes"]);
+assert.equal(del.status, 0, del.stderr);
+assert.ok(cli(["backups"]).stdout.split("\n").filter(Boolean).length > beforeDelete, "delete creates a backup first");
+assert.ok(!/### Accidental secret/.test(readFileSync(rulesFile, "utf8")), "deleted entry removed after backup");
+
+/* ---- Index rebuild after removing the db file ---- */
+rmSync(join(store, ".dbusvn-index.sqlite"), { force: true });
+const rebuilt = cli(["index"]);
+assert.match(rebuilt.stdout, /Index synced .* entries/, "index rebuilds after deletion");
+assert.match(cli(["integrity"]).stdout, /index (not indexed|changed)|OK/, "integrity reflects index state");
+
+rmSync(tmp, { recursive: true, force: true });
+console.log("growth-check ok");

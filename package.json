@@ -1,10 +1,14 @@
 {
   "name": "dbusvn",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "description": "Persistent memory for coding agents: rules, decisions, preferences and fixed bugs in Markdown.",
   "private": true,
   "type": "module",
   "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-manifests.js && node scripts/self-check.js && node scripts/growth-check.js",
+    "benchmark": "node scripts/benchmark.js"
+  },
   "author": {
     "name": "quangapit",
     "url": "https://github.com/quangapit"
@@ -32,6 +36,7 @@
     "LICENSE",
     "README.md",
     "INSTALL.md",
+    "CHANGELOG.md",
     "index.js",
     "plugin.js",
     "plugin.yaml",

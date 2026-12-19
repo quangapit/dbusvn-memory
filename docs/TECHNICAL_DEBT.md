@@ -1,6 +1,15 @@
 # TECHNICAL_DEBT
 
 Debt visible in `v1.3.0`, ordered by how likely it is to hurt during the upgrade.
+Status after v2.0.0 is noted under each item.
+
+**Resolved in v2.0.0:** locking (`memory-core.js` directory lock), dated backups
+with manifests plus pre-delete/archive snapshots, shared metadata parsing in
+`memory-core.js`, SQLite index with BM25 and optional embeddings, measured
+benchmark (`scripts/benchmark.js`), growth integration suite
+(`scripts/growth-check.js`). Still open: no CI workflow, and
+`MEMORY_STATE.json` can still drift between reports (the index state is
+recomputed from Markdown on sync).
 
 1. **Whole-file rewrites with no atomic swap. FIXED in v1.4.0.**
    `/cleanr`, `/clearmemory`, the archive append, `MEMORY_STATE.json` and every
