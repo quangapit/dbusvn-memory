@@ -44,9 +44,11 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 ```
 
 The host id is the same one the installer takes: `claude-code`, `codex`,
-`copilot-cli`, `gemini-cli`, `pi`, `devin-cli`, `hermes`, `qoder`,
-`antigravity`, `grok-build`. The command copies scripts and blank records into
-`./DBUSVN` and leaves every rules file alone.
+`copilot-cli`, `gemini-cli`, `pi`, `devin-cli`, `grok-build`, `hermes`, `qoder`,
+`antigravity`, `deepseek-harness`, `kimi`, `aider`, `zed`, `codewhale`, `cursor`,
+`windsurf`, `cline`, `kiro`, `goose`, `openclaw` and `opencode`. Any id works with
+`--data-only`, so every host can create `./DBUSVN` with the same command, and no
+rules file is touched.
 
 Kimi Code installs the plugin and reads `AGENT.md` as its system prompt, so it
 needs no data-only run of its own.
@@ -59,9 +61,10 @@ disk stay as they are, so running it again is an update.
 Cursor, Windsurf, Cline, Kiro, Goose, Aider, Zed and CodeWhale read a rules file
 instead of a plugin. The repo ships one for each: `.cursor/rules/dbusvn.mdc`,
 `.windsurf/rules/dbusvn.md`, `.clinerules/dbusvn.md`, `.kiro/steering/dbusvn.md`,
-`.agents/rules/dbusvn.md`, and `AGENTS.md` for the rest. Copy it into the project
-and the agent follows the same protocol. [install/rules-only.md](install/rules-only.md)
-has the paths.
+`.agents/rules/dbusvn.md`, and `AGENTS.md` for the rest. Run the installer with
+the host id (`cursor`, `windsurf`, `cline`, `kiro`, `goose`, `aider`, `zed`,
+`codewhale`) to copy the right file and create `./DBUSVN`, or copy it by hand.
+[install/rules-only.md](install/rules-only.md) has the paths.
 
 ### OpenCode
 
@@ -96,7 +99,9 @@ is safe to repeat, because existing records are left alone.
 
 ### Bins and manual install
 
-If typing the host id gets old, each host has its own bin:
+If typing the host id gets old, each host has its own bin. Every host id above
+has one, including the rules-file hosts (`dbusvn-cursor`, `dbusvn-kiro`,
+`dbusvn-aider`, ...):
 
 ```bash
 npx -y -p github:quangapit/dbusvn-memory#main dbusvn-codex

@@ -23,6 +23,11 @@ file alone is enough when you run the agent from a checkout. Copy it into your o
 project otherwise. Copilot Chat reads `.github/copilot-instructions.md`, which
 `npx -y github:quangapit/dbusvn-memory#main copilot-cli` writes for you.
 
+Every rules-file host also has an installer id that writes the right rule file and
+creates `./DBUSVN` in one step: `cursor`, `windsurf`, `cline`, `kiro`, `goose`,
+`aider`, `zed`, `codewhale`. Each id has a host bin too (`dbusvn-cursor`,
+`dbusvn-kiro`, ...).
+
 Cursor's `.mdc` rule carries `alwaysApply: true`, so it loads in every chat. Kiro's
 steering file carries `inclusion: always` for the same reason.
 

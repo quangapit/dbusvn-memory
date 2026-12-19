@@ -37,6 +37,11 @@ rebuildable index on top of it.
 - **Benchmark**: `scripts/benchmark.js` on a synthetic fixture; new
   `scripts/growth-check.js` integration suite.
 
+- **All hosts**: every host id works in the installer, including Kimi, Aider,
+  Zed, CodeWhale, Cursor, Windsurf, Cline, Kiro, Goose, OpenClaw and OpenCode,
+  each with its own `dbusvn-<id>` bin; `--data-only` works for any unknown id;
+  formatted rules files are copied from the shipped files. Docs list the full set.
+
 ## 1.7.0
 
 - Auto-recall: the OpenCode plugin injects a short `DBUSVN recall` block with

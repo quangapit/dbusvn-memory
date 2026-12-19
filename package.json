@@ -84,7 +84,16 @@
     "dbusvn-antigravity": "./scripts/bin/antigravity.js",
     "dbusvn-openclaw": "./scripts/bin/openclaw.js",
     "dbusvn-deepseek-harness": "./scripts/bin/deepseek-harness.js",
-    "dbusvn-opencode": "./scripts/bin/opencode.js"
+    "dbusvn-opencode": "./scripts/bin/opencode.js",
+    "dbusvn-kimi": "./scripts/bin/kimi.js",
+    "dbusvn-cursor": "./scripts/bin/cursor.js",
+    "dbusvn-windsurf": "./scripts/bin/windsurf.js",
+    "dbusvn-cline": "./scripts/bin/cline.js",
+    "dbusvn-kiro": "./scripts/bin/kiro.js",
+    "dbusvn-goose": "./scripts/bin/goose.js",
+    "dbusvn-aider": "./scripts/bin/aider.js",
+    "dbusvn-zed": "./scripts/bin/zed.js",
+    "dbusvn-codewhale": "./scripts/bin/codewhale.js"
   },
   "pi": {
     "skills": [

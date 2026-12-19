@@ -23,7 +23,23 @@ const TARGETS = {
   qoder: ".qoder/rules/dbusvn.md",
   antigravity: "AGENTS.md",
   "deepseek-harness": "AGENTS.md",
+  kimi: "AGENTS.md",
+  aider: "AGENTS.md",
+  zed: "AGENTS.md",
+  codewhale: "AGENTS.md",
 };
+
+/* Hosts that read a formatted rule file the repo already generates. */
+const RULE_FILES = {
+  cursor: ".cursor/rules/dbusvn.mdc",
+  windsurf: ".windsurf/rules/dbusvn.md",
+  cline: ".clinerules/dbusvn.md",
+  kiro: ".kiro/steering/dbusvn.md",
+  goose: ".agents/rules/dbusvn.md",
+};
+
+const hostList = () =>
+  `${Object.keys(TARGETS).join(", ")}, ${Object.keys(RULE_FILES).join(", ")}, openclaw, opencode`;
 
 const copy = (from, to) => {
   if (!existsSync(from)) return;
@@ -75,8 +91,15 @@ export const install = (agent, options = {}) => {
     console.log(`Usage: npx -y github:quangapit/dbusvn-memory#main <agent>
 Host bin: npx -y -p github:quangapit/dbusvn-memory#main dbusvn-<agent>
 
-Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
+Agents: ${hostList()}`);
     return agent ? 0 : 1;
+  }
+
+  /* Any host id works for a data-only install, even one without a rules target. */
+  if (options.dataOnly) {
+    const dest = installData();
+    console.log(`CLI: ${dest}`);
+    return 0;
   }
 
   if (agent === "opencode") {
@@ -104,9 +127,28 @@ Agents: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
     return 0;
   }
 
+  if (RULE_FILES[agent]) {
+    const from = join(SOURCE, RULE_FILES[agent]);
+    if (!existsSync(from)) {
+      console.error(`Rules file missing from the package: ${RULE_FILES[agent]}`);
+      return 1;
+    }
+    const dest = installData();
+    const target = resolve(RULE_FILES[agent]);
+    mkdirSync(dirname(target), { recursive: true });
+    const current = existsSync(target) ? readFileSync(target) : null;
+    const next = readFileSync(from);
+    if (!current || !current.equals(next)) writeFileSync(target, next);
+    console.log(`Installed rules: ${target}${current?.equals(next) ? " (already up to date)" : ""}`);
+    console.log(`CLI: ${dest}`);
+    console.log(`Report: node ${dest}/scripts/dbusvn-commands.js memory`);
+    console.log("Start a session and say: check DBUSVN memory before starting.");
+    return 0;
+  }
+
   if (!TARGETS[agent]) {
     console.error(`Unknown agent: ${agent}`);
-    console.error(`Known: ${Object.keys(TARGETS).join(", ")}, openclaw, opencode`);
+    console.error(`Known: ${hostList()}`);
     return 1;
   }
 

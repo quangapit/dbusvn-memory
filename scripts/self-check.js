@@ -284,6 +284,10 @@ const agents = {
   qoder: ".qoder/rules/dbusvn.md",
   antigravity: "AGENTS.md",
   "deepseek-harness": "AGENTS.md",
+  kimi: "AGENTS.md",
+  aider: "AGENTS.md",
+  zed: "AGENTS.md",
+  codewhale: "AGENTS.md",
 };
 const run = (args, cwd) => execFileSync(process.execPath, [installer, ...args], { cwd, encoding: "utf8", env: process.env, stdio: ["ignore", "pipe", "ignore"] });
 for (const [agent, rules] of Object.entries(agents)) {
@@ -294,6 +298,24 @@ for (const [agent, rules] of Object.entries(agents)) {
   assert.equal(readFileSync(join(cwd, rules), "utf8").split("# AGENT.md").length - 1, 1, `${agent}: appended once`);
   assert.ok(existsSync(join(cwd, "DBUSVN", "scripts", "dbusvn-commands.js")), `${agent}: CLI installed`);
 }
+
+/* Formatted rules-file hosts copy the shipped rule file instead of appending. */
+const ruleHosts = {
+  cursor: ".cursor/rules/dbusvn.mdc",
+  windsurf: ".windsurf/rules/dbusvn.md",
+  cline: ".clinerules/dbusvn.md",
+  kiro: ".kiro/steering/dbusvn.md",
+  goose: ".agents/rules/dbusvn.md",
+};
+for (const [agent, rules] of Object.entries(ruleHosts)) {
+  const cwd = join(tmp, "agents", agent);
+  mkdirSync(cwd, { recursive: true });
+  run([agent], cwd);
+  run([agent], cwd);
+  assert.equal(readFileSync(join(cwd, rules), "utf8"), readFileSync(join(pkg, rules), "utf8"), `${agent}: shipped rule copied once`);
+  assert.ok(existsSync(join(cwd, "DBUSVN", "scripts", "dbusvn-commands.js")), `${agent}: CLI installed`);
+}
+
 const claw = join(tmp, "agents", "openclaw");
 mkdirSync(claw, { recursive: true });
 run(["openclaw"], claw);
@@ -309,11 +331,18 @@ execFileSync(process.execPath, [installer, "codex", "--data-only"], { cwd: dataO
 assert.ok(existsSync(join(dataOnly, "DBUSVN", "scripts", "dbusvn-commands.js")), "data-only installs CLI");
 assert.ok(!existsSync(join(dataOnly, "AGENTS.md")), "data-only leaves rules alone");
 
+/* Any host id works with --data-only, even one without a rules target. */
+const dataAny = join(tmp, "data-any");
+mkdirSync(dataAny, { recursive: true });
+execFileSync(process.execPath, [installer, "some-unknown-host", "--data-only"], { cwd: dataAny, stdio: "ignore" });
+assert.ok(existsSync(join(dataAny, "DBUSVN", "scripts", "dbusvn-commands.js")), "any host id works with --data-only");
+assert.ok(!existsSync(join(dataAny, "AGENTS.md")), "arbitrary data-only id writes no rules");
+
 /* Host-specific bins must exist and do the same install. They live under
    scripts/ because a top-level bin/ is rejected by claude.ai plugin uploads. */
 const binDir = join(pkg, "scripts", "bin");
 if (existsSync(binDir)) {
-  for (const agent of [...Object.keys(agents), "openclaw", "opencode"]) {
+  for (const agent of [...Object.keys(agents), ...Object.keys(ruleHosts), "openclaw", "opencode"]) {
     assert.ok(existsSync(join(binDir, `${agent}.js`)), `${agent}: bin exists`);
   }
   const binCwd = join(tmp, "bin");

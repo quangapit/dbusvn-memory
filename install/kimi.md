@@ -1,8 +1,9 @@
 # Kimi Code
 
 Native install: `/plugins install https://github.com/quangapit/dbusvn-memory`, then
-`/reload`. Fallback: `npx -y github:quangapit/dbusvn-memory#main codex --data-only`
-and copy `AGENTS.md` into the project.
+`/reload`. Fallback: `npx -y github:quangapit/dbusvn-memory#main kimi` (copies the
+protocol, scripts and `./DBUSVN`), or `codex --data-only` and copy `AGENTS.md`
+into the project.
 
 The repo ships `.kimi-plugin/plugin.json`, which points Kimi at `skills/dbusvn/`
 and at `AGENT.md` as the system prompt. Records stay in the project.

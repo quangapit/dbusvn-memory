@@ -68,13 +68,21 @@ Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
 ## What OpenCode adds
 
-The five commands ship as `commands/*.md`, and again as the skills
-`dbusvn-memory`, `dbusvn-train`, `dbusvn-cleanr`, `dbusvn-clearmemory` and
-`dbusvn-compact`, so every plugin host lists them: as `/dbusvn:memory` where
-commands are read, or `/dbusvn-memory` where skills become commands. OpenCode adds
-the four tools, the protocol injection on every request and the automatic
-compaction. Elsewhere the agent edits `DBUSVN/memory/*.md` by following the
-protocol or skill, and runs the CLI when a report is needed.
+The eight commands ship as `commands/*.md`, and again as the skills
+`dbusvn-memory`, `dbusvn-search`, `dbusvn-learn`, `dbusvn-train`,
+`dbusvn-cleanr`, `dbusvn-clearmemory`, `dbusvn-restore` and `dbusvn-compact`, so
+every plugin host lists them: as `/dbusvn:memory` where commands are read, or
+`/dbusvn-memory` where skills become commands. OpenCode adds the six tools (`search`,
+`memory`, `cleanr`, `train`, `clearmemory`, `restorememory`), auto-recall, the
+protocol injection on every request and the automatic compaction. Elsewhere the
+agent follows the protocol or skill, edits `DBUSVN/memory/*.md` and runs the CLI;
+the v2 commands (`distill`, `graph`, `adaptive`, `feedback`, `backup`, `integrity`,
+`export`/`import`, `analytics`) work the same on every host because they live in
+`DBUSVN/scripts/`.
+
+Every listed host can be installed by id: plugin hosts use their own plugin
+system, and the installer copies rules and data for Cursor, Windsurf, Cline, Kiro,
+Goose, Aider, Zed, CodeWhale, OpenClaw, Kimi and the deepseek harness.
 
 ## Uninstall
 

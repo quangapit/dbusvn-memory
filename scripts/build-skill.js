@@ -18,8 +18,9 @@ npx -y github:quangapit/dbusvn-memory#main <host-id> --data-only
 \`\`\`
 
 Host ids: claude-code, codex, copilot-cli, gemini-cli, pi, devin-cli, grok-build,
-hermes, qoder, antigravity, deepseek-harness. Any id works with \`--data-only\`, so
-use \`codex\` when your host has no id. That copies the protocol and the scripts
+hermes, qoder, antigravity, deepseek-harness, kimi, aider, zed, codewhale, cursor,
+windsurf, cline, kiro, goose, openclaw, opencode. Any id works with \`--data-only\`,
+so use \`codex\` when your host has no id. That copies the protocol and the scripts
 into \`./DBUSVN\` and leaves every rules file alone. Then read \`DBUSVN/AGENT.md\`
 and follow it.
 `;

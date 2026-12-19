@@ -1,8 +1,9 @@
 # Install DBUSVN Memory
 
 DBUSVN gives a coding agent a memory of Markdown files that survives between
-sessions. The repo ships a native plugin for ten hosts and a small installer for
-the rest.
+sessions. The repo ships a native plugin for twelve hosts and a small installer
+for the rest; every host id works with the installer, and every host has its own
+host bin.
 
 > One command per line. Pasting two at once tends to go wrong.
 
