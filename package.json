@@ -1,6 +1,6 @@
 {
   "name": "dbusvn",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Persistent memory for coding agents: rules, decisions, preferences and fixed bugs in Markdown.",
   "private": true,
   "type": "module",

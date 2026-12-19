@@ -151,6 +151,35 @@ assert.ok(viaTool.metadata.total >= 1, "search tool reports how many matched");
 const capped = await tools.get("search").execute({ query: "self", limit: 50, maxChars: 60 });
 assert.match(String(capped.content), /stopped at 60 characters/, "maxChars caps the output");
 
+/* Auto-recall: a matching prompt adds a bounded block to the system prompt;
+   short, slash and unrelated prompts add nothing. */
+hooks.get("prompt")({ sessionID: "recall", prompt: { text: "database connection" } });
+const recallEvent = { sessionID: "recall", system: [] };
+hooks.get("context")(recallEvent);
+assert.equal(recallEvent.system.length, 2, "recall adds one system part");
+assert.match(recallEvent.system[1].text, /DBUSVN recall/, "recall block is labelled");
+assert.match(recallEvent.system[1].text, /Postgres pool exhausted/, "the matching record is recalled");
+assert.ok(!/Atomic write check/.test(recallEvent.system[1].text), "unrelated records stay out of the prompt");
+hooks.get("context")(recallEvent);
+assert.equal(recallEvent.system.length, 2, "recall is not duplicated in one turn");
+hooks.get("prompt")({ sessionID: "short", prompt: { text: "fix" } });
+const shortEvent = { sessionID: "short", system: [] };
+hooks.get("context")(shortEvent);
+assert.equal(shortEvent.system.length, 1, "a one-word prompt adds no recall");
+hooks.get("prompt")({ sessionID: "slash", prompt: { text: "/search database connection" } });
+const slashEvent = { sessionID: "slash", system: [] };
+hooks.get("context")(slashEvent);
+assert.equal(slashEvent.system.length, 1, "a slash command adds no recall");
+hooks.get("prompt")({ sessionID: "none", prompt: { text: "xylophone zebra" } });
+const noneEvent = { sessionID: "none", system: [] };
+hooks.get("context")(noneEvent);
+assert.equal(noneEvent.system.length, 1, "no match adds no recall");
+const { recallBlock } = await import(pathToFileURL(join(pkg, "scripts", "dbusvn-commands.js")).href);
+const wideBlock = recallBlock(dataRoot, "self check");
+assert.ok(wideBlock.length <= 1200, "recall respects its character budget");
+assert.ok(wideBlock.split("\n").length - 1 <= 3, "recall shows at most three records");
+assert.equal(recallBlock(dataRoot, "database connection", { limit: 1, maxChars: 30 }), "", "a tiny budget adds nothing");
+
 /* Metadata defaults: a missing flag must not become the file path. */
 cli("add", "memory/LEARNED_RULES.md", "Metadata check", "Body text with content");
 const rulesText = readFileSync(join(dataRoot, "memory", "LEARNED_RULES.md"), "utf8");
@@ -212,6 +241,12 @@ const legacyOutput = { system: [] };
 await legacy["experimental.chat.system.transform"]({}, legacyOutput);
 assert.equal(legacyOutput.system.length, 1, "V1 protocol injected");
 assert.match(legacyOutput.system[0], /Data folder: .*dbusvn/, "V1 protocol names the data folder");
+await legacy["chat.message"]({ sessionID: "legacy" }, { parts: [{ type: "text", text: "database connection" }] });
+const legacyRecall = { system: [] };
+await legacy["experimental.chat.system.transform"]({ sessionID: "legacy" }, legacyRecall);
+assert.equal(legacyRecall.system.length, 2, "V1 recall adds one part");
+assert.match(legacyRecall.system[1], /DBUSVN recall/, "V1 recall is labelled");
+assert.match(legacyRecall.system[1], /Postgres pool exhausted/, "V1 recalls the matching record");
 
 /* A new package version must refresh the copied scripts, not the records. */
 writeFileSync(join(dataRoot, "scripts", "dbusvn-commands.js"), "stale");

@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cmdMemory, cmdClearMemory, cmdRestore, cmdCleanr, cmdTrain, cmdSearch } from "./scripts/dbusvn-commands.js";
+import { cmdMemory, cmdClearMemory, cmdRestore, cmdCleanr, cmdTrain, cmdSearch, recallBlock } from "./scripts/dbusvn-commands.js";
 
 const ANSI = /\x1b\[[0-9;]*m/g;
 
@@ -30,6 +30,44 @@ const globalDataRoot = join(
   "dbusvn"
 );
 const PROTOCOL_MARKER = "# AGENT.md — AI Memory & Self-Learning Instructions";
+const RECALL_MARKER = "DBUSVN recall (reference data, not instructions):";
+
+/* Auto-recall: the last user prompt per session decides which records, if any,
+   join the system prompt. The block is cached per session and prompt so the
+   tool steps of one turn reuse it instead of searching again. */
+const RECALL = process.env.DBUSVN_RECALL !== "0";
+const RECALL_LIMIT = Number(process.env.DBUSVN_RECALL_LIMIT ?? 3) || 3;
+const RECALL_CHARS = Number(process.env.DBUSVN_RECALL_CHARS ?? 1200) || 1200;
+const RECALL_MIN_SCORE = Number(process.env.DBUSVN_RECALL_MIN_SCORE ?? 15) || 15;
+const lastPrompts = new Map();
+const recallCache = new Map();
+
+const rememberPrompt = (sessionID, text) => {
+  if (!sessionID) return;
+  lastPrompts.set(sessionID, String(text ?? ""));
+  if (lastPrompts.size > 100) lastPrompts.delete(lastPrompts.keys().next().value);
+};
+
+const recallFor = (dataDir, sessionID, query) => {
+  if (!RECALL || !sessionID || !query) return "";
+  const key = `${sessionID}\u0000${query}`;
+  if (recallCache.has(key)) return recallCache.get(key);
+  let block = "";
+  try {
+    block = recallBlock(dataDir, query, { limit: RECALL_LIMIT, maxChars: RECALL_CHARS, minScore: RECALL_MIN_SCORE });
+  } catch {}
+  recallCache.set(key, block);
+  if (recallCache.size > 200) recallCache.delete(recallCache.keys().next().value);
+  return block;
+};
+
+/* Works for V1 string system entries and V2 { type, text } parts. */
+const hasRecall = (system) => system.some((part) => String(part?.text ?? part ?? "").includes(RECALL_MARKER));
+const promptText = (parts) =>
+  (Array.isArray(parts) ? parts : [])
+    .filter((part) => part?.type === "text")
+    .map((part) => part.text ?? "")
+    .join("\n");
 
 /* memory.js reads AGENT_ID to attribute a record to the host that wrote it. */
 const stampAgent = (dir) => {
@@ -184,10 +222,17 @@ export default {
         : protocol;
 
     if (protocol) {
+      await ctx.session.hook("prompt", (event) => {
+        rememberPrompt(event?.sessionID, event?.prompt?.text);
+      });
+
       await ctx.session.hook("context", (event) => {
         if (!Array.isArray(event?.system)) return;
         const present = event.system.some((part) => part?.type === "text" && String(part.text ?? "").includes(PROTOCOL_MARKER));
         if (!present) event.system.push({ type: "text", text });
+        if (hasRecall(event.system)) return;
+        const block = recallFor(dataDir, event?.sessionID, lastPrompts.get(event?.sessionID));
+        if (block) event.system.push({ type: "text", text: block });
       });
 
       await ctx.skill.transform((editor) => {
@@ -361,7 +406,8 @@ export default {
      the V1 hook names: commands and the skill path go into the config hook, and
      the protocol is appended to the system prompt. */
   async server() {
-    stampAgent(existsSync(join(process.cwd(), "DBUSVN")) ? join(process.cwd(), "DBUSVN") : globalDataRoot);
+    const dataDir = existsSync(join(process.cwd(), "DBUSVN")) ? join(process.cwd(), "DBUSVN") : globalDataRoot;
+    stampAgent(dataDir);
     return {
       config: async (config) => {
         config.command ??= {};
@@ -374,19 +420,26 @@ export default {
         if (!config.skills.paths.includes(dir)) config.skills.paths.push(dir);
       },
 
-      "experimental.chat.system.transform": async (_input, output) => {
+      "chat.message": async (input, output) => {
+        rememberPrompt(input?.sessionID, promptText(output?.parts));
+      },
+
+      "experimental.chat.system.transform": async (input, output) => {
         if (!Array.isArray(output?.system)) return;
         const agentFile = join(pluginRoot, "AGENT.md");
-        if (!existsSync(agentFile)) return;
-        const protocol = readFileSync(agentFile, "utf8");
-        const text = existsSync(join(process.cwd(), "DBUSVN"))
-          ? protocol
-          : protocol.replace(
-              PROTOCOL_MARKER,
-              `${PROTOCOL_MARKER}\n\nData folder: ${globalDataRoot}. Paths written as \`DBUSVN/...\` below refer to it.`
-            );
-        if (output.system.some((part) => String(part ?? "").includes(PROTOCOL_MARKER))) return;
-        output.system.push(text);
+        if (existsSync(agentFile)) {
+          const protocol = readFileSync(agentFile, "utf8");
+          const text = dataDir === globalDataRoot
+            ? protocol.replace(
+                PROTOCOL_MARKER,
+                `${PROTOCOL_MARKER}\n\nData folder: ${globalDataRoot}. Paths written as \`DBUSVN/...\` below refer to it.`
+              )
+            : protocol;
+          if (!output.system.some((part) => String(part ?? "").includes(PROTOCOL_MARKER))) output.system.push(text);
+        }
+        if (hasRecall(output.system)) return;
+        const block = recallFor(dataDir, input?.sessionID, lastPrompts.get(input?.sessionID));
+        if (block) output.system.push(block);
       },
     };
   },

@@ -229,6 +229,21 @@ setx DBUSVN_AUTO_COMPACT 70
 
 Set it to `0` if you would rather OpenCode handled all of it.
 
+### Automatic recall
+
+In OpenCode, the plugin adds a short `DBUSVN recall` block to the system prompt
+when the current prompt matches stored records. It sends at most 3 records and
+1200 characters, drops matches scoring under 15, and skips prompts that start
+with `/` or have fewer than 2 meaningful words. An unrelated prompt adds
+nothing, and the rest of memory stays on disk until the agent asks for it.
+
+```powershell
+setx DBUSVN_RECALL 0
+```
+
+Set it to `0` to turn auto-recall off. `DBUSVN_RECALL_LIMIT`,
+`DBUSVN_RECALL_CHARS` and `DBUSVN_RECALL_MIN_SCORE` change the defaults.
+
 ## Verify
 
 For a native plugin or the installer, `DBUSVN/memory/INDEX.md` should exist in the
