@@ -8,7 +8,8 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)](package.json)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#install)
 [![Agents](https://img.shields.io/badge/agents-22%2B-blueviolet?style=flat-square)](#install)
-[![Tests](https://img.shields.io/badge/tests-check--manifests%20%7C%20self-check%20%7C%20growth--check-brightgreen?style=flat-square)](scripts)
+[![Tests](https://img.shields.io/badge/tests-check--manifests%20%7C%20self--check%20%7C%20growth--check-brightgreen?style=flat-square)](https://github.com/quangapit/dbusvn-memory/tree/main/scripts)
+
 
 DBUSVN gives a coding agent a memory that outlives the session. Decisions, rules,
 preferences, finished tasks and solved bugs live in Markdown files on disk. The
