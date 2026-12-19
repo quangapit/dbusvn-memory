@@ -1,5 +1,15 @@
 # DBUSVN Memory
 
+[![Release](https://img.shields.io/github/v/release/quangapit/dbusvn-memory?style=flat-square&color=brightgreen)](https://github.com/quangapit/dbusvn-memory/releases)
+[![License](https://img.shields.io/github/license/quangapit/dbusvn-memory?style=flat-square)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.5%20index-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Markdown](https://img.shields.io/badge/storage-Markdown-000000?style=flat-square&logo=markdown&logoColor=white)](#where-things-live)
+[![SQLite](https://img.shields.io/badge/index-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#hybrid-memory-and-maintenance)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)](package.json)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](#install)
+[![Agents](https://img.shields.io/badge/agents-22%2B-blueviolet?style=flat-square)](#install)
+[![Tests](https://img.shields.io/badge/tests-check--manifests%20%7C%20self-check%20%7C%20growth--check-brightgreen?style=flat-square)](scripts)
+
 DBUSVN gives a coding agent a memory that outlives the session. Decisions, rules,
 preferences, finished tasks and solved bugs live in Markdown files on disk. The
 agent reads them before starting work and adds to them when it is done, so the same
