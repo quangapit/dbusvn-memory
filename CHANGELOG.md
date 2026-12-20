@@ -36,6 +36,10 @@ rebuildable index on top of it.
   records via `memory.js analytics`; stored in the rebuildable index.
 - **Benchmark**: `scripts/benchmark.js` on a synthetic fixture; new
   `scripts/growth-check.js` integration suite.
+- **Review command fixed**: `memory.js review` now scans `memory/`, `knowledge/`
+  and `learning/`, ignores templates and archived copies, and reports duplicate
+  active titles, active supersedes/merges conflicts, `status: review` entries
+  and low-confidence entries. `verify` clears the review flag in any folder.
 
 - **All hosts**: every host id works in the installer, including Kimi, Aider,
   Zed, CodeWhale, Cursor, Windsurf, Cline, Kiro, Goose, OpenClaw and OpenCode,

@@ -286,5 +286,52 @@ const rebuilt = cli(["index"]);
 assert.match(rebuilt.stdout, /Index synced .* entries/, "index rebuilds after deletion");
 assert.match(cli(["integrity"]).stdout, /index (not indexed|changed)|OK/, "integrity reflects index state");
 
+/* ---- Review queue: duplicates, conflicts, status review, low confidence ---- */
+const rs = join(tmp, "review-store");
+for (const d of ["memory", "knowledge", "learning"]) mkdirSync(join(rs, d), { recursive: true });
+cpSync(join(store, "scripts"), join(rs, "scripts"), { recursive: true });
+writeFileSync(join(rs, "AGENT_ID"), "test-agent\n");
+writeFileSync(join(rs, "memory", "LEARNED_RULES.md"), "# LEARNED RULES\n");
+writeFileSync(join(rs, "knowledge", "KB.md"), "# KB\n");
+writeFileSync(join(rs, "learning", "EXPERIENCE.md"), "# EXPERIENCE\n");
+writeFileSync(
+  join(rs, "memory", "ARCHIVE.md"),
+  "# ARCHIVE\n\n### Duplicate alpha\n- status: archived\n- Original body:\n    old copy\n\n### I-### (YYYY-MM-DD)\n- placeholder template\n"
+);
+const cliR = (args) =>
+  spawnSync(process.execPath, [join(rs, "scripts", "memory-management", "memory.js"), ...args], {
+    cwd: rs,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+const addR = (...args) => {
+  const res = cliR(["add", ...args]);
+  assert.equal(res.status, 0, `review fixture add failed: ${res.stderr}`);
+};
+addR("memory/LEARNED_RULES.md", "Duplicate alpha", "First copy of the rule.", "--category", "rule");
+addR("knowledge/KB.md", "Duplicate alpha", "Second copy in another file.", "--category", "technical");
+addR("memory/LEARNED_RULES.md", "Newer rule", "- supersedes: Old rule\n- status: active", "--category", "rule");
+addR("memory/LEARNED_RULES.md", "Old rule", "Still active old copy.", "--category", "rule");
+addR("learning/EXPERIENCE.md", "Review me", "Needs a second look.", "--category", "feedback", "--depends-on", "react@18");
+addR("memory/LEARNED_RULES.md", "Low confidence", "Uncertain assumption.", "--confidence", "low", "--category", "rule");
+const staleR = cliR(["stale", "react@18"]);
+assert.equal(staleR.status, 0, staleR.stderr);
+const reviewOut = cliR(["review"]);
+assert.equal(reviewOut.status, 0, reviewOut.stderr);
+const reviewText = reviewOut.stdout;
+assert.match(reviewText, /Memory review — duplicates, conflicts, review flags and low-confidence entries/, "review header");
+assert.match(reviewText, /"Duplicate alpha": memory\/LEARNED_RULES\.md vs knowledge\/KB\.md/, "duplicate active titles found across files");
+assert.match(reviewText, /"Newer rule" \(memory\/LEARNED_RULES\.md\) <-> "Old rule" \(memory\/LEARNED_RULES\.md\)/, "active supersedes conflict found");
+assert.match(reviewText, /Marked status: review:\n\s+- "Review me" \(learning\/EXPERIENCE\.md\)/, "status: review found in learning dir");
+assert.match(reviewText, /Low-confidence entries \(treat as assumptions\):\n\s+- "Low confidence" \(memory\/LEARNED_RULES\.md\)/, "low-confidence entry listed");
+assert.match(reviewText, /Total active entries scanned: 6/, "templates and archived entries excluded");
+assert.ok(!/ARCHIVE\.md/.test(reviewText), "archived copies are not reviewed");
+assert.ok(!/I-###/.test(reviewText), "template sections are not reviewed");
+const verifiedR = cliR(["verify", "learning/EXPERIENCE.md", "Review me", "--on", "2026-12-20"]);
+assert.equal(verifiedR.status, 0, verifiedR.stderr);
+const reviewAfter = cliR(["review"]).stdout;
+assert.match(reviewAfter, /Marked status: review:\n\s+\(none\)/, "verify clears the review flag");
+assert.match(reviewAfter, /Total active entries scanned: 6/, "verified entry stays active and counted");
+
 rmSync(tmp, { recursive: true, force: true });
 console.log("growth-check ok");

@@ -31,7 +31,10 @@ import { cmdSearch } from "../dbusvn-commands.js";
 import {
   createBackup,
   detectSecret,
+  isArchived,
   listBackups,
+  parseMeta,
+  readAllEntries,
   restoreBackup,
   safeEntryPath,
   verifyBackup,
@@ -581,35 +584,58 @@ case "verify": {
   }
 
   case "review": {
-    console.log("Memory review — duplicates, conflicts, and low-confidence entries:\n");
-    const all = [];
-    for (const dir of [MEMORY_DIR, KNOWLEDGE_DIR]) {
-      for (const file of listMdFiles(dir)) {
-        const { sections } = entriesInFile(file);
-        for (const s of sections) all.push({ file: basename(file), title: s.title, body: s.body });
+    /* Active records across memory/, knowledge/ and learning/; templates and
+       archived/superseded copies are not part of the review queue. */
+    const entries = readAllEntries(ROOT).filter((e) => !isArchived(e));
+    const where = (e) => `${basename(dirname(e.filePath))}/${basename(e.filePath)}`;
+    const byTitle = new Map();
+    for (const e of entries) {
+      const key = e.title.trim().toLowerCase();
+      if (!byTitle.has(key)) byTitle.set(key, []);
+      byTitle.get(key).push(e);
+    }
+    const dups = [...byTitle.values()].filter((g) => g.length > 1);
+    const conflicts = [];
+    const conflictSeen = new Set();
+    for (const e of entries) {
+      const meta = parseMeta(e.body);
+      const links = [];
+      if (meta.supersedes) links.push(...String(meta.supersedes).split(";"));
+      if (meta["superseded-by"]) links.push(...String(meta["superseded-by"]).split(";"));
+      if (meta.merges) links.push(...String(meta.merges).split(";"));
+      for (const raw of links) {
+        const target = raw.trim().toLowerCase();
+        if (!target) continue;
+        for (const other of byTitle.get(target) || []) {
+          if (other === e) continue;
+          const key = [e.title.toLowerCase(), other.title.toLowerCase()].sort().join("\u0000");
+          if (conflictSeen.has(key)) continue;
+          conflictSeen.add(key);
+          conflicts.push([e, other]);
+        }
       }
     }
+    const reviewFlag = entries.filter((e) => parseMeta(e.body).status === "review");
+    const low = entries.filter((e) => parseMeta(e.body).confidence === "low");
 
-    // Duplicate titles across all files.
-    const seen = {};
-    const dups = [];
-    for (const e of all) {
-      const key = e.title.toLowerCase();
-      if (seen[key]) dups.push([seen[key], e]);
-      else seen[key] = e;
-    }
-    console.log("Duplicate titles:");
+    console.log("Memory review — duplicates, conflicts, review flags and low-confidence entries:\n");
+    console.log("Duplicate active titles:");
     if (dups.length === 0) console.log("  (none)");
-    for (const [a, b] of dups)
-      console.log(`  - "${a.title}" (${a.file}) vs "${b.title}" (${b.file})`);
+    for (const g of dups) console.log(`  - "${g[0].title}": ${g.map(where).join(" vs ")}`);
 
-    // Low-confidence entries.
-    const low = all.filter((e) => /- confidence: low/.test(e.body));
+    console.log("\nActive conflicts (supersedes / merges links pointing at another active entry):");
+    if (conflicts.length === 0) console.log("  (none)");
+    for (const [a, b] of conflicts) console.log(`  - "${a.title}" (${where(a)}) <-> "${b.title}" (${where(b)})`);
+
+    console.log("\nMarked status: review:");
+    if (reviewFlag.length === 0) console.log("  (none)");
+    for (const e of reviewFlag) console.log(`  - "${e.title}" (${where(e)})`);
+
     console.log("\nLow-confidence entries (treat as assumptions):");
     if (low.length === 0) console.log("  (none)");
-    for (const e of low) console.log(`  - "${e.title}" (${e.file})`);
+    for (const e of low) console.log(`  - "${e.title}" (${where(e)})`);
 
-    console.log("\nTotal entries scanned:", all.length);
+    console.log("\nTotal active entries scanned:", entries.length);
     break;
   }
 
