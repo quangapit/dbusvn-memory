@@ -1,5 +1,5 @@
 name: dbusvn
-version: 2.2.0
+version: 2.3.0
 description: Persistent memory for coding agents, always-on context and bundled skills.
 author: quangapit
 provides_skills:
@@ -12,3 +12,11 @@ provides_skills:
   - dbusvn-clearmemory
   - dbusvn-restore
   - dbusvn-compact
+  - dbusvn-review
+  - dbusvn-scan
+  - dbusvn-redact
+  - dbusvn-pack
+  - dbusvn-sync
+  - dbusvn-distill
+  - dbusvn-backup
+  - dbusvn-integrity

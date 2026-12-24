@@ -110,11 +110,13 @@ node DBUSVN/scripts/dbusvn-commands.js cleanr
 node DBUSVN/scripts/dbusvn-commands.js cleanr scan
 ```
 
-The eight commands live in `commands/` at the repo root, so Claude Code, Codex,
+The sixteen commands live in `commands/` at the repo root, so Claude Code, Codex,
 Copilot CLI, Gemini CLI and Antigravity read them straight from the plugin. The
-same commands also ship as the skills `dbusvn-memory`, `dbusvn-search`,
+same commands also ship one skill each as `dbusvn-<command>` (`dbusvn-memory`,
+`dbusvn-search`, `dbusvn-scan`, `dbusvn-pack`, `dbusvn-sync`, `dbusvn-redact`,
+`dbusvn-review`, `dbusvn-distill`, `dbusvn-backup`, `dbusvn-integrity`,
 `dbusvn-learn`, `dbusvn-train`, `dbusvn-cleanr`, `dbusvn-clearmemory`,
-`dbusvn-restore` and `dbusvn-compact`, which every plugin host lists as a command.
+`dbusvn-restore`, `dbusvn-compact`), which every plugin host lists as a command.
 On the other hosts the agent follows `AGENT.md` and writes the same files, and the
 CLI gives you the report when you want one.
 

@@ -68,16 +68,17 @@ Not listed? Run the `codex` command and point the host at `AGENTS.md`.
 
 ## What OpenCode adds
 
-The eight commands ship as `commands/*.md`, and again as the skills
-`dbusvn-memory`, `dbusvn-search`, `dbusvn-learn`, `dbusvn-train`,
-`dbusvn-cleanr`, `dbusvn-clearmemory`, `dbusvn-restore` and `dbusvn-compact`, so
-every plugin host lists them: as `/dbusvn:memory` where commands are read, or
-`/dbusvn-memory` where skills become commands. OpenCode adds the six tools (`search`,
-`memory`, `cleanr`, `train`, `clearmemory`, `restorememory`), auto-recall, the
-protocol injection on every request and the automatic compaction. Elsewhere the
-agent follows the protocol or skill, edits `DBUSVN/memory/*.md` and runs the CLI;
-the v2 commands (`distill`, `graph`, `adaptive`, `feedback`, `backup`, `integrity`,
-`export`/`import`, `analytics`) work the same on every host because they live in
+The sixteen commands ship as `commands/*.md`, and again as one skill per command
+named `dbusvn-<command>` (`dbusvn-memory`, `dbusvn-search`, `dbusvn-scan`,
+`dbusvn-redact`, `dbusvn-pack`, `dbusvn-sync`, `dbusvn-review`, `dbusvn-distill`,
+`dbusvn-backup`, `dbusvn-integrity`, and the rest), so every plugin host lists
+them: as `/dbusvn:memory` where commands are read, or `/dbusvn-memory` where
+skills become commands. OpenCode adds the six tools (`search`, `memory`, `cleanr`,
+`train`, `clearmemory`, `restorememory`), auto-recall, the protocol injection on
+every request and the automatic compaction. Elsewhere the agent follows the
+protocol or skill, edits `DBUSVN/memory/*.md` and runs the CLI; both CLI and
+slash-command operations (`scan`, `redact`, `pack`, `sync`, `review`, `distill`,
+`backup`, `integrity`) work the same on every host because they live in
 `DBUSVN/scripts/`.
 
 Every listed host can be installed by id: plugin hosts use their own plugin

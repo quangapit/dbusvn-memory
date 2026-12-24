@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0
+
+- **Direct slash commands for the v2 tools**: eight new commands in `commands/`
+  ship to every plugin host as `/dbusvn:<name>` or `/dbusvn-<name>` and are
+  registered by the OpenCode plugin on both V1 and V2:
+  - `/review` - duplicates, active conflicts, review flags, low confidence
+  - `/scan [--json] [--strict]` - sensitive tokens, keys and local paths
+  - `/redact <file> <title>` - mask one record in place with a backup
+  - `/pack [file.json] [--project <name>] [--redact]` - pack to Downloads
+  - `/sync [file.json] [--prefer local|incoming]` - apply the newest shared pack
+  - `/distill [yes]` - preview or merge near-duplicate records
+  - `/backup [label|list|verify <id>|restore <id> yes]` - dated backups
+  - `/integrity` - metadata, secrets, symlinks, duplicates and index drift
+- Manifests, generated command skills, README/INSTALL tables and self-check
+  expectations updated for the 16-command set.
+
 ## 2.2.0
 
 - **Pack goes to Downloads**: `memory.js pack` without a path writes

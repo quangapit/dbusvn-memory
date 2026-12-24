@@ -51,7 +51,7 @@ assert.ok(!existsSync(join(configRoot, "commands")), "commands are registered, n
 assert.ok(tools.has("memory") && tools.has("train"), "tools registered");
 assert.deepEqual(
   [...commands.keys()].sort(),
-  ["cleanr", "clearmemory", "compact", "learn", "memory", "restore", "search", "train"],
+  ["backup", "cleanr", "clearmemory", "compact", "distill", "integrity", "learn", "memory", "pack", "redact", "restore", "review", "scan", "search", "sync", "train"],
   "commands registered"
 );
 assert.equal(skills.get("dbusvn")?.id, "dbusvn", "skill registered");
@@ -232,7 +232,7 @@ const legacyConfig = { command: {}, skills: {} };
 await legacy.config(legacyConfig);
 assert.deepEqual(
   Object.keys(legacyConfig.command).sort(),
-  ["cleanr", "clearmemory", "compact", "learn", "memory", "restore", "search", "train"],
+  ["backup", "cleanr", "clearmemory", "compact", "distill", "integrity", "learn", "memory", "pack", "redact", "restore", "review", "scan", "search", "sync", "train"],
   "V1 commands registered in the config hook"
 );
 assert.match(legacyConfig.command.memory.template, /dbusvn-commands\.js memory/, "V1 command template used");
