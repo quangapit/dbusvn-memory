@@ -290,14 +290,30 @@ New `memory.js` commands:
 | `adaptive` | Importance scores and stale/review candidates |
 | `backup [label]`, `backups`, `verify-backup <id>`, `restore-backup <id> --yes` | Dated snapshots with SHA-256 manifests, verification and rollback |
 | `integrity` | Check metadata, secrets, symlinks, temp files, duplicates and index drift |
-| `export <file.json>`, `import <file.json> [--yes]` | Share safe records between agents; secrets and low-confidence records are excluded and imports are deduplicated |
+| `scan [--json] [--strict]`, `redact <file> <title>` | Find records with tokens, keys or local absolute paths; mask one entry in place with a backup, or use `delete <file> <title> --yes` to remove it. `add`/`update` refuse sensitive text unless `--redact` or `--force` |
+| `pack <file.json> [--project <name>] [--redact]` | Export the whole store (active + archived) with saved date, confidence, file path, hash, project and anonymous machine id; warns about sensitive records and `--redact` masks them in the package |
+| `unpack <file.json> [--yes] [--prefer local\|incoming] [--project <name>] [--redact]` | Restore a pack on a new machine or merge into an existing store. Preview by default; records changed on both machines are reported as conflicts (local vs incoming date/confidence/hash) and stay local unless `--prefer incoming`. Warns on project mismatch and never writes outside the store |
+| `export <file.json>`, `import <file.json> [--yes]` | Share safe records between agents; records with tokens, keys or internal paths and low-confidence records are excluded, and imports are deduplicated |
 | `analytics` | Search hit rate, recall injections, feedback counts, top-used records |
 | `index [--force]`, `embed` | Rebuild/sync the SQLite index; refresh embeddings |
 
 Writing holds a directory lock (`.dbusvn.lock`, stale after 60 s), every rewrite
 is atomic, symlinks that resolve outside the store are refused, and `delete`,
-`archive`, `distill`, `import`, `restore-backup` and `/clearmemory` save a dated
-backup under `backups/` before changing anything. `node scripts/benchmark.js`
+`archive`, `distill`, `import`, `restore-backup`, `redact`, `unpack` and
+`/clearmemory` save a dated backup under `backups/` before changing anything.
+`add` and `update` scan for tokens, private keys and local absolute paths
+(`C:\Users\<name>\...`, `/home/<name>/...`, UNC paths) before writing: plain
+writes are refused, `--redact` stores `[REDACTED: <kind>]` instead, and `--force`
+keeps placeholders. `memory.js scan` lists every record that still has a match,
+with ready-to-copy `redact` and `delete` commands; `memory.js redact` masks one
+record in place.
+`pack`/`unpack` move the whole store between laptops: the package carries each
+record's saved date, confidence and relative file path plus the project name,
+export timestamp and an anonymous machine id. Unpacking on a new machine with an
+empty store restores the files; unpacking into an existing store merges new
+records and reports conflicts when another machine changed the same record,
+showing both dates and confidences and keeping the local copy unless
+`--prefer incoming` is passed. `node scripts/benchmark.js`
 measures indexing, search quality/latency, recall, distillation and backups on a
 synthetic fixture; `node scripts/growth-check.js` covers the v2 layer.
 
@@ -340,7 +356,7 @@ DBUSVN/
 │   ├── memory-index.js           SQLite index, BM25, graph, usage, analytics
 │   ├── memory-embed.js           optional local/remote embeddings
 │   ├── memory-search.js          hybrid ranking and reranking
-│   ├── memory-ops.js             distill, graph, adaptive, export/import, integrity
+│   ├── memory-ops.js             distill, graph, adaptive, pack/unpack, export/import, integrity
 │   ├── benchmark.js              synthetic fixture benchmark
 │   ├── growth-check.js           v2 integration checks
 │   ├── uninstall.js              removal for OpenCode

@@ -173,13 +173,52 @@ export const SECRET_PATTERNS = [
   ],
   [/(?:api[_-]?key|secret|password|passwd|token|authorization)\s*[:=]\s*["']?\S{12,}/i, "key/value secret"],
   [/\bBearer\s+[A-Za-z0-9._-]{20,}/, "bearer token"],
+  [/[A-Za-z]:[\\/]Users[\\/][^\\/\s"'<>|`]+(?:[\\/][^\s"'<>|`]*)?/, "internal path"],
+  [/(?<![\w.-])\/(?:home|Users|root)\/[^\s"'`<>|)]+/, "internal path"],
+  [/(?<![\w.-])\\\\[A-Za-z0-9._-]+\\[^\s"'`<>|]+/, "internal path"],
 ];
 
-export function detectSecret(text) {
+/* All sensitive matches in a text, ordered by position; overlapping matches
+   count once so one token is not reported twice. */
+export function findSensitive(text) {
+  const src = String(text ?? "");
+  const findings = [];
+  const taken = [];
   for (const [pattern, label] of SECRET_PATTERNS) {
-    if (pattern.test(text)) return label;
+    const flags = pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g";
+    const re = new RegExp(pattern.source, flags);
+    let m;
+    while ((m = re.exec(src))) {
+      if (m[0].length === 0) {
+        re.lastIndex++;
+        continue;
+      }
+      const start = m.index;
+      const end = start + m[0].length;
+      if (!taken.some((s) => start < s.end && end > s.start)) {
+        findings.push({ label, start, end, match: m[0] });
+        taken.push({ start, end });
+      }
+    }
   }
-  return null;
+  return findings.sort((a, b) => a.start - b.start);
+}
+
+/* Mask every sensitive match with a labelled marker. */
+export function redactSensitive(text) {
+  const src = String(text ?? "");
+  const findings = findSensitive(src);
+  if (!findings.length) return { text: src, findings: [] };
+  let out = src;
+  for (const f of [...findings].sort((a, b) => b.start - a.start)) {
+    out = out.slice(0, f.start) + `[REDACTED: ${f.label}]` + out.slice(f.end);
+  }
+  return { text: out, findings: findings.map((f) => f.label) };
+}
+
+export function detectSecret(text) {
+  const first = findSensitive(text)[0];
+  return first ? first.label : null;
 }
 
 /* ================================================================== */

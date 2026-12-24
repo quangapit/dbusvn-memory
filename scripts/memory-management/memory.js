@@ -14,11 +14,17 @@
  *   node memory.js merge <file> [--with <other>]
  *   node memory.js archive <file> <title>
  *   node memory.js review
+ *   node memory.js scan [--json] [--strict]
+ *   node memory.js redact <file> <title>
+ *   node memory.js pack <file.json> [--project <name>] [--redact]
+ *   node memory.js unpack <file.json> [--yes] [--prefer local|incoming] [--project <name>] [--redact]
  *   node memory.js verify <file> <title> [--on YYYY-MM-DD]
  *   node memory.js stale <dependency>
  *   node memory.js repair-metadata [--yes]
  *
- * Safety: delete/archive require explicit confirmation (--yes).
+ * Safety: delete/archive require explicit confirmation (--yes). Sensitive
+ * patterns (tokens, keys, internal paths) are refused on add/update unless
+ * --redact masks them or --force stores them as-is.
  */
 
 import { readFileSync, existsSync, readdirSync } from "node:fs";
@@ -30,11 +36,12 @@ import { createInterface } from "node:readline";
 import { cmdSearch } from "../dbusvn-commands.js";
 import {
   createBackup,
-  detectSecret,
+  findSensitive,
   isArchived,
   listBackups,
   parseMeta,
   readAllEntries,
+  redactSensitive,
   restoreBackup,
   safeEntryPath,
   verifyBackup,
@@ -50,6 +57,8 @@ import {
   graphReport,
   importBundle,
   integrityReport,
+  packStore,
+  unpackStore,
 } from "../memory-ops.js";
 
 /* The memory folders sit beside this script, so the CLI works from any cwd. */
@@ -71,14 +80,24 @@ function entryFile(arg) {
   }
 }
 
-/* A pasted token in a record body outlives the session, so refuse the patterns
-   that are never a legitimate memory. --force is the escape hatch for samples. */
-function assertNoSecret(body) {
-  if (process.argv.includes("--force")) return;
-  const label = detectSecret(String(body));
-  if (label) {
-    die(`Refusing to store this body: it looks like a ${label}. Remove it, or pass --force if it is a placeholder.`);
+/* A pasted token or local path in a record body outlives the session, so scan
+   before writing: --redact masks the matches, --force stores placeholders. */
+function sanitizeSensitive(text, label = "body") {
+  const src = String(text ?? "");
+  const findings = findSensitive(src);
+  if (findings.length === 0) return src;
+  const kinds = [...new Set(findings.map((f) => f.label))].join(", ");
+  if (process.argv.includes("--redact")) {
+    const cleaned = redactSensitive(src);
+    console.log(
+      `Redacted ${cleaned.findings.length} sensitive match(es) in ${label}: ${[...new Set(cleaned.findings)].join(", ")}`
+    );
+    return cleaned.text;
   }
+  if (process.argv.includes("--force")) return src;
+  die(
+    `Refusing to store this ${label}: it contains ${findings.length} sensitive match(es) (${kinds}). Pass --redact to mask them before saving, or --force if they are placeholders.`
+  );
 }
 
 const CONFIRM_PROMPT =
@@ -223,17 +242,18 @@ const command = process.argv[2];
 
 if (!command) {
   die(
-    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata|feedback|backup|backups|verify-backup|restore-backup|integrity|distill|graph|adaptive|export|import|analytics|index|embed> ...\n" +
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata|feedback|scan|redact|pack|unpack|backup|backups|verify-backup|restore-backup|integrity|distill|graph|adaptive|export|import|analytics|index|embed> ...\n" +
       "Run `node memory.js` with no args for this help."
   );
 }
 
 switch (command) {
   case "add": {
-    const [file, title, body] = process.argv.slice(3);
-    if (!file || !title || !body) die("add requires: <file> <title> <body>");
+    const [file, rawTitle, rawBody] = process.argv.slice(3);
+    if (!file || !rawTitle || !rawBody) die("add requires: <file> <title> <body>");
+    const title = sanitizeSensitive(rawTitle, "title");
+    const body = sanitizeSensitive(rawBody, "body");
     if (/[\r\n]/.test(title)) die("add: the title must be one line");
-    assertNoSecret(body);
     const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const args = process.argv.slice(3);
@@ -265,9 +285,9 @@ switch (command) {
   }
 
   case "update": {
-    const [file, title, body] = process.argv.slice(3);
-    if (!file || !title || !body) die("update requires: <file> <title> <body>");
-    assertNoSecret(body);
+    const [file, title, rawBody] = process.argv.slice(3);
+    if (!file || !title || !rawBody) die("update requires: <file> <title> <body>");
+    const body = sanitizeSensitive(rawBody, "body");
     const fullPath = entryFile(file);
     if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
     const { sections, text } = entriesInFile(fullPath);
@@ -720,6 +740,88 @@ case "verify": {
     }
     syncIndex(ROOT, { force: true });
     console.log(`Restored backup ${id} (${result.manifest?.count ?? "?"} records). Previous state saved as a pre-restore backup.`);
+    break;
+  }
+
+  case "scan": {
+    const entries = readAllEntries(ROOT);
+    const findings = [];
+    for (const e of entries) {
+      const hits = findSensitive(`${e.title}\n${e.body}`);
+      if (!hits.length) continue;
+      findings.push({
+        title: e.title,
+        file: `${basename(dirname(e.filePath))}/${basename(e.filePath)}`,
+        kinds: [...new Set(hits.map((h) => h.label))],
+        count: hits.length,
+      });
+    }
+    const meta = { entriesScanned: entries.length, flagged: findings.length, findings };
+    if (process.argv.includes("--json")) {
+      console.log(JSON.stringify(meta, null, 2));
+      if (process.argv.includes("--strict") && findings.length) process.exitCode = 1;
+      break;
+    }
+    console.log(`Sensitive scan: ${findings.length} record(s) with findings across ${entries.length} record(s).\n`);
+    if (!findings.length) console.log("  (none)");
+    for (const f of findings) {
+      console.log(`  - "${f.title}" (${f.file}) — ${f.kinds.join(", ")} (${f.count} match(es))`);
+      console.log(`    redact: node memory.js redact ${f.file} "${f.title}"`);
+      console.log(`    delete: node memory.js delete ${f.file} "${f.title}" --yes`);
+    }
+    if (process.argv.includes("--strict") && findings.length) process.exitCode = 1;
+    break;
+  }
+
+  case "redact": {
+    const [file, title] = process.argv.slice(3).filter((a) => !a.startsWith("--"));
+    if (!file || !title) die("redact requires: <file> <title>");
+    const fullPath = entryFile(file);
+    if (!existsSync(fullPath)) die(`File not found: ${fullPath}`);
+    const lines = readText(fullPath).split("\n");
+    const range = sectionRange(lines, title);
+    if (!range) die(`Entry "${title}" not found in ${file}`);
+    const bodyText = lines.slice(range.start + 1, range.end).join("\n");
+    const titleResult = redactSensitive(title);
+    const bodyResult = redactSensitive(bodyText);
+    const total = titleResult.findings.length + bodyResult.findings.length;
+    if (!total) {
+      console.log(`No sensitive patterns found in "${title}" (${file}).`);
+      break;
+    }
+    withLock(ROOT, () => {
+      createBackup(ROOT, "redact");
+      lines[range.start] = `### ${titleResult.text}`;
+      lines.splice(range.start + 1, range.end - range.start - 1, ...bodyResult.text.split("\n"));
+      writeText(fullPath, lines.join("\n"));
+    });
+    syncQuiet();
+    const kinds = [...new Set([...titleResult.findings, ...bodyResult.findings])].join(", ");
+    console.log(`Redacted ${total} sensitive match(es) in "${titleResult.text}" (${file}): ${kinds}. Backup saved.`);
+    break;
+  }
+
+  case "pack": {
+    const args = process.argv.slice(3);
+    const outPath = args.find((a) => !a.startsWith("--")) || "";
+    const project = flagValue(args, "--project", null);
+    const result = packStore(ROOT, outPath, { project, redact: args.includes("--redact") });
+    console.log(result.output);
+    break;
+  }
+
+  case "unpack": {
+    const args = process.argv.slice(3);
+    const inPath = args.find((a) => !a.startsWith("--")) || "";
+    const prefer = flagValue(args, "--prefer", "local");
+    const project = flagValue(args, "--project", null);
+    const result = unpackStore(ROOT, inPath, {
+      yes: args.includes("--yes"),
+      prefer,
+      project,
+      redact: args.includes("--redact"),
+    });
+    console.log(result.output);
     break;
   }
 

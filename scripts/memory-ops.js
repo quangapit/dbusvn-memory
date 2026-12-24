@@ -2,7 +2,8 @@
 // distillation, knowledge graph lookup, adaptive scoring, cross-agent
 // export/import, integrity checks and analytics formatting.
 import { existsSync, lstatSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { randomBytes } from "node:crypto";
+import { basename, join, relative, resolve } from "node:path";
 import {
   ENTRY_DIRS,
   META_LINE,
@@ -10,12 +11,15 @@ import {
   detectSecret,
   detectStale,
   entryImportance,
+  findSensitive,
   isArchived,
   isTemplateSection,
   listMdFiles,
   parseMeta,
   readAllEntries,
   readText,
+  redactSensitive,
+  safeEntryPath,
   sectionRange,
   sha256,
   splitSections,
@@ -406,6 +410,320 @@ export function importBundle(root, inPath, { yes = false } = {}) {
     output: `${summary}\nImported into knowledge/SHARED.md (backup saved).`,
     metadata: { dryRun: false, imported: accepted.length, skippedDup, skippedSecret, skippedInvalid },
   };
+}
+
+/* ================================================================== */
+/* Full store pack / unpack (new machine, conflict aware)             */
+/* ================================================================== */
+
+const PACK_FORMAT = "dbusvn-pack";
+
+const readMarker = (root, name, fallback = null) => {
+  const file = join(root, name);
+  if (!existsSync(file)) return fallback;
+  const value = readText(file).trim();
+  return value || fallback;
+};
+
+/* Anonymous random id, never a hostname or username. */
+function ensureMachineId(root) {
+  const existing = readMarker(root, "MACHINE_ID");
+  if (existing) return existing;
+  const id = randomBytes(6).toString("hex");
+  writeTextAtomic(join(root, "MACHINE_ID"), `${id}\n`);
+  return id;
+}
+
+const packPathOk = (file) =>
+  typeof file === "string" &&
+  /^(?:memory|knowledge|learning)\/[A-Za-z0-9._/-]+\.md$/.test(file) &&
+  !file.includes("..") &&
+  !file.endsWith("/");
+
+/* Export the whole store (active and archived records) as one JSON package
+   with project, machine, timestamp and per-record date/confidence metadata. */
+export function packStore(root, outPath, { project = null, redact = false } = {}) {
+  if (!outPath) throw new Error("pack needs: <file.json> [--project <name>] [--redact]");
+  const projectName = project || readMarker(root, "PROJECT_ID") || "default";
+  const entries = readAllEntries(root);
+  const items = [];
+  let sensitiveEntries = 0;
+  let sensitiveFindings = 0;
+  let redactedFindings = 0;
+  for (const e of entries) {
+    const meta = parseMeta(e.body);
+    const hits = findSensitive(`${e.title}\n${e.body}`);
+    if (hits.length) {
+      sensitiveEntries++;
+      sensitiveFindings += hits.length;
+    }
+    let title = e.title;
+    let body = e.body;
+    if (hits.length && redact) {
+      const t = redactSensitive(title);
+      const b = redactSensitive(body);
+      title = t.text;
+      body = b.text;
+      redactedFindings += t.findings.length + b.findings.length;
+    }
+    items.push({
+      file: relPath(root, e.filePath),
+      title,
+      body,
+      meta: { ...meta, date: meta.date || null, confidence: meta.confidence || null },
+      hash: sha256(`${title}\n${body}`),
+      archived: isArchived(e),
+    });
+  }
+  const pack = {
+    format: PACK_FORMAT,
+    version: 1,
+    savedAt: new Date().toISOString(),
+    exportedAt: new Date().toISOString(),
+    project: projectName,
+    machine: ensureMachineId(root),
+    counts: {
+      entries: items.length,
+      active: items.filter((i) => !i.archived).length,
+      archived: items.filter((i) => i.archived).length,
+    },
+    sensitive: { entries: sensitiveEntries, findings: sensitiveFindings, redacted: redactedFindings },
+    entries: items,
+  };
+  const full = resolve(process.cwd(), outPath);
+  writeTextAtomic(full, JSON.stringify(pack, null, 2) + "\n");
+  const lines = [
+    `Packed ${items.length} record(s) (${pack.counts.active} active, ${pack.counts.archived} archived) for project "${projectName}" to ${full}`,
+  ];
+  if (sensitiveEntries) {
+    lines.push(
+      `Warning: ${sensitiveEntries} record(s) contain ${sensitiveFindings} sensitive match(es) (run memory.js scan). ${
+        redact ? `Masked ${redactedFindings} in the package.` : "Use --redact to mask them in the package."
+      }`
+    );
+  }
+  return {
+    output: lines.join("\n"),
+    metadata: {
+      entries: items.length,
+      active: pack.counts.active,
+      archived: pack.counts.archived,
+      project: projectName,
+      machine: pack.machine,
+      sensitiveEntries,
+      sensitiveFindings,
+      redactedFindings,
+      path: full,
+    },
+  };
+}
+
+function upsertPackEntry(text, item) {
+  const heading = `### ${item.title.trim()}`;
+  const bodyLines = String(item.body).replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+  if (item.replace) {
+    const lines = text.split("\n");
+    const range = sectionRange(lines, item.replaceTitle);
+    if (range) {
+      lines.splice(range.start, range.end - range.start, heading, ...bodyLines);
+      return lines.join("\n");
+    }
+  }
+  const base = text.replace(/\s+$/, "");
+  return `${base}${base ? "\n\n" : ""}${heading}\n${bodyLines.join("\n")}\n`;
+}
+
+/* Restore a pack onto this store. New records are appended; records that exist
+   with different content are conflicts and stay local unless --prefer incoming. */
+export function unpackStore(root, inPath, { yes = false, prefer = "local", project = null, redact = false } = {}) {
+  if (!inPath) throw new Error("unpack needs: <file.json> [--yes] [--prefer local|incoming] [--project <name>] [--redact]");
+  if (!["local", "incoming"].includes(prefer)) throw new Error("unpack --prefer must be local or incoming");
+  const full = resolve(process.cwd(), inPath);
+  if (!existsSync(full)) throw new Error(`Package not found: ${full}`);
+  let pack;
+  try {
+    pack = JSON.parse(readText(full));
+  } catch {
+    throw new Error(`Package ${full} is not valid JSON.`);
+  }
+  if (!pack || pack.format !== PACK_FORMAT || pack.version !== 1 || !Array.isArray(pack.entries)) {
+    throw new Error("Not a DBUSVN pack v1 file. Use `import` for shared bundles.");
+  }
+
+  const localEntries = readAllEntries(root);
+  const localByKey = new Map();
+  const localByTitle = new Map();
+  for (const e of localEntries) {
+    const file = relPath(root, e.filePath);
+    const titleKey = e.title.trim().toLowerCase();
+    localByKey.set(`${file}\u0000${titleKey}`, e);
+    if (!localByTitle.has(titleKey)) localByTitle.set(titleKey, []);
+    localByTitle.get(titleKey).push({ e, file });
+  }
+  const localProject = project || readMarker(root, "PROJECT_ID");
+  const projectMismatch = Boolean(localProject && pack.project && localProject !== pack.project);
+
+  const toAdd = [];
+  const toReplace = [];
+  const unchanged = [];
+  const conflicts = [];
+  const seenKeys = new Set();
+  let sensitiveFindings = 0;
+  let redactedFindings = 0;
+  let skippedInvalid = 0;
+
+  for (const raw of pack.entries) {
+    if (!raw || typeof raw.title !== "string" || typeof raw.body !== "string" || !raw.title.trim() || !packPathOk(raw.file)) {
+      skippedInvalid++;
+      continue;
+    }
+    let title = raw.title;
+    let body = raw.body;
+    const hits = findSensitive(`${title}\n${body}`);
+    if (hits.length) {
+      sensitiveFindings += hits.length;
+      if (redact) {
+        const t = redactSensitive(title);
+        const b = redactSensitive(body);
+        title = t.text;
+        body = b.text;
+        redactedFindings += t.findings.length + b.findings.length;
+      }
+    }
+    const file = raw.file;
+    const titleKey = title.trim().toLowerCase();
+    const key = `${file}\u0000${titleKey}`;
+    if (seenKeys.has(key)) continue;
+    const hash = sha256(`${title.trim()}\n${body}`);
+    const local = localByKey.get(key);
+    const incomingMeta = raw.meta && typeof raw.meta === "object" ? raw.meta : {};
+    const incomingInfo = {
+      date: incomingMeta.date || parseMeta(body).date || null,
+      confidence: incomingMeta.confidence || parseMeta(body).confidence || null,
+      hash: hash.slice(0, 12),
+    };
+    if (local) {
+      const localHash = sha256(`${local.title}\n${local.body}`);
+      if (localHash === hash) {
+        unchanged.push({ file, title });
+        seenKeys.add(key);
+        continue;
+      }
+      const localMeta = parseMeta(local.body);
+      seenKeys.add(key);
+      conflicts.push({
+        title,
+        file,
+        action: prefer === "incoming" ? "incoming" : "local",
+        local: { date: localMeta.date || null, confidence: localMeta.confidence || null, hash: localHash.slice(0, 12) },
+        incoming: incomingInfo,
+      });
+      if (prefer === "incoming") {
+        toReplace.push({ file, title: title.trim(), body, replace: true, replaceTitle: local.title });
+      }
+      continue;
+    }
+    const elsewhere = localByTitle.get(titleKey) || [];
+    if (elsewhere.length) {
+      const other = elsewhere[0];
+      const localMeta = parseMeta(other.e.body);
+      conflicts.push({
+        title,
+        file,
+        action: "local",
+        note: `same title exists in ${other.file}`,
+        local: {
+          file: other.file,
+          date: localMeta.date || null,
+          confidence: localMeta.confidence || null,
+          hash: sha256(`${other.e.title}\n${other.e.body}`).slice(0, 12),
+        },
+        incoming: incomingInfo,
+      });
+      continue;
+    }
+    seenKeys.add(key);
+    toAdd.push({ file, title: title.trim(), body });
+  }
+
+  const lines = [];
+  lines.push(
+    `Unpack ${full}: ${toAdd.length} new, ${unchanged.length} unchanged, ${conflicts.length} conflict(s) ` +
+      `[project "${pack.project || "?"}", saved ${pack.savedAt || pack.exportedAt || "?"}${pack.machine ? `, machine ${pack.machine}` : ""}]`
+  );
+  if (projectMismatch) {
+    lines.push(`Warning: package project "${pack.project}" differs from local project "${localProject}".`);
+  }
+  if (skippedInvalid) lines.push(`Skipped ${skippedInvalid} invalid package record(s).`);
+  if (conflicts.length) {
+    for (const c of conflicts.slice(0, 20)) {
+      lines.push(
+        `  ! conflict: "${c.title}" (${c.file}) — local: date ${c.local.date || "?"}, confidence ${c.local.confidence || "?"} [${c.local.hash}]` +
+          ` vs incoming: date ${c.incoming.date || "?"}, confidence ${c.incoming.confidence || "?"} [${c.incoming.hash}]` +
+          `${c.note ? ` (${c.note})` : ""} -> keep ${c.action}`
+      );
+    }
+    if (conflicts.length > 20) lines.push(`  ... and ${conflicts.length - 20} more conflict(s)`);
+    lines.push("Resolve with --prefer incoming (replace local) or --prefer local (default, keep local); conflicts never overwrite silently.");
+  }
+  if (sensitiveFindings) {
+    lines.push(
+      `Warning: ${sensitiveFindings} sensitive match(es) in package records. ${
+        redact ? `Masked ${redactedFindings} while importing.` : "Use --redact to mask them while importing."
+      }`
+    );
+  }
+
+  const metadata = {
+    dryRun: !yes,
+    added: toAdd.length,
+    replaced: toReplace.length,
+    unchanged: unchanged.length,
+    conflicts: conflicts.length,
+    conflictList: conflicts,
+    project: pack.project || null,
+    projectMismatch,
+    machine: pack.machine || null,
+    sensitiveFindings,
+    redactedFindings,
+    skippedInvalid,
+  };
+
+  if (!yes) {
+    lines.push("(preview only; pass --yes to write)");
+    return { output: lines.join("\n"), metadata };
+  }
+  if (toAdd.length === 0 && toReplace.length === 0) {
+    lines.push("Nothing written.");
+    return { output: lines.join("\n"), metadata };
+  }
+
+  withLock(root, () => {
+    if (localEntries.length) createBackup(root, "pre-unpack");
+    const byFile = new Map();
+    for (const item of toReplace) {
+      if (!byFile.has(item.file)) byFile.set(item.file, []);
+      byFile.get(item.file).push(item);
+    }
+    for (const item of toAdd) {
+      if (!byFile.has(item.file)) byFile.set(item.file, []);
+      byFile.get(item.file).push(item);
+    }
+    for (const [file, items] of byFile) {
+      let abs;
+      try {
+        abs = safeEntryPath(root, file);
+      } catch {
+        continue;
+      }
+      let text = existsSync(abs) ? readText(abs) : `# ${basename(file).replace(/\.md$/i, "")}\n`;
+      for (const item of items) text = upsertPackEntry(text, item);
+      writeTextAtomic(abs, text.endsWith("\n") ? text : `${text}\n`);
+    }
+  });
+  syncIndex(root);
+  lines.push(`Restored into this store (${toAdd.length} added, ${toReplace.length} replaced; backup saved when local records existed).`);
+  return { output: lines.join("\n"), metadata };
 }
 
 /* ================================================================== */

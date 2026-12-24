@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.0
+
+- **Sensitive data guard**: `add`/`update` scan for tokens, keys, bearer tokens
+  and local absolute paths (Windows user paths, `/home`, `/Users`, `/root`, UNC)
+  before writing. Plain writes are refused; `--redact` masks matches as
+  `[REDACTED: <kind>]`; `--force` still stores placeholders. `memory.js scan
+  [--json] [--strict]` lists every flagged record with ready-to-copy `redact`
+  and `delete` commands; `memory.js redact <file> <title>` masks one entry in
+  place with a backup.
+- **Portable full-store pack**: `memory.js pack <file.json> [--project <name>]
+  [--redact]` exports every record (active and archived) with saved date,
+  confidence, relative file path, hash, project name, export timestamp and an
+  anonymous machine id; warns about sensitive records.
+- **Unpack with conflict warnings**: `memory.js unpack <file.json> [--yes]
+  [--prefer local|incoming] [--project <name>] [--redact]` restores on a new
+  machine or merges into an existing store. Preview by default; records changed
+  on both machines for the same project are listed as conflicts with local vs
+  incoming date/confidence/hash and stay local unless `--prefer incoming`.
+  Invalid and traversal paths are skipped; a backup is saved before merging.
+
 ## 2.0.0
 
 Long-term memory upgrade. Markdown stays the source of truth; SQLite is a

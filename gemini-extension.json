@@ -1,6 +1,6 @@
 {
   "name": "dbusvn",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "The agent keeps rules, decisions, preferences and fixed bugs in plain Markdown, reads them before a task and records what it learned afterwards. No database, no service, no network calls.",
   "contextFileName": "AGENT.md"
 }

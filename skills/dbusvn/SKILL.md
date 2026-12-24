@@ -86,6 +86,10 @@ under `DBUSVN/memory/`, `knowledge/`, and `DBUSVN/learning/`.
    `node DBUSVN/scripts/memory-management/memory.js feedback <file> <title> --helped yes|no`.
    New entries can carry `--outcome success|failure`, `--tags a, b` and
    `--depends-on pkg@version`.
+8. Before saving, sensitive patterns (tokens, keys, local absolute paths) are
+   refused; pass `--redact` to mask them as `[REDACTED: ...]`. Use `memory.js
+   scan` to find old ones and `memory.js redact <file> <title>` to mask them in
+   place.
 
 ## Learning mode (`/train`)
 
@@ -167,8 +171,12 @@ is superseded, and `/cleanr` reports every pair still active.
 
 More commands: `distill` (preview; add `--yes` to merge near-duplicates with a
 backup), `graph <title>`, `adaptive`, `feedback`, `backup [label]`, `backups`,
-`verify-backup <id>`, `restore-backup <id> --yes`, `integrity`, `export <file>`
-/ `import <file> [--yes]`, `analytics`, `index [--force]`, `embed`. Markdown stays
+`verify-backup <id>`, `restore-backup <id> --yes`, `integrity`, `scan` / `redact`
+(find and mask tokens, keys or local absolute paths; `add`/`update` refuse them
+unless `--redact` or `--force`), `pack <file.json> --project <name>` / `unpack
+<file.json> [--yes] [--prefer local|incoming]` (move the whole store to a new
+machine with date/confidence metadata and conflict warnings), `export <file>` /
+`import <file> [--yes]`, `analytics`, `index [--force]`, `embed`. Markdown stays
 the source of truth; when Node exposes `node:sqlite` a rebuildable index speeds
 search with BM25 and optional embeddings.
 

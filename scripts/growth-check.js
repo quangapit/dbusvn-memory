@@ -333,5 +333,201 @@ const reviewAfter = cliR(["review"]).stdout;
 assert.match(reviewAfter, /Marked status: review:\n\s+\(none\)/, "verify clears the review flag");
 assert.match(reviewAfter, /Total active entries scanned: 6/, "verified entry stays active and counted");
 
+/* ---- Privacy: sensitive scan, save-time refusal/redaction, redact command ---- */
+const privacy = join(tmp, "privacy-store");
+for (const d of ["memory", "knowledge", "learning"]) mkdirSync(join(privacy, d), { recursive: true });
+cpSync(join(store, "scripts"), join(privacy, "scripts"), { recursive: true });
+writeFileSync(join(privacy, "AGENT_ID"), "test-agent\n");
+writeFileSync(join(privacy, "memory", "LEARNED_RULES.md"), "# LEARNED RULES\n");
+const cliP = (args) =>
+  spawnSync(process.execPath, [join(privacy, "scripts", "memory-management", "memory.js"), ...args], {
+    cwd: privacy,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+const tokenBody = "Leaked token = ghp_abcdefghijklmnopqrstuvwxyz012345 in a note.";
+const rejected = cliP(["add", "memory/LEARNED_RULES.md", "Leaky token", tokenBody, "--category", "technical"]);
+assert.equal(rejected.status, 1, "token is refused before saving");
+assert.match(rejected.stderr, /Refusing to store this body/, "refusal says what happened");
+assert.match(rejected.stderr, /API token/, "refusal names the sensitive kind");
+assert.match(rejected.stderr, /--redact/, "refusal suggests --redact");
+const redactedAdd = cliP(["add", "memory/LEARNED_RULES.md", "Leaky token", tokenBody, "--category", "technical", "--redact"]);
+assert.equal(redactedAdd.status, 0, redactedAdd.stderr);
+assert.match(redactedAdd.stdout, /Redacted 1 sensitive match/, "add --redact reports the mask");
+let privacyText = readFileSync(join(privacy, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(privacyText, /\[REDACTED: API token\]/, "token masked before writing");
+assert.ok(!/ghp_abcdefghijklmnopqrstuvwxyz012345/.test(privacyText), "raw token never lands in memory");
+
+const pathBody = "Logs at C:\\Users\\alice\\projects\\secret-plan.md and /home/alice/.ssh/config";
+const pathReject = cliP(["add", "memory/LEARNED_RULES.md", "Local paths", pathBody, "--category", "technical"]);
+assert.equal(pathReject.status, 1, "internal path is refused before saving");
+assert.match(pathReject.stderr, /internal path/, "refusal names internal path");
+const pathRedacted = cliP(["add", "memory/LEARNED_RULES.md", "Local paths", pathBody, "--category", "technical", "--redact"]);
+assert.equal(pathRedacted.status, 0, pathRedacted.stderr);
+privacyText = readFileSync(join(privacy, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(privacyText, /\[REDACTED: internal path\]/, "internal paths masked before writing");
+assert.ok(!/alice/.test(privacyText), "path username never lands in memory");
+
+const forcedLeak = cliP(["add", "memory/LEARNED_RULES.md", "Forced leak", tokenBody, "--category", "technical", "--force"]);
+assert.equal(forcedLeak.status, 0, forcedLeak.stderr);
+const scanRes = cliP(["scan"]);
+assert.equal(scanRes.status, 0, scanRes.stderr);
+assert.match(scanRes.stdout, /Sensitive scan: 1 record\(s\) with findings across 3 record\(s\)/, "scan finds the forced leak");
+assert.match(scanRes.stdout, /"Forced leak" \(memory\/LEARNED_RULES\.md\)/, "scan names record and file");
+assert.match(scanRes.stdout, /redact: node memory\.js redact memory\/LEARNED_RULES\.md "Forced leak"/, "scan suggests the redact command");
+assert.match(scanRes.stdout, /delete: node memory\.js delete memory\/LEARNED_RULES\.md "Forced leak" --yes/, "scan suggests the delete command");
+const scanJson = JSON.parse(cliP(["scan", "--json"]).stdout);
+assert.equal(scanJson.flagged, 1, "scan --json reports flagged count");
+assert.equal(scanJson.findings[0].title, "Forced leak", "scan --json lists the entry");
+const strictScan = cliP(["scan", "--strict"]);
+assert.equal(strictScan.status, 1, "scan --strict fails when findings exist");
+const redactedLeak = cliP(["redact", "memory/LEARNED_RULES.md", "Forced leak"]);
+assert.equal(redactedLeak.status, 0, redactedLeak.stderr);
+assert.match(redactedLeak.stdout, /Redacted \d+ sensitive match\(es\)/, "redact reports what it masked");
+assert.match(redactedLeak.stdout, /Backup saved/, "redact saves a backup");
+const afterLeak = readFileSync(join(privacy, "memory", "LEARNED_RULES.md"), "utf8");
+assert.ok(!/ghp_abcdefghijklmnopqrstuvwxyz012345/.test(afterLeak), "redact removes the raw token");
+assert.match(afterLeak, /\[REDACTED: API token\]/, "redact writes a marker");
+assert.ok(existsSync(join(privacy, "backups")), "redact backup exists");
+assert.match(cliP(["redact", "memory/LEARNED_RULES.md", "Local paths"]).stdout, /No sensitive patterns found/, "clean record has nothing to mask");
+assert.match(cliP(["scan"]).stdout, /Sensitive scan: 0 record\(s\) with findings/, "scan is clean after redaction");
+
+/* ---- Pack / unpack for a new machine, with project conflict warnings ---- */
+const makeLite = (name) => {
+  const dir = join(tmp, name);
+  for (const d of ["memory", "knowledge", "learning"]) mkdirSync(join(dir, d), { recursive: true });
+  cpSync(join(store, "scripts"), join(dir, "scripts"), { recursive: true });
+  writeFileSync(join(dir, "AGENT_ID"), "test-agent\n");
+  writeFileSync(join(dir, "memory", "LEARNED_RULES.md"), "# LEARNED RULES\n");
+  writeFileSync(join(dir, "knowledge", "ARCH.md"), "# ARCH\n");
+  writeFileSync(join(dir, "learning", "EXPERIENCE.md"), "# EXPERIENCE\n");
+  const run = (args) =>
+    spawnSync(process.execPath, [join(dir, "scripts", "memory-management", "memory.js"), ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, NO_COLOR: "1" },
+    });
+  const add = (...args) => {
+    const res = run(["add", ...args]);
+    assert.equal(res.status, 0, `lite add failed: ${res.stderr}`);
+  };
+  return { dir, run, add };
+};
+
+const machineA = makeLite("pack-a");
+machineA.add("memory/LEARNED_RULES.md", "Pack rule", "Rule body from machine A.", "--confidence", "high", "--category", "rule", "--tags", "sync, pack");
+machineA.add("knowledge/ARCH.md", "Architecture note", "Layered cache design.", "--confidence", "medium", "--category", "technical");
+machineA.add("learning/EXPERIENCE.md", "Lesson learned", "Always back up before import.", "--confidence", "high", "--category", "feedback");
+machineA.add("memory/LEARNED_RULES.md", "Path leak", "Config at C:\\Users\\alice\\secret\\app.json", "--category", "technical", "--force");
+
+const packA = join(tmp, "pack-a.json");
+const packed = machineA.run(["pack", packA, "--project", "project-x"]);
+assert.equal(packed.status, 0, packed.stderr);
+assert.match(packed.stdout, /Packed 4 record\(s\)/, "pack reports record count");
+assert.match(packed.stdout, /Warning: 1 record\(s\) contain \d+ sensitive match/, "pack warns about sensitive records");
+const packJson = JSON.parse(readFileSync(packA, "utf8"));
+assert.equal(packJson.format, "dbusvn-pack", "pack format marker");
+assert.equal(packJson.version, 1, "pack version");
+assert.equal(packJson.project, "project-x", "pack project stored");
+assert.ok(packJson.savedAt && packJson.exportedAt, "pack stores save timestamps");
+assert.match(packJson.machine, /^[0-9a-f]{12}$/, "pack stores an anonymous machine id");
+assert.equal(packJson.counts.entries, 4, "pack counts entries");
+assert.equal(packJson.counts.active, 4, "pack counts active entries");
+const packedRule = packJson.entries.find((e) => e.title === "Pack rule");
+assert.match(packedRule.meta.date, /^\d{4}-\d{2}-\d{2}$/, "entry metadata keeps saved date");
+assert.equal(packedRule.meta.confidence, "high", "entry metadata keeps confidence");
+assert.equal(packedRule.file, "memory/LEARNED_RULES.md", "entry keeps relative file path");
+assert.match(packedRule.hash, /^[0-9a-f]{64}$/, "entry hash recorded");
+
+const packRed = join(tmp, "pack-red.json");
+const packedRed = machineA.run(["pack", packRed, "--project", "project-x", "--redact"]);
+assert.equal(packedRed.status, 0, packedRed.stderr);
+const packRedJson = JSON.parse(readFileSync(packRed, "utf8"));
+const redEntry = packRedJson.entries.find((e) => e.title === "Path leak");
+assert.ok(redEntry && !/alice/.test(redEntry.body) && /\[REDACTED: internal path\]/.test(redEntry.body), "pack --redact masks paths in the package");
+
+const machineB = makeLite("pack-b");
+const previewB = machineB.run(["unpack", packA, "--project", "other"]);
+assert.equal(previewB.status, 0, previewB.stderr);
+assert.match(previewB.stdout, /4 new, 0 unchanged, 0 conflict/, "unpack preview counts new records");
+assert.match(previewB.stdout, /project "project-x"/, "unpack preview names the package project");
+assert.match(previewB.stdout, /Warning: package project "project-x" differs from local project "other"/, "project mismatch is warned");
+assert.match(previewB.stdout, /preview only/, "unpack defaults to preview");
+assert.ok(!/Pack rule/.test(readFileSync(join(machineB.dir, "memory", "LEARNED_RULES.md"), "utf8")), "preview writes nothing");
+
+const restoredB = machineB.run(["unpack", packA, "--yes"]);
+assert.equal(restoredB.status, 0, restoredB.stderr);
+assert.match(restoredB.stdout, /Restored into this store/, "unpack writes after --yes");
+const bRules = readFileSync(join(machineB.dir, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(bRules, /### Pack rule/, "rule restored into its original file");
+assert.match(bRules, /- confidence: high/, "confidence metadata restored");
+assert.match(readFileSync(join(machineB.dir, "learning", "EXPERIENCE.md"), "utf8"), /### Lesson learned/, "learning entry restored");
+const againB = machineB.run(["unpack", packA, "--yes"]);
+assert.match(againB.stdout, /0 new, 4 unchanged, 0 conflict/, "second unpack is all unchanged");
+
+const machineE = makeLite("pack-e");
+const restoredRed = machineE.run(["unpack", packRed, "--yes"]);
+assert.equal(restoredRed.status, 0, restoredRed.stderr);
+const eText = readFileSync(join(machineE.dir, "memory", "LEARNED_RULES.md"), "utf8");
+assert.ok(!/alice/.test(eText) && /\[REDACTED: internal path\]/.test(eText), "redacted pack restores masked paths");
+
+/* Two machines edit the same project record: unpack reports the conflict and keeps local by default. */
+const machineC = join(tmp, "pack-c");
+cpSync(machineB.dir, machineC, { recursive: true });
+const cliC = (args) =>
+  spawnSync(process.execPath, [join(machineC, "scripts", "memory-management", "memory.js"), ...args], {
+    cwd: machineC,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+assert.equal(cliC(["update", "memory/LEARNED_RULES.md", "Pack rule", "Local machine C changed this rule."]).status, 0);
+assert.equal(cliC(["add", "memory/LEARNED_RULES.md", "C only note", "Written on machine C.", "--category", "technical"]).status, 0);
+
+const machineA2 = join(tmp, "pack-a2");
+cpSync(machineA.dir, machineA2, { recursive: true });
+const cliA2 = (args) =>
+  spawnSync(process.execPath, [join(machineA2, "scripts", "memory-management", "memory.js"), ...args], {
+    cwd: machineA2,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+assert.equal(cliA2(["update", "memory/LEARNED_RULES.md", "Pack rule", "Machine A changed this rule differently."]).status, 0);
+assert.equal(cliA2(["add", "memory/LEARNED_RULES.md", "A new note", "Written on machine A.", "--category", "technical"]).status, 0);
+const packA2 = join(tmp, "pack-a2.json");
+assert.equal(cliA2(["pack", packA2, "--project", "project-x"]).status, 0);
+
+const conflictPreview = cliC(["unpack", packA2, "--project", "project-x"]);
+assert.equal(conflictPreview.status, 0, conflictPreview.stderr);
+assert.match(conflictPreview.stdout, /1 new, 3 unchanged, 1 conflict/, "conflict preview counts new, unchanged and conflicts");
+assert.match(conflictPreview.stdout, /! conflict: "Pack rule" \(memory\/LEARNED_RULES\.md\)/, "conflict names the record");
+assert.match(conflictPreview.stdout, /local: date \S+, confidence \w+ \[\w+\] vs incoming: date \S+, confidence \w+ \[\w+\]/, "conflict shows local vs incoming date and confidence");
+assert.match(conflictPreview.stdout, /keep local/, "default conflict choice is local");
+assert.match(readFileSync(join(machineC, "memory", "LEARNED_RULES.md"), "utf8"), /Local machine C changed this rule/, "preview does not modify local data");
+
+const keepLocal = cliC(["unpack", packA2, "--yes", "--project", "project-x"]);
+assert.equal(keepLocal.status, 0, keepLocal.stderr);
+assert.match(keepLocal.stdout, /1 conflict/, "conflict still reported on write");
+const afterKeep = readFileSync(join(machineC, "memory", "LEARNED_RULES.md"), "utf8");
+assert.match(afterKeep, /Local machine C changed this rule/, "local version kept by default");
+assert.match(afterKeep, /### A new note/, "non-conflicting new record imported");
+assert.ok(existsSync(join(machineC, "backups")), "unpack creates a backup when local records exist");
+const repeatC = cliC(["unpack", packA2, "--yes", "--project", "project-x"]);
+assert.match(repeatC.stdout, /0 new, 4 unchanged, 1 conflict/, "conflict persists until resolved");
+
+const preferIncoming = cliC(["unpack", packA2, "--yes", "--prefer", "incoming", "--project", "project-x"]);
+assert.equal(preferIncoming.status, 0, preferIncoming.stderr);
+assert.match(readFileSync(join(machineC, "memory", "LEARNED_RULES.md"), "utf8"), /Machine A changed this rule differently/, "prefer incoming replaces the conflicting local record");
+assert.match(cliC(["unpack", packA2, "--yes", "--project", "project-x"]).stdout, /0 new, 5 unchanged, 0 conflict/, "resolved import is clean");
+
+const badPack = JSON.parse(readFileSync(packA, "utf8"));
+badPack.entries.push({ file: "memory/../../evil.md", title: "Evil", body: "outside", meta: { date: "2026-12-24", confidence: "high" } });
+const badPackPath = join(tmp, "pack-bad.json");
+writeFileSync(badPackPath, JSON.stringify(badPack));
+const machineD = makeLite("pack-d");
+const badUnpack = machineD.run(["unpack", badPackPath, "--yes"]);
+assert.equal(badUnpack.status, 0, badUnpack.stderr);
+assert.match(badUnpack.stdout, /Skipped 1 invalid package record/, "traversal record skipped");
+assert.ok(!existsSync(join(machineD.dir, "evil.md")) && !existsSync(join(machineD.dir, "..", "evil.md")), "no file written outside store");
+
 rmSync(tmp, { recursive: true, force: true });
 console.log("growth-check ok");
