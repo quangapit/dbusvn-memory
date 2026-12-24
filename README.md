@@ -291,8 +291,9 @@ New `memory.js` commands:
 | `backup [label]`, `backups`, `verify-backup <id>`, `restore-backup <id> --yes` | Dated snapshots with SHA-256 manifests, verification and rollback |
 | `integrity` | Check metadata, secrets, symlinks, temp files, duplicates and index drift |
 | `scan [--json] [--strict]`, `redact <file> <title>` | Find records with tokens, keys or local absolute paths; mask one entry in place with a backup, or use `delete <file> <title> --yes` to remove it. `add`/`update` refuse sensitive text unless `--redact` or `--force` |
-| `pack <file.json> [--project <name>] [--redact]` | Export the whole store (active + archived) with saved date, confidence, file path, hash, project and anonymous machine id; warns about sensitive records and `--redact` masks them in the package |
+| `pack [file.json] [--project <name>] [--redact] [--no-downloads]` | Export the whole store (active + archived) with saved date, confidence, file path, hash, project and anonymous machine id. Without a path it writes a dated `dbusvn-pack-<project>-<date>.json` into your Downloads folder; with a path it writes there and also saves a dated copy in Downloads unless `--no-downloads`. Warns about sensitive records; `--redact` masks them in the package. Prints the `sync` hint for the other machine |
 | `unpack <file.json> [--yes] [--prefer local\|incoming] [--project <name>] [--redact]` | Restore a pack on a new machine or merge into an existing store. Preview by default; records changed on both machines are reported as conflicts (local vs incoming date/confidence/hash) and stay local unless `--prefer incoming`. Warns on project mismatch and never writes outside the store |
+| `sync [file.json] [--prefer local\|incoming] [--project <name>] [--redact] [--dry-run]` | One-command update from shared data: uses the given pack or the newest `dbusvn-pack-*.json` in Downloads, then merges without asking for `--yes`. New records are added, conflicts stay local by default with a warning, a backup is saved first, and `--dry-run` previews only |
 | `export <file.json>`, `import <file.json> [--yes]` | Share safe records between agents; records with tokens, keys or internal paths and low-confidence records are excluded, and imports are deduplicated |
 | `analytics` | Search hit rate, recall injections, feedback counts, top-used records |
 | `index [--force]`, `embed` | Rebuild/sync the SQLite index; refresh embeddings |
@@ -309,11 +310,16 @@ with ready-to-copy `redact` and `delete` commands; `memory.js redact` masks one
 record in place.
 `pack`/`unpack` move the whole store between laptops: the package carries each
 record's saved date, confidence and relative file path plus the project name,
-export timestamp and an anonymous machine id. Unpacking on a new machine with an
-empty store restores the files; unpacking into an existing store merges new
-records and reports conflicts when another machine changed the same record,
-showing both dates and confidences and keeping the local copy unless
-`--prefer incoming` is passed. `node scripts/benchmark.js`
+export timestamp and an anonymous machine id. `pack` writes to Downloads by
+default (dated filename) and an explicit path still gets a dated copy there;
+the output prints the share hint. On the new machine put the file in Downloads
+and run one command, `memory.js sync`, which picks the newest
+`dbusvn-pack-*.json` there (or pass a path) and merges it. Unpacking on an empty
+store restores the files; merging into an existing store adds new records and
+reports conflicts when another machine changed the same record, showing both
+dates and confidences and keeping the local copy unless `--prefer incoming` is
+passed. `DBUSVN_DOWNLOAD_DIR` overrides the Downloads folder.
+`node scripts/benchmark.js`
 measures indexing, search quality/latency, recall, distillation and backups on a
 synthetic fixture; `node scripts/growth-check.js` covers the v2 layer.
 

@@ -1,5 +1,5 @@
 name: dbusvn
-version: 2.1.0
+version: 2.2.0
 description: Persistent memory for coding agents, always-on context and bundled skills.
 author: quangapit
 provides_skills:

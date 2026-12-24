@@ -16,8 +16,9 @@
  *   node memory.js review
  *   node memory.js scan [--json] [--strict]
  *   node memory.js redact <file> <title>
- *   node memory.js pack <file.json> [--project <name>] [--redact]
+ *   node memory.js pack [file.json] [--project <name>] [--redact] [--no-downloads]
  *   node memory.js unpack <file.json> [--yes] [--prefer local|incoming] [--project <name>] [--redact]
+ *   node memory.js sync [file.json] [--prefer local|incoming] [--project <name>] [--redact] [--dry-run]
  *   node memory.js verify <file> <title> [--on YYYY-MM-DD]
  *   node memory.js stale <dependency>
  *   node memory.js repair-metadata [--yes]
@@ -53,10 +54,12 @@ import {
   adaptiveReport,
   analyticsReport,
   distill,
+  downloadsDir,
   exportBundle,
   graphReport,
   importBundle,
   integrityReport,
+  latestDownloadsPack,
   packStore,
   unpackStore,
 } from "../memory-ops.js";
@@ -211,6 +214,21 @@ function flagValue(args, name, fallback) {
   return at !== -1 && args[at + 1] ? args[at + 1] : fallback;
 }
 
+/* Flags that take a value, so the value is not mistaken for a positional file. */
+const VALUE_FLAGS = new Set(["--project", "--prefer", "--min-confidence", "--agent", "--threshold", "--helped", "--note", "--on"]);
+function positionals(args) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    if (VALUE_FLAGS.has(args[i])) {
+      i++;
+      continue;
+    }
+    if (String(args[i]).startsWith("--")) continue;
+    out.push(args[i]);
+  }
+  return out;
+}
+
 /* The host stamps AGENT_ID at startup, so every record says which agent wrote
    it. A plain CLI run falls back to "cli". */
 function defaultAgent() {
@@ -242,7 +260,7 @@ const command = process.argv[2];
 
 if (!command) {
   die(
-    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata|feedback|scan|redact|pack|unpack|backup|backups|verify-backup|restore-backup|integrity|distill|graph|adaptive|export|import|analytics|index|embed> ...\n" +
+    "Usage: node memory.js <add|update|search|delete|merge|archive|review|verify|stale|repair-metadata|feedback|scan|redact|pack|unpack|sync|backup|backups|verify-backup|restore-backup|integrity|distill|graph|adaptive|export|import|analytics|index|embed> ...\n" +
       "Run `node memory.js` with no args for this help."
   );
 }
@@ -803,16 +821,41 @@ case "verify": {
 
   case "pack": {
     const args = process.argv.slice(3);
-    const outPath = args.find((a) => !a.startsWith("--")) || "";
+    const outPath = positionals(args)[0] || "";
     const project = flagValue(args, "--project", null);
-    const result = packStore(ROOT, outPath, { project, redact: args.includes("--redact") });
+    const result = packStore(ROOT, outPath, {
+      project,
+      redact: args.includes("--redact"),
+      downloads: !args.includes("--no-downloads"),
+    });
+    console.log(result.output);
+    break;
+  }
+
+  case "sync": {
+    const args = process.argv.slice(3);
+    const explicit = positionals(args)[0] || "";
+    let inPath = explicit ? explicit : latestDownloadsPack();
+    if (!inPath) {
+      die(
+        `No dbusvn-pack-*.json found in ${downloadsDir()}. Run pack on the other machine, copy the file there, or pass a path: memory.js sync <file.json>`
+      );
+    }
+    const prefer = flagValue(args, "--prefer", "local");
+    const project = flagValue(args, "--project", null);
+    const result = unpackStore(ROOT, inPath, {
+      yes: !args.includes("--dry-run"),
+      prefer,
+      project,
+      redact: args.includes("--redact"),
+    });
     console.log(result.output);
     break;
   }
 
   case "unpack": {
     const args = process.argv.slice(3);
-    const inPath = args.find((a) => !a.startsWith("--")) || "";
+    const inPath = positionals(args)[0] || "";
     const prefer = flagValue(args, "--prefer", "local");
     const project = flagValue(args, "--project", null);
     const result = unpackStore(ROOT, inPath, {
@@ -857,7 +900,7 @@ case "verify": {
 
   case "export": {
     const args = process.argv.slice(3);
-    const outPath = args.find((a) => !a.startsWith("--")) || "";
+    const outPath = positionals(args)[0] || "";
     const minConfidence = flagValue(args, "--min-confidence", "medium");
     const agent = flagValue(args, "--agent", null);
     const result = exportBundle(ROOT, outPath, { minConfidence, agent });
@@ -867,7 +910,7 @@ case "verify": {
 
   case "import": {
     const args = process.argv.slice(3);
-    const inPath = args.find((a) => !a.startsWith("--")) || "";
+    const inPath = positionals(args)[0] || "";
     const result = importBundle(ROOT, inPath, { yes: args.includes("--yes") });
     console.log(result.output);
     break;

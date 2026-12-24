@@ -8,6 +8,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -393,7 +394,9 @@ assert.match(cliP(["redact", "memory/LEARNED_RULES.md", "Local paths"]).stdout, 
 assert.match(cliP(["scan"]).stdout, /Sensitive scan: 0 record\(s\) with findings/, "scan is clean after redaction");
 
 /* ---- Pack / unpack for a new machine, with project conflict warnings ---- */
-const makeLite = (name) => {
+const dl = join(tmp, "downloads");
+mkdirSync(dl, { recursive: true });
+const makeLite = (name, downloadDir = dl) => {
   const dir = join(tmp, name);
   for (const d of ["memory", "knowledge", "learning"]) mkdirSync(join(dir, d), { recursive: true });
   cpSync(join(store, "scripts"), join(dir, "scripts"), { recursive: true });
@@ -405,7 +408,7 @@ const makeLite = (name) => {
     spawnSync(process.execPath, [join(dir, "scripts", "memory-management", "memory.js"), ...args], {
       cwd: dir,
       encoding: "utf8",
-      env: { ...process.env, NO_COLOR: "1" },
+      env: { ...process.env, NO_COLOR: "1", DBUSVN_DOWNLOAD_DIR: downloadDir },
     });
   const add = (...args) => {
     const res = run(["add", ...args]);
@@ -528,6 +531,71 @@ const badUnpack = machineD.run(["unpack", badPackPath, "--yes"]);
 assert.equal(badUnpack.status, 0, badUnpack.stderr);
 assert.match(badUnpack.stdout, /Skipped 1 invalid package record/, "traversal record skipped");
 assert.ok(!existsSync(join(machineD.dir, "evil.md")) && !existsSync(join(machineD.dir, "..", "evil.md")), "no file written outside store");
+
+/* ---- Pack defaults to Downloads and sync is the one-command update ---- */
+const dlDefault = join(tmp, "downloads-default");
+mkdirSync(dlDefault, { recursive: true });
+const machineG = makeLite("pack-g", dlDefault);
+machineG.add("memory/LEARNED_RULES.md", "Auto pack rule", "Rule saved to Downloads by default.", "--confidence", "high", "--category", "rule");
+const autoPack = machineG.run(["pack", "--project", "project-x"]);
+assert.equal(autoPack.status, 0, autoPack.stderr);
+assert.match(autoPack.stdout, /Packed 1 record\(s\)/, "pack without a path still packs");
+assert.match(autoPack.stdout, /Share the file\. On the other machine/, "pack prints sharing hint");
+assert.match(autoPack.stdout, /node memory\.js sync/, "pack prints the sync command");
+const autoFiles = readdirSync(dlDefault).filter((f) => /^dbusvn-pack-project-x-\d{8}-\d{6}\.json$/.test(f));
+assert.equal(autoFiles.length, 1, "pack without a path writes a dated file in Downloads");
+const autoJson = JSON.parse(readFileSync(join(dlDefault, autoFiles[0]), "utf8"));
+assert.equal(autoJson.format, "dbusvn-pack", "Downloads package has the pack format");
+assert.equal(autoJson.project, "project-x", "Downloads package keeps project");
+assert.equal(autoJson.entries.length, 1, "Downloads package has the records");
+
+/* An explicit path also gets a dated copy in Downloads; --no-downloads skips it. */
+const explicitPack = join(tmp, "explicit-pack.json");
+assert.equal(machineG.run(["pack", explicitPack, "--project", "project-x"]).status, 0);
+assert.ok(existsSync(explicitPack), "explicit path written");
+const copiesAfterExplicit = readdirSync(dlDefault).filter((f) => /^dbusvn-pack-project-x-.*\.json$/.test(f));
+assert.ok(copiesAfterExplicit.length >= 1, "explicit pack also saves in Downloads");
+const noDl = machineG.run(["pack", join(tmp, "no-dl-pack.json"), "--project", "project-x", "--no-downloads"]);
+assert.equal(noDl.status, 0, noDl.stderr);
+assert.ok(!/Saved a dated copy in Downloads/.test(noDl.stdout), "--no-downloads skips the copy");
+assert.ok(existsSync(join(tmp, "no-dl-pack.json")), "--no-downloads still writes the explicit file");
+
+/* sync: one command, picks the newest package in Downloads, merges and keeps local on conflicts. */
+const dlSync = join(tmp, "downloads-sync");
+mkdirSync(dlSync, { recursive: true });
+const machineF = makeLite("pack-f", dlSync);
+const syncNone = machineF.run(["sync"]);
+assert.equal(syncNone.status, 1, "sync fails when Downloads has no package");
+assert.match(syncNone.stderr, /No dbusvn-pack-\*\.json found/, "sync explains where it looked");
+writeFileSync(join(dlSync, "dbusvn-pack-project-x-20260101-000000.json"), readFileSync(packA, "utf8"));
+const syncFirst = machineF.run(["sync", "--project", "project-x"]);
+assert.equal(syncFirst.status, 0, syncFirst.stderr);
+assert.match(syncFirst.stdout, /4 new, 0 unchanged, 0 conflict/, "sync updates without extra flags");
+assert.match(syncFirst.stdout, /Restored into this store/, "sync writes the package");
+assert.match(readFileSync(join(machineF.dir, "memory", "LEARNED_RULES.md"), "utf8"), /### Pack rule/, "sync restores records");
+const syncAgain = machineF.run(["sync", "--project", "project-x"]);
+assert.match(syncAgain.stdout, /0 new, 4 unchanged, 0 conflict/, "sync is idempotent");
+
+const dlNewer = join(tmp, "downloads-newer");
+mkdirSync(dlNewer, { recursive: true });
+const machineH = makeLite("pack-h", dlNewer);
+machineH.add("memory/LEARNED_RULES.md", "Newer pack note", "Written after the first share.", "--confidence", "medium", "--category", "technical");
+assert.equal(machineH.run(["pack", "--project", "project-x"]).status, 0);
+const newerFile = readdirSync(dlNewer)[0];
+writeFileSync(join(dlSync, "dbusvn-pack-project-x-20260102-000000.json"), readFileSync(join(dlNewer, newerFile), "utf8"));
+const syncNewest = machineF.run(["sync", "--project", "project-x"]);
+assert.match(syncNewest.stdout, /1 new, 0 unchanged, 0 conflict/, "sync picks the newest package in Downloads");
+assert.match(readFileSync(join(machineF.dir, "memory", "LEARNED_RULES.md"), "utf8"), /### Newer pack note/, "newest package records applied");
+
+const dlExplicit = join(tmp, "downloads-explicit");
+mkdirSync(dlExplicit, { recursive: true });
+const machineI = makeLite("pack-i", dlExplicit);
+const syncExplicit = machineI.run(["sync", packA, "--project", "project-x"]);
+assert.equal(syncExplicit.status, 0, syncExplicit.stderr);
+assert.match(syncExplicit.stdout, /4 new, 0 unchanged, 0 conflict/, "sync accepts an explicit package path");
+const syncDry = machineG.run(["sync", packA, "--dry-run", "--project", "project-x"]);
+assert.equal(syncDry.status, 0, syncDry.stderr);
+assert.match(syncDry.stdout, /preview only/, "sync --dry-run previews without writing");
 
 rmSync(tmp, { recursive: true, force: true });
 console.log("growth-check ok");

@@ -176,9 +176,11 @@ More commands: `distill` (preview; add `--yes` to merge near-duplicates with a
 backup), `graph <title>`, `adaptive`, `feedback`, `backup [label]`, `backups`,
 `verify-backup <id>`, `restore-backup <id> --yes`, `integrity`, `scan` / `redact`
 (find and mask tokens, keys or local absolute paths; `add`/`update` refuse them
-unless `--redact` or `--force`), `pack <file.json> --project <name>` / `unpack
+unless `--redact` or `--force`), `pack [file.json] --project <name>` / `unpack
 <file.json> [--yes] [--prefer local|incoming]` (move the whole store to a new
-machine with date/confidence metadata and conflict warnings), `export <file>` /
+machine with date/confidence metadata and conflict warnings; `pack` saves to
+Downloads by default, and `sync [file.json]` on the other machine applies the
+newest `dbusvn-pack-*.json` from Downloads in one command), `export <file>` /
 `import <file> [--yes]`, `analytics`, `index [--force]`, `embed`. Markdown stays
 the source of truth; when Node exposes `node:sqlite` a rebuildable index speeds
 search with BM25 and optional embeddings.

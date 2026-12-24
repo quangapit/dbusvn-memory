@@ -3,6 +3,7 @@
 // export/import, integrity checks and analytics formatting.
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { homedir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import {
   ENTRY_DIRS,
@@ -440,10 +441,35 @@ const packPathOk = (file) =>
   !file.includes("..") &&
   !file.endsWith("/");
 
+/* The user's Downloads folder; DBUSVN_DOWNLOAD_DIR overrides it for tests or
+   custom setups. */
+export function downloadsDir() {
+  return process.env.DBUSVN_DOWNLOAD_DIR || join(homedir(), "Downloads");
+}
+
+function packFileName(project, when = new Date()) {
+  const p = (n) => String(n).padStart(2, "0");
+  const stamp = `${when.getFullYear()}${p(when.getMonth() + 1)}${p(when.getDate())}-${p(when.getHours())}${p(when.getMinutes())}${p(when.getSeconds())}`;
+  const safe = String(project).replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 40) || "default";
+  return `dbusvn-pack-${safe}-${stamp}.json`;
+}
+
+const sameDir = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+
+/* Newest dbusvn-pack-*.json in Downloads, or null. */
+export function latestDownloadsPack(dir = downloadsDir()) {
+  if (!existsSync(dir)) return null;
+  const files = readdirSync(dir)
+    .filter((name) => /^dbusvn-pack-.*\.json$/i.test(name))
+    .sort((a, b) => b.localeCompare(a));
+  return files.length ? join(dir, files[0]) : null;
+}
+
 /* Export the whole store (active and archived records) as one JSON package
-   with project, machine, timestamp and per-record date/confidence metadata. */
-export function packStore(root, outPath, { project = null, redact = false } = {}) {
-  if (!outPath) throw new Error("pack needs: <file.json> [--project <name>] [--redact]");
+   with project, machine, timestamp and per-record date/confidence metadata.
+   Without a path it writes into the user's Downloads folder; an explicit path
+   also gets a dated copy there unless --no-downloads is used. */
+export function packStore(root, outPath = "", { project = null, redact = false, downloads = true } = {}) {
   const projectName = project || readMarker(root, "PROJECT_ID") || "default";
   const entries = readAllEntries(root);
   const items = [];
@@ -475,11 +501,13 @@ export function packStore(root, outPath, { project = null, redact = false } = {}
       archived: isArchived(e),
     });
   }
+  const now = new Date();
+  const stamp = now.toISOString();
   const pack = {
     format: PACK_FORMAT,
     version: 1,
-    savedAt: new Date().toISOString(),
-    exportedAt: new Date().toISOString(),
+    savedAt: stamp,
+    exportedAt: stamp,
     project: projectName,
     machine: ensureMachineId(root),
     counts: {
@@ -490,11 +518,31 @@ export function packStore(root, outPath, { project = null, redact = false } = {}
     sensitive: { entries: sensitiveEntries, findings: sensitiveFindings, redacted: redactedFindings },
     entries: items,
   };
-  const full = resolve(process.cwd(), outPath);
-  writeTextAtomic(full, JSON.stringify(pack, null, 2) + "\n");
+  const json = JSON.stringify(pack, null, 2) + "\n";
+  const dl = downloadsDir();
+  const autoName = packFileName(projectName, now);
+  let full;
+  let downloadsFile = null;
+  if (!outPath) {
+    full = join(dl, autoName);
+    writeTextAtomic(full, json);
+  } else {
+    full = resolve(process.cwd(), outPath);
+    writeTextAtomic(full, json);
+    if (downloads && !sameDir(join(full, ".."), dl)) {
+      downloadsFile = join(dl, autoName);
+      writeTextAtomic(downloadsFile, json);
+    } else if (sameDir(join(full, ".."), dl)) {
+      downloadsFile = full;
+    }
+  }
   const lines = [
     `Packed ${items.length} record(s) (${pack.counts.active} active, ${pack.counts.archived} archived) for project "${projectName}" to ${full}`,
   ];
+  if (downloadsFile && downloadsFile !== full) lines.push(`Saved a dated copy in Downloads: ${downloadsFile}`);
+  lines.push(
+    `Share the file. On the other machine put it in Downloads and run: node memory.js sync (or: node memory.js sync <file.json>)`
+  );
   if (sensitiveEntries) {
     lines.push(
       `Warning: ${sensitiveEntries} record(s) contain ${sensitiveFindings} sensitive match(es) (run memory.js scan). ${
@@ -514,6 +562,7 @@ export function packStore(root, outPath, { project = null, redact = false } = {}
       sensitiveFindings,
       redactedFindings,
       path: full,
+      downloadsPath: downloadsFile,
     },
   };
 }

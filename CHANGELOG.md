@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0
+
+- **Pack goes to Downloads**: `memory.js pack` without a path writes
+  `dbusvn-pack-<project>-<YYYYMMDD-HHMMSS>.json` into the user's Downloads folder
+  (`DBUSVN_DOWNLOAD_DIR` overrides it). An explicit path also gets a dated copy
+  in Downloads unless `--no-downloads` is passed. Output prints the sharing hint
+  and the command for the other machine.
+- **One-command update**: `memory.js sync [file.json] [--prefer local|incoming]
+  [--project <name>] [--redact] [--dry-run]` picks the newest
+  `dbusvn-pack-*.json` in Downloads (or the given file) and merges it into the
+  store in one step: no `--yes` needed, new records added, conflicts reported
+  and kept local by default, backup saved first, idempotent on repeat.
+- **Flag parsing fix**: positional file arguments are no longer confused with
+  values of `--project`, `--prefer`, `--min-confidence` and similar flags in
+  `pack`, `unpack`, `sync`, `export`, `import`; `pack --project x` now means the
+  default Downloads output instead of treating `x` as a path.
+
 ## 2.1.0
 
 - **Sensitive data guard**: `add`/`update` scan for tokens, keys, bearer tokens
